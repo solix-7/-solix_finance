@@ -214,7 +214,7 @@ function openSetupGuide(){
 }
 
 /* ================= BOOTSTRAP ================= */
-const APP_BUILD = 'SOLIX_FINANCE_BUILD_27';
+const APP_BUILD = 'SOLIX_FINANCE_BUILD_28';
 console.log(APP_BUILD);
 
 function cleanStr(s){ return (s||'').replace(/[^\x20-\x7E]/g, '').trim().replace(/\/+$/,''); }
@@ -962,6 +962,8 @@ function renderSaleStepForm(existing, productId, fromCategory, fromRegion){
     if(!qty || !enteredPrice || (!isLyd && !rate)){ modalErr('يرجى تعبئة جميع الحقول المطلوبة.'); return; }
     if(status==='partial' && (paid<=0 || paid>=total)){ modalErr('المبلغ الجزئي لازم يكون بين 0 و'+total+'.'); return; }
     if(status!=='paid' && !cname){ modalErr('اسم العميل مطلوب للدين أو الدفع الجزئي.'); return; }
+    const unitCost = isLyd ? Number(costLydDirect||0) : Number(costUsd||0);
+    if(!existing && !(unitCost>0) && !confirm('تكلفة هذا المنتج غير محددة (0) — الربح راح يتسجل غلط.\nالأفضل تضغط "تعديل السعر" وتحدد التكلفة. تكمّل على أي حال؟')) return;
     const orderId = v27 ? normalizeOrderId($('f-order').value) : null;
     if(orderId && !/^SX-[A-Z0-9]{4,}$/.test(orderId)){ modalErr('رقم الطلب لازم يكون بالشكل SX-XXXXXX.'); return; }
     if(orderId){
@@ -1132,6 +1134,252 @@ function bindMigrationBanner(){
   };
 }
 
+/* ================= BUILD 28: استيراد/تحديث منتجات الموقع (solix.ly) ================= */
+/* يقرأ كتالوج الموقع المنشور (store/main — عام) مباشرة من Firebase.
+   التكاليف موجودة في store/private (للأدمن فقط) — تنجلب فقط لو دخلت بحساب أدمن الموقع.
+   كلمة المرور ما تتخزنش في أي مكان. */
+const SITE_FB = { apiKey:'AIzaSyAXFouupTx1AzrJqN_gK6is3SFvc23KOA8', projectId:'solix-33170', adminEmail:'xvnas90@gmail.com' };
+const siteDocUrl = name => 'https://firestore.googleapis.com/v1/projects/'+SITE_FB.projectId+'/databases/(default)/documents/store/'+name;
+
+async function siteFetchDoc(name, idToken){
+  let r;
+  try{ r = await fetch(siteDocUrl(name), idToken ? {headers:{Authorization:'Bearer '+idToken}} : {}); }
+  catch(e){ throw new Error('تعذّر الاتصال بسيرفر الموقع — تأكد من الإنترنت.'); }
+  const j = await r.json().catch(()=>null);
+  if(!r.ok){
+    const m = (j && j.error && (j.error.status||j.error.message)) || ('HTTP '+r.status);
+    if(/PERMISSION_DENIED/.test(m)) throw new Error(name==='private' ? 'الحساب هذا ما عندوش صلاحية على التكاليف — ادخل بحساب أدمن الموقع.' : 'السيرفر رفض القراءة ('+m+').');
+    throw new Error('خطأ من سيرفر الموقع: '+m);
+  }
+  const s = j && j.fields && j.fields.data && j.fields.data.stringValue;
+  if(!s) throw new Error('ما لقيتش بيانات في store/'+name+'.');
+  return JSON.parse(s);
+}
+async function siteSignIn(email, password){
+  let r;
+  try{
+    r = await fetch('https://identitytoolkit.googleapis.com/v1/accounts:signInWithPassword?key='+SITE_FB.apiKey, {
+      method:'POST', headers:{'content-type':'application/json'},
+      body: JSON.stringify({email, password, returnSecureToken:true})
+    });
+  }catch(e){ throw new Error('تعذّر الاتصال بخدمة الدخول — تأكد من الإنترنت.'); }
+  const j = await r.json().catch(()=>null);
+  if(!r.ok){
+    const m = (j && j.error && j.error.message) || ('HTTP '+r.status);
+    if(/INVALID_PASSWORD|INVALID_LOGIN_CREDENTIALS|EMAIL_NOT_FOUND/.test(m)) throw new Error('الإيميل أو كلمة المرور غلط.');
+    if(/TOO_MANY_ATTEMPTS/.test(m)) throw new Error('محاولات كثيرة — استنى شوية وجرب مرة ثانية.');
+    if(/REFERER|referer|API_KEY/.test(m)) throw new Error('مفتاح Firebase مقيّد على دومين الموقع فقط. أضف دومين المنظومة في Google Cloud ← Credentials ← API key ← Website restrictions، أو استورد بدون تكاليف.');
+    throw new Error('فشل الدخول: '+m);
+  }
+  return j.idToken;
+}
+
+/* نفس معادلات الموقع بالضبط (rateOf / cPrice / prItemCost) */
+function siteRateOf(st, c){
+  if(c && c.currency==='LYD') return 1;
+  if(c && c.rateOvr>0) return +c.rateOvr;
+  const r = (st.rates && c && c.currency) ? st.rates[c.currency] : null;
+  return (r!=null && r>0) ? +r : ((c && c.exchangeRate) || 1);
+}
+function siteTierPrice(st, c, it){ return it.fix>0 ? +it.fix : Math.round(it.amount*siteRateOf(st, c)); }
+function siteTierCostUsd(d, p, c, it){
+  if(!d) return null;
+  const k = p.name+'|'+c.name;
+  const o = d.item && d.item[k+'|'+it.label];
+  if(o>0) return +o;
+  const r = d.cost && d.cost[k];
+  return r>0 ? r*it.amount/100 : null;
+}
+const normTxt = s => String(s==null?'':s).replace(/\s+/g,' ').trim();
+const prodKey = (cat, reg, name) => normTxt(cat)+'|'+normTxt(reg)+'|'+normTxt(name);
+
+function buildSiteCatalog(st, d){
+  const rows = [];
+  (st.products||[]).forEach(p=>{
+    if(!p || !p.name || p.type==='calculator') return;           // USDT له قسم خاص في المنظومة
+    if(p.type==='countries' || (p.countries||[]).length){
+      (p.countries||[]).forEach(c=>{
+        if(!c || !c.name) return;
+        if(c.custom){
+          const k = p.name+'|'+c.name;
+          rows.push({category:p.name, region:c.name, name:'قيمة حرة ('+(c.currencySymbol||c.currency||'')+')', mode:'counter',
+            sell: Math.round(siteRateOf(st,c)*100000)/100000, cost: d ? ((d.cost && d.cost[k]>0) ? d.cost[k]/100 : null) : null});
+          return;
+        }
+        (c.prices||[]).forEach(it=>{
+          if(!it || it.off || !(it.amount>0) || !normTxt(it.label)) return;
+          rows.push({category:p.name, region:c.name, name:normTxt(it.label), mode:'fixed', sell:siteTierPrice(st,c,it), cost:siteTierCostUsd(d,p,c,it)});
+        });
+      });
+    }
+    if(p.type==='direct'){
+      (p.prices||[]).forEach(it=>{
+        if(!it || it.off || !(+it.price>0) || !normTxt(it.label)) return;
+        rows.push({category:p.name, region:it.sec||null, name:normTxt(it.label), mode:'fixed', sell:+it.price, cost:null});
+      });
+    }
+  });
+  rows.forEach((r,i)=>{ r.order = i; r.key = prodKey(r.category, r.region, r.name); });
+  return rows;
+}
+
+function planSiteImport(rows, st){
+  const byKey = {};
+  S.products.forEach(p=>{ byKey[prodKey(p.category, p.region, p.name)] = p; });
+  const plan = {inserts:[], updates:[], unchanged:0, noCost:0, siteKeys:new Set(rows.map(r=>r.key)), cats:[]};
+  const close = (a,b) => Math.abs(Number(a||0)-Number(b||0)) < 1e-6;
+  // ترتيب داخل كل صنف مثل الموقع (الدول بترتيبها، والفئات بترتيبها)
+  const seq = {};
+  rows.forEach(r=>{
+    seq[r.category] = (seq[r.category]||0);
+    const sort = seq[r.category]++;
+    const ex = byKey[r.key];
+    if(!ex){
+      if(!(r.cost>0)) plan.noCost++;
+      plan.inserts.push({name:r.name, category:r.category, region:r.region, cost_currency:'USD', cost_usd: r.cost>0 ? Math.round(r.cost*10000)/10000 : 0,
+        cost_lyd:null, sell_price_lyd:r.sell, pricing_mode:r.mode, sort_order:sort, active:true, notes: r.cost>0 ? null : 'مستورد من الموقع — حدّد التكلفة'});
+      return;
+    }
+    const upd = {};
+    if(!close(ex.sell_price_lyd, r.sell)) upd.sell_price_lyd = r.sell;
+    if(r.cost>0 && (ex.cost_currency||'USD')==='USD' && !close(ex.cost_usd, Math.round(r.cost*10000)/10000)) upd.cost_usd = Math.round(r.cost*10000)/10000;
+    if((ex.sort_order||0)!==sort) upd.sort_order = sort;
+    if((ex.pricing_mode||'fixed')!==r.mode) upd.pricing_mode = r.mode;
+    if(!((ex.cost_currency==='LYD' ? ex.cost_lyd : ex.cost_usd) > 0) && !(r.cost>0)) plan.noCost++;
+    if(Object.keys(upd).length) plan.updates.push({id:ex.id, upd, name:productLabel(ex), priceChange:'sell_price_lyd' in upd, costChange:'cost_usd' in upd, oldSell:ex.sell_price_lyd, newSell:r.sell});
+    else plan.unchanged++;
+  });
+  plan.financeOnly = S.products.filter(p=>p.active && !plan.siteKeys.has(prodKey(p.category, p.region, p.name)));
+  const catNames = [...new Set(rows.map(r=>r.category))];
+  plan.cats = catNames.map(cn=>({name:cn, count:rows.filter(r=>r.category===cn).length,
+    inserts:plan.inserts.filter(x=>x.category===cn).length}));
+  plan.catOrder = catNames;
+  const lib = (st.paymentMethods||[]).find(m=>m.id==='libyana');
+  plan.libyanaRate = lib && lib.feePercent>0 ? Math.round((1+lib.feePercent/100)*10000)/10000 : null;
+  return plan;
+}
+
+async function runPool(tasks, n, onProgress){
+  let i = 0, done = 0; const errs = [];
+  const worker = async () => { while(i < tasks.length){ const t = tasks[i++]; try{ await t(); }catch(e){ errs.push((e&&e.message)||String(e)); } if(onProgress) onProgress(++done, tasks.length); } };
+  await Promise.all(Array.from({length:Math.min(n, tasks.length)}, worker));
+  return errs;
+}
+
+function openSiteImport(){
+  if(!hasV27()){ alert('شغّل تحديث قاعدة البيانات أولاً (من الرئيسية).'); return; }
+  openModal('استيراد منتجات الموقع', `
+    <div class="help" style="margin-top:0;">يجيب كل منتجات solix.ly بنفس ترتيبها (صنف ← دولة ← فئة) مع أسعار البيع الحالية. لو المنتج موجود في المنظومة يتحدّث سعره بس — مبيعاتك القديمة ما تتأثرش.</div>
+    <div class="card" style="margin-bottom:12px;">
+      <div class="label" style="color:var(--text);font-weight:600;">التكاليف (اختياري)</div>
+      <div class="help" style="margin-top:2px;">التكاليف محفوظة في لوحة تحكم الموقع ومحمية. ادخل بحساب أدمن الموقع باش تنجلب معاها. كلمة المرور ما تتحفظش.</div>
+      <label class="field">إيميل أدمن الموقع</label>
+      <input id="si-email" type="email" dir="ltr" value="${SITE_FB.adminEmail}">
+      <label class="field">كلمة مرور الموقع</label>
+      <input id="si-pass" type="password" dir="ltr" placeholder="اتركها فاضية للاستيراد بدون تكاليف" autocomplete="off">
+    </div>
+    <div id="si-status"></div>
+    <button class="primary" id="si-fetch">جلب منتجات الموقع</button>
+  `, ()=>{
+    const $ = id => document.getElementById(id);
+    $('si-fetch').onclick = async () => {
+      const btn = $('si-fetch'); btn.disabled = true; btn.textContent = 'جاري الجلب...';
+      const status = $('si-status'); status.innerHTML = '';
+      try{
+        const st = await siteFetchDoc('main');
+        let d = null, costNote = 'بدون تكاليف — الأسعار فقط';
+        const pass = $('si-pass').value;
+        if(pass){
+          const token = await siteSignIn($('si-email').value.trim(), pass);
+          const priv = await siteFetchDoc('private', token);
+          d = priv;
+          costNote = 'مع التكاليف من لوحة تحكم الموقع';
+        }
+        const rows = buildSiteCatalog(st, d);
+        if(!rows.length) throw new Error('الكتالوج فاضي.');
+        renderSiteImportPlan(rows, st, costNote);
+      }catch(e){
+        btn.disabled = false; btn.textContent = 'جلب منتجات الموقع';
+        status.innerHTML = '<div class="err">'+e.message+'</div>';
+      }
+    };
+  });
+}
+
+function renderSiteImportPlan(rows, st, costNote){
+  const plan = planSiteImport(rows, st);
+  const body = document.getElementById('modal-body');
+  const priceCh = plan.updates.filter(u=>u.priceChange);
+  const costCh = plan.updates.filter(u=>u.costChange);
+  const changes = plan.inserts.length + plan.updates.length;
+  body.innerHTML = `
+    <div class="ok">تم جلب ${rows.length} فئة من ${plan.cats.length} صنف — ${costNote}.</div>
+    <div class="card">
+      <div class="sub-row" style="margin-top:0;"><span>فئات جديدة تنضاف</span><span class="green">${plan.inserts.length}</span></div>
+      <div class="sub-row"><span>أسعار بيع تتحدّث</span><span class="gold-text">${priceCh.length}</span></div>
+      <div class="sub-row"><span>تكاليف تتحدّث</span><span class="gold-text">${costCh.length}</span></div>
+      <div class="sub-row"><span>بدون تغيير</span><span>${plan.unchanged}</span></div>
+      ${plan.noCost?`<div class="sub-row"><span>بدون تكلفة (تحددها بعدين)</span><span class="orange">${plan.noCost}</span></div>`:''}
+      ${plan.libyanaRate && Math.abs(plan.libyanaRate-libyanaRate())>1e-6?`<div class="sub-row"><span>نسبة رصيد ليبيانا</span><span>${libyanaRate()} ← ${plan.libyanaRate}</span></div>`:''}
+    </div>
+    <div class="section-title">الأصناف</div>
+    <div class="card">${plan.cats.map(c=>`
+      <div class="list-item" style="padding:8px 0;"><div class="l"><div class="name" style="font-size:13.5px;">${c.name}</div></div>
+      <div class="amt" style="font-size:12.5px;font-weight:600;">${c.count} فئة${c.inserts?` · <span class="green">+${c.inserts} جديد</span>`:''}</div></div>`).join('')}
+    </div>
+    ${priceCh.length?`<div class="section-title">تغييرات الأسعار</div><div class="card" style="max-height:220px;overflow-y:auto;">${priceCh.map(u=>`
+      <div class="list-item" style="padding:7px 0;"><div class="l"><div class="name" style="font-size:13px;">${u.name}</div></div>
+      <div class="amt" style="font-size:12.5px;">${u.oldSell!=null&&u.oldSell!==''?fmtLYD(u.oldSell):'—'} ← ${fmtLYD(u.newSell)}</div></div>`).join('')}</div>`:''}
+    ${plan.financeOnly.length?`
+    <div class="card" style="margin-top:12px;">
+      <div class="toggle-row" style="padding:0;"><span style="font-size:13.5px;">إيقاف ${plan.financeOnly.length} منتج موجود في المنظومة ومش موجود في الموقع (يصير "غير نشط"، ما ينحذفش)</span>
+      <input type="checkbox" id="si-deact" style="width:auto;margin:0 0 0 8px;"></div>
+      <div class="help" style="margin:6px 0 0;">${plan.financeOnly.slice(0,8).map(p=>productLabel(p)).join('، ')}${plan.financeOnly.length>8?' ...':''}</div>
+    </div>`:''}
+    <div id="si-status" style="margin-top:12px;"></div>
+    <button class="primary" id="si-apply" ${changes||plan.financeOnly.length?'':'disabled'}>${changes?'تطبيق ('+changes+' تغيير)':'كل شيء مطابق للموقع ✓'}</button>
+  `;
+  const btn = document.getElementById('si-apply');
+  btn.onclick = async () => {
+    const deact = document.getElementById('si-deact') && document.getElementById('si-deact').checked;
+    btn.disabled = true;
+    const status = document.getElementById('si-status');
+    const say = t => { btn.textContent = t; };
+    try{
+      // 1) الإضافات دفعة وحدة
+      for(let i=0;i<plan.inserts.length;i+=200){
+        say('إضافة الفئات... '+Math.min(i+200, plan.inserts.length)+'/'+plan.inserts.length);
+        const { error } = await supa.from('products').insert(plan.inserts.slice(i,i+200));
+        if(error) throw error;
+      }
+      // 2) التحديثات
+      const tasks = plan.updates.map(u=>async()=>{
+        const { error } = await supa.from('products').update(Object.assign({}, u.upd, {updated_at:new Date().toISOString()})).eq('id', u.id);
+        if(error) throw error;
+      });
+      if(deact) plan.financeOnly.forEach(p=> tasks.push(async()=>{ const { error } = await supa.from('products').update({active:false}).eq('id', p.id); if(error) throw error; }));
+      const errs = await runPool(tasks, 6, (n,t)=> say('تحديث... '+n+'/'+t));
+      // 3) ترتيب الأصناف مثل الموقع + نسبة ليبيانا
+      const others = categoryOrderList().filter(c=>!plan.catOrder.includes(c));
+      const setUpd = {category_order: plan.catOrder.concat(others), updated_at:new Date().toISOString()};
+      if(plan.libyanaRate) setUpd.libyana_rate = plan.libyanaRate;
+      const { error: se } = await supa.from('settings').update(setUpd).eq('id', true);
+      if(se) errs.push(se.message);
+      await supa.from('audit_logs').insert({entity_type:'products', action:'site_import', new_value:{inserted:plan.inserts.length, updated:plan.updates.length, deactivated:deact?plan.financeOnly.length:0, errors:errs.length}});
+      if(errs.length){
+        status.innerHTML = '<div class="err">تم مع '+errs.length+' خطأ: '+errs.slice(0,3).join(' | ')+'</div>';
+        btn.textContent = 'تم — مع أخطاء'; await refresh(); return;
+      }
+      closeModal();
+      S.view = 'products'; S.productCategoryFilter = null;
+      await refresh();
+    }catch(e){
+      btn.disabled = false; btn.textContent = 'إعادة المحاولة';
+      status.innerHTML = '<div class="err">'+(e.message||e)+'</div>';
+    }
+  };
+}
+
 async function moveCategory(name, dir){
   const cats = productCategories().filter(c=>c.name!==UNCATEGORIZED).map(c=>c.name);
   const i = cats.indexOf(name);
@@ -1165,6 +1413,7 @@ async function moveProduct(id, dir){
 
 function productRowMeta(p){
   if(!hasV27()) return p.category||'بدون تصنيف';
+  if(!(productUnitCostLyd(p)>0)) return '<span class="orange">بدون تكلفة — اضغط لتحديدها</span>'+(hasSellPrice(p)?' · بيع '+fmtLYD(p.sell_price_lyd):'');
   if(!hasSellPrice(p)) return '<span class="orange">بدون سعر بيع</span>';
   const profit = productUnitProfit(p);
   const cost = productUnitCostLyd(p);
@@ -1177,8 +1426,9 @@ function viewProducts(){
   const v27 = hasV27();
   if(S.products.length===0){
     c.innerHTML = `<div class="empty">لا توجد منتجات بعد.<br>اضغط + لإضافة منتج.</div>
-      ${v27?`<button class="secondary" id="bulk-add">إضافة فئات دفعة وحدة (نقل منتجات الموقع)</button>`:''}`;
-    if(v27) document.getElementById('bulk-add').onclick = () => openBulkProductsForm('', '');
+      ${v27?`<button class="primary" id="site-import" style="margin-bottom:10px;">⬇ استيراد كل منتجات الموقع</button>
+      <button class="secondary" id="bulk-add">إضافة فئات دفعة وحدة</button>`:''}`;
+    if(v27){ document.getElementById('bulk-add').onclick = () => openBulkProductsForm('', ''); document.getElementById('site-import').onclick = openSiteImport; }
     showFab(()=> openProductForm());
     return;
   }
@@ -1187,9 +1437,14 @@ function viewProducts(){
     const cats = productCategories();
     const realCats = cats.filter(c=>c.name!==UNCATEGORIZED);
     const noPrice = v27 ? S.products.filter(p=>p.active && !hasSellPrice(p)).length : 0;
+    const noCost = v27 ? S.products.filter(p=>p.active && !(productUnitCostLyd(p)>0)).length : 0;
     c.innerHTML = `
       ${noPrice>0?`<div class="card" style="border-color:rgba(224,160,48,.4);"><div class="orange" style="font-size:13px;font-weight:600;">${noPrice} منتج نشط بدون سعر بيع — حدّد سعر التحويل المصرفي باش يطلع الربح المتوقع وتتعبى الأسعار تلقائيًا وقت البيع.</div></div>`:''}
-      ${v27?`<button class="secondary" id="bulk-add" style="margin-bottom:12px;">+ إضافة فئات دفعة وحدة (نقل منتجات الموقع)</button>`:''}
+      ${noCost>0?`<div class="card" style="border-color:rgba(224,160,48,.4);"><div class="orange" style="font-size:13px;font-weight:600;">${noCost} منتج نشط بدون تكلفة — الربح ما يكونش دقيق لين تحددها (أسهل طريقة: استيراد من الموقع مع الدخول بحساب الأدمن).</div></div>`:''}
+      ${v27?`<div class="grid2" style="margin-bottom:12px;">
+        <button class="primary" id="site-import" style="padding:11px;font-size:13.5px;">⬇ تحديث من الموقع</button>
+        <button class="secondary" id="bulk-add" style="padding:11px;font-size:13.5px;">+ فئات دفعة وحدة</button>
+      </div>`:''}
       <div class="card">` + cats.map(cat=>{
       const idx = realCats.findIndex(x=>x.name===cat.name);
       const canReorder = cat.name!==UNCATEGORIZED;
@@ -1209,7 +1464,7 @@ function viewProducts(){
     c.querySelectorAll('[data-cat-open]').forEach(el => el.onclick = () => { S.productCategoryFilter = decodeURIComponent(el.dataset.catOpen); viewProducts(); });
     c.querySelectorAll('[data-cat-up]').forEach(el => el.onclick = (e) => { e.stopPropagation(); moveCategory(decodeURIComponent(el.dataset.catUp), -1); });
     c.querySelectorAll('[data-cat-down]').forEach(el => el.onclick = (e) => { e.stopPropagation(); moveCategory(decodeURIComponent(el.dataset.catDown), 1); });
-    if(v27) document.getElementById('bulk-add').onclick = () => openBulkProductsForm('', '');
+    if(v27){ document.getElementById('bulk-add').onclick = () => openBulkProductsForm('', ''); document.getElementById('site-import').onclick = openSiteImport; }
     showFab(()=> openProductForm());
   } else {
     // Level 2+3: الدول ثم الفئات داخل الصنف
