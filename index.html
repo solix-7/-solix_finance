@@ -204,6 +204,16 @@ input:focus,select:focus,textarea:focus{border-color:#00D4FF;box-shadow:0 0 0 3p
 .bar>i{display:block;height:100%;border-radius:4px;}
 @keyframes sxUp{from{opacity:0;transform:translateY(8px);}to{opacity:1;transform:none;}}
 @media (prefers-reduced-motion:reduce){.card,.cat-tile{animation:none;}}
+
+.site-link{background:rgba(0,212,255,.07);border:1px solid rgba(0,212,255,.22);border-radius:12px;padding:10px 12px;font-size:12.5px;color:#BFE9F7;margin:-4px 0 12px;line-height:1.7;}
+.site-link .seg button{font-size:12.5px;padding:8px 4px;}
+.site-status{font-size:12px;color:var(--sub);margin:0 4px 12px;}
+.site-status a{margin-inline-start:6px;}
+#sx-toast{position:fixed;left:50%;top:calc(64px + env(safe-area-inset-top));transform:translate(-50%,-16px);opacity:0;pointer-events:none;z-index:99;
+  background:rgba(6,16,28,.96);border:1px solid rgba(0,212,255,.35);color:#E6F1FA;padding:10px 16px;border-radius:14px;font-size:13px;font-weight:700;
+  box-shadow:0 10px 30px rgba(0,0,0,.5);transition:all .25s;max-width:88vw;text-align:center;}
+#sx-toast.show{opacity:1;transform:translate(-50%,0);}
+#sx-toast.bad{border-color:rgba(255,45,85,.5);}
 </style>
 </head>
 <body>
@@ -303,7 +313,7 @@ function openSetupGuide(){
 }
 
 /* ================= BOOTSTRAP ================= */
-const APP_BUILD = 'SOLIX_FINANCE_BUILD_29';
+const APP_BUILD = 'SOLIX_FINANCE_BUILD_30';
 console.log(APP_BUILD);
 
 function cleanStr(s){ return (s||'').replace(/[^\x20-\x7E]/g, '').trim().replace(/\/+$/,''); }
@@ -332,6 +342,7 @@ async function boot(){
     if(!session){ renderLoginScreen(); return; }
     await loadAll();
     render();
+    siteSync({quietErr:true});
   }catch(e){
     console.error('SOLIX boot error:', e);
     localStorage.removeItem(LS_CFG);
@@ -396,6 +407,7 @@ function renderLoginScreen(err){
     S.session = data.session;
     await loadAll();
     render();
+    siteSync({quietErr:true});
   };
   document.getElementById('li-guide').onclick = (e) => { e.preventDefault(); openSetupGuide(); };
   document.getElementById('li-changecfg').onclick = (e) => {
@@ -645,9 +657,10 @@ function openModal(title, bodyHtml, onMount){
   wrap.onclick = (e)=>{ if(e.target===wrap) closeModal(); };
   if(onMount) onMount(wrap);
 }
-function closeModal(){ const m = document.getElementById('modal-wrap'); if(m) m.remove(); setThemeGlow(S.view==='products' ? S.productCategoryFilter : null); }
+function closeModal(){ const all = document.querySelectorAll('#modal-wrap'); const m = all[all.length-1]; if(m) m.remove(); if(all.length<=1) setThemeGlow(S.view==='products' ? S.productCategoryFilter : null); }
 function modalErr(msg){
-  const body = document.getElementById('modal-body');
+  const bodies = document.querySelectorAll('#modal-body');
+  const body = bodies[bodies.length-1];
   if(!body){
     // The modal was already closed (or never existed) by the time this fired —
     // don't crash, just surface it in the debug log instead.
@@ -786,6 +799,7 @@ function viewSales(){
 }
 
 function openSaleForm(existing){
+  siteSyncIfStale(60000);
   if(existing){
     openModal('تعديل عملية بيع', '<div id="sale-step"></div>', ()=>{ renderSaleStepForm(existing, existing.product_id); });
   } else {
@@ -969,23 +983,29 @@ function renderSaleStepForm(existing, productId, fromCategory, fromRegion){
       openModal('تعديل سعر المنتج', `
         <div class="help">هذا يعدّل سعر المنتج في قسم المنتجات لكل المبيعات القادمة — ما يأثرش على عمليات بيع سابقة.</div>
         <label class="field">${productLabel(product)} — التكلفة الجديدة ${isLyd?'بالدينار':'بالدولار'}</label>
-        <input id="pe-cost" type="number" step="0.01" value="${isLyd?product.cost_lyd:product.cost_usd}">
+        <input id="pe-cost" type="number" step="0.0001" value="${isLyd?product.cost_lyd:product.cost_usd}">
+        ${isLyd?'':siteScopeHtml(product)}
         ${v27?`<label class="field">سعر البيع — تحويل مصرفي (د.ل)</label>
         <input id="pe-sell" type="number" step="0.01" value="${hasSellPrice(product)?product.sell_price_lyd:''}">`:''}
         <button class="primary" id="pe-save">حفظ</button>
-      `, ()=>{
+      `, (wrap)=>{
+        const getScope = bindSiteScope(wrap);
         $('pe-save').onclick = async () => {
           const newCost = Number($('pe-cost').value);
           if(!newCost || newCost<0){ modalErr('أدخل سعر صحيح.'); return; }
+          const btn = $('pe-save'); btn.disabled = true; btn.textContent = 'جاري الحفظ...';
+          const costChanged = !isLyd && Math.abs(newCost-Number(product.cost_usd||0))>1e-9;
+          if(costChanged && !(await saveCostToSite(product, newCost, getScope()))){ btn.disabled=false; btn.textContent='حفظ'; return; }
           const field = isLyd? 'cost_lyd' : 'cost_usd';
           const upd = {[field]:newCost, updated_at:new Date().toISOString()};
           let newSell;
           if(v27){ const raw = $('pe-sell').value; newSell = raw===''? null : Number(raw); upd.sell_price_lyd = newSell; }
           const { error } = await supa.from('products').update(upd).eq('id', product.id);
-          if(error){ modalErr(error.message); return; }
+          if(error){ btn.disabled=false; btn.textContent='حفظ'; modalErr(error.message); return; }
           if(isLyd) product.cost_lyd = newCost; else product.cost_usd = newCost;
           if(v27) product.sell_price_lyd = newSell;
           closeModal();
+          if(costChanged && siteConnected() && siteLinkOf(product)){ await siteSync({silent:true}); toast('🔗 تحفظت التكلفة في الموقع والمنظومة'); }
           renderSaleStepForm(existing, productId, fromCategory, fromRegion);
         };
       });
@@ -1240,7 +1260,8 @@ function bindMigrationBanner(){
 const SITE_FB = { apiKey:'AIzaSyAXFouupTx1AzrJqN_gK6is3SFvc23KOA8', projectId:'solix-33170', adminEmail:'xvnas90@gmail.com' };
 const siteDocUrl = name => 'https://firestore.googleapis.com/v1/projects/'+SITE_FB.projectId+'/databases/(default)/documents/store/'+name;
 
-async function siteFetchDoc(name, idToken){
+async function siteFetchDoc(name, idToken){ return (await siteGetDocRaw(name, idToken)).obj; }
+async function siteGetDocRaw(name, idToken){
   let r;
   try{ r = await fetch(siteDocUrl(name), idToken ? {headers:{Authorization:'Bearer '+idToken}} : {}); }
   catch(e){ throw new Error('تعذّر الاتصال بسيرفر الموقع — تأكد من الإنترنت.'); }
@@ -1252,7 +1273,7 @@ async function siteFetchDoc(name, idToken){
   }
   const s = j && j.fields && j.fields.data && j.fields.data.stringValue;
   if(!s) throw new Error('ما لقيتش بيانات في store/'+name+'.');
-  return JSON.parse(s);
+  return {obj: JSON.parse(s), raw: s, updateTime: j.updateTime};
 }
 async function siteSignIn(email, password){
   let r;
@@ -1270,6 +1291,9 @@ async function siteSignIn(email, password){
     if(/REFERER|referer|API_KEY/.test(m)) throw new Error('مفتاح Firebase مقيّد على دومين الموقع فقط. أضف دومين المنظومة في Google Cloud ← Credentials ← API key ← Website restrictions، أو استورد بدون تكاليف.');
     throw new Error('فشل الدخول: '+m);
   }
+  // يبقى متصل على هذا الجهاز (مثل أي تطبيق) — نحفظ رمز التجديد فقط، مش كلمة المرور
+  SITE.token = j.idToken; SITE.tokenExp = Date.now() + Number(j.expiresIn||3600)*1000;
+  siteAuthSave({email, rt:j.refreshToken});
   return j.idToken;
 }
 
@@ -1369,6 +1393,7 @@ function openSiteImport(){
   if(!hasV27()){ alert('شغّل تحديث قاعدة البيانات أولاً (من الرئيسية).'); return; }
   openModal('استيراد منتجات الموقع', `
     <div class="help" style="margin-top:0;">يجيب كل منتجات solix.ly بنفس ترتيبها (صنف ← دولة ← فئة) مع أسعار البيع الحالية. لو المنتج موجود في المنظومة يتحدّث سعره بس — مبيعاتك القديمة ما تتأثرش.</div>
+    ${siteAuthSaved()?`<div class="ok">🔗 متصل بحساب الموقع (${siteAuthSaved().email}) — التكاليف تنجلب تلقائيًا.</div>`:`
     <div class="card" style="margin-bottom:12px;">
       <div class="label" style="color:var(--text);font-weight:600;">التكاليف (اختياري)</div>
       <div class="help" style="margin-top:2px;">التكاليف محفوظة في لوحة تحكم الموقع ومحمية. ادخل بحساب أدمن الموقع باش تنجلب معاها. كلمة المرور ما تتحفظش.</div>
@@ -1376,7 +1401,7 @@ function openSiteImport(){
       <input id="si-email" type="email" dir="ltr" value="${SITE_FB.adminEmail}">
       <label class="field">كلمة مرور الموقع</label>
       <input id="si-pass" type="password" dir="ltr" placeholder="اتركها فاضية للاستيراد بدون تكاليف" autocomplete="off">
-    </div>
+    </div>`}
     <div id="si-status"></div>
     <button class="primary" id="si-fetch">جلب منتجات الموقع</button>
   `, ()=>{
@@ -1387,9 +1412,9 @@ function openSiteImport(){
       try{
         const st = await siteFetchDoc('main');
         let d = null, costNote = 'بدون تكاليف — الأسعار فقط';
-        const pass = $('si-pass').value;
-        if(pass){
-          const token = await siteSignIn($('si-email').value.trim(), pass);
+        const pass = $('si-pass') ? $('si-pass').value : '';
+        const token = pass ? await siteSignIn($('si-email').value.trim(), pass) : await siteGetToken().catch(()=>null);
+        if(token){
           const priv = await siteFetchDoc('private', token);
           d = priv;
           costNote = 'مع التكاليف من لوحة تحكم الموقع';
@@ -1545,6 +1570,248 @@ function topProductsCardHtml(){
   </div>`;
 }
 
+/* ================= BUILD 30: ربط التكاليف بين المنظومة والموقع (في الاتجاهين) ================= */
+/* المصدر الوحيد للتكاليف = لوحة أسعار الموقع (store/private).
+   - الموقع ← المنظومة: مزامنة تلقائية عند فتح المنظومة/الرجوع لها/فتح نافذة البيع.
+   - المنظومة ← الموقع: تعديل تكلفة منتج مربوط ينحفظ في الموقع أولاً، ثم تتحدّث المنظومة منه.
+   الاستثناءات = فئات لها "تكلفة خاصة $" في الموقع (مثل PlayStation أمريكا $1–$5) — ما تتأثرش بتعديل الدولة. */
+const SITE_AUTH_KEY = 'solix_site_auth';
+const SITE_BACKUP_KEY = 'solix_site_pricing_backups';
+const SITE = { token:null, tokenExp:0, main:null, idx:null, pricing:null, privTime:null, status:'off', lastSync:0, lastCount:0, err:null, busy:null };
+
+function siteAuthSaved(){ try{ return JSON.parse(localStorage.getItem(SITE_AUTH_KEY)||'null'); }catch(e){ return null; } }
+function siteAuthSave(o){ try{ o ? localStorage.setItem(SITE_AUTH_KEY, JSON.stringify(o)) : localStorage.removeItem(SITE_AUTH_KEY); }catch(e){} }
+function siteConnected(){ return !!siteAuthSaved(); }
+function siteLogout(){ siteAuthSave(null); Object.assign(SITE, {token:null, tokenExp:0, pricing:null, privTime:null, status:'off', err:null}); }
+
+async function siteGetToken(){
+  if(SITE.token && Date.now() < SITE.tokenExp - 60000) return SITE.token;
+  const a = siteAuthSaved();
+  if(!a || !a.rt) return null;
+  let r;
+  try{
+    r = await fetch('https://securetoken.googleapis.com/v1/token?key='+SITE_FB.apiKey, {
+      method:'POST', headers:{'content-type':'application/x-www-form-urlencoded'},
+      body:'grant_type=refresh_token&refresh_token='+encodeURIComponent(a.rt)
+    });
+  }catch(e){ throw new Error('تعذّر الاتصال بالموقع — تأكد من الإنترنت.'); }
+  const j = await r.json().catch(()=>null);
+  if(!r.ok){
+    const m = (j && j.error && j.error.message) || ('HTTP '+r.status);
+    if(/TOKEN_EXPIRED|INVALID_REFRESH_TOKEN|USER_DISABLED|USER_NOT_FOUND|INVALID_GRANT/.test(m)){ siteLogout(); throw new Error('انتهت جلسة الموقع — ادخل من جديد من الإعدادات.'); }
+    throw new Error('تعذّر تجديد جلسة الموقع: '+m);
+  }
+  SITE.token = j.id_token; SITE.tokenExp = Date.now() + Number(j.expires_in||3600)*1000;
+  if(j.refresh_token && j.refresh_token!==a.rt) siteAuthSave({email:a.email, rt:j.refresh_token});
+  return SITE.token;
+}
+
+/* فهرس كتالوج الموقع: (صنف|دولة|فئة) ← مفتاح التكلفة في لوحة الأسعار */
+function buildSiteIndex(st){
+  const idx = {};
+  (st.products||[]).forEach(p=>{
+    if(!p || !p.name || p.type==='calculator') return;
+    (p.countries||[]).forEach(c=>{
+      if(!c || !c.name) return;
+      const k = p.name+'|'+c.name;
+      if(c.custom){ idx[prodKey(p.name, c.name, 'قيمة حرة ('+(c.currencySymbol||c.currency||'')+')')] = {k, label:null, amount:100, custom:true, region:c.name}; return; }
+      (c.prices||[]).forEach(it=>{
+        if(!it || !(it.amount>0) || !normTxt(it.label)) return;
+        idx[prodKey(p.name, c.name, normTxt(it.label))] = {k, label:it.label, amount:+it.amount, region:c.name};
+      });
+    });
+  });
+  return idx;
+}
+function siteLinkOf(prod){ return (SITE.idx && prod) ? (SITE.idx[prodKey(prod.category, prod.region, prod.name)] || null) : null; }
+function siteCostOf(link, d){
+  if(!link || !d) return null;
+  if(link.custom){ const r = d.cost && d.cost[link.k]; return r>0 ? r/100 : null; }
+  const o = d.item && d.item[link.k+'|'+link.label];
+  if(o>0) return +o;
+  const r = d.cost && d.cost[link.k];
+  return r>0 ? r*link.amount/100 : null;
+}
+function siteIsException(link, d){ return !!(link && !link.custom && d && d.item && d.item[link.k+'|'+link.label]>0); }
+function siteExceptionsIn(link, d){
+  if(!link || !d || !d.item) return [];
+  const pre = link.k+'|';
+  return Object.keys(d.item).filter(x=>x.startsWith(pre) && d.item[x]>0).map(x=>x.slice(pre.length));
+}
+
+function toast(msg, kind){
+  let t = document.getElementById('sx-toast');
+  if(!t){ t = document.createElement('div'); t.id='sx-toast'; document.body.appendChild(t); }
+  t.textContent = msg;
+  t.className = 'show ' + (kind||'');
+  clearTimeout(t._h); t._h = setTimeout(()=>{ t.className = kind||''; }, 3200);
+}
+
+/* الموقع ← المنظومة */
+async function siteSync(opts){
+  opts = opts || {};
+  if(!hasV27() || !siteConnected()) return 0;
+  if(SITE.busy) return SITE.busy;
+  SITE.busy = (async()=>{
+    try{
+      SITE.status = 'syncing'; SITE.err = null;
+      const token = await siteGetToken();
+      if(!token){ SITE.status = 'off'; return 0; }
+      const [main, priv] = await Promise.all([ siteGetDocRaw('main'), siteGetDocRaw('private', token) ]);
+      SITE.main = main.obj; SITE.idx = buildSiteIndex(main.obj);
+      SITE.pricing = priv.obj; SITE.privTime = priv.updateTime;
+      const changes = [];
+      S.products.forEach(p=>{
+        if((p.cost_currency||'USD')!=='USD') return;
+        const c = siteCostOf(siteLinkOf(p), SITE.pricing);
+        if(!(c>0)) return;
+        const v = Math.round(c*10000)/10000;
+        if(Math.abs(Number(p.cost_usd||0) - v) > 1e-6) changes.push({p, old:Number(p.cost_usd||0), v});
+      });
+      if(changes.length){
+        const errs = await runPool(changes.map(ch=>async()=>{
+          const { error } = await supa.from('products').update({cost_usd:ch.v, updated_at:new Date().toISOString()}).eq('id', ch.p.id);
+          if(error) throw error;
+          ch.p.cost_usd = ch.v;
+        }), 6);
+        await supa.from('audit_logs').insert({entity_type:'products', action:'site_cost_sync',
+          new_value:{count:changes.length, errors:errs.length, sample:changes.slice(0,20).map(c=>({p:productLabel(c.p), from:c.old, to:c.v}))}});
+        if(errs.length) debugLog('error', 'مزامنة التكاليف: '+errs.length+' خطأ — '+errs[0]);
+      }
+      SITE.status = 'ok'; SITE.lastSync = Date.now(); SITE.lastCount = changes.length;
+      if(changes.length && !opts.silent) toast('🔗 تحدّثت '+changes.length+' تكلفة من الموقع');
+      if(changes.length && !document.getElementById('modal-wrap')) render();
+      else if(S.view==='settings' || S.view==='products') render();
+      return changes.length;
+    }catch(e){
+      SITE.status = 'error'; SITE.err = e.message || String(e);
+      debugLog('error', 'ربط الموقع: '+SITE.err);
+      if(!opts.silent && !opts.quietErr) toast('⚠️ '+SITE.err, 'bad');
+      return 0;
+    }finally{ SITE.busy = null; }
+  })();
+  return SITE.busy;
+}
+function siteSyncIfStale(ms){ if(siteConnected() && Date.now()-SITE.lastSync > (ms||60000)) siteSync({}); }
+
+/* المنظومة ← الموقع: scope = 'country' (كل فئات الدولة ما عدا الاستثناءات) أو 'tier' (هذه الفئة فقط) */
+async function siteWriteCost(prod, newCostUsd, scope){
+  if(!SITE.idx) await siteSync({silent:true});
+  const link = siteLinkOf(prod);
+  if(!link) throw new Error('المنتج هذا مش مربوط بفئة في الموقع.');
+  const R = (x,n) => Math.round(x*Math.pow(10,n))/Math.pow(10,n);
+  for(let attempt=0; attempt<3; attempt++){
+    const token = await siteGetToken();
+    if(!token) throw new Error('مش متصل بحساب الموقع.');
+    const priv = await siteGetDocRaw('private', token);
+    const d = priv.obj; d.cost = d.cost || {}; d.item = d.item || {};
+    const ik = link.label ? link.k+'|'+link.label : null;
+    const before = {cost: d.cost[link.k] ?? null, item: ik ? (d.item[ik] ?? null) : null};
+    let mode;
+    if(link.custom){ d.cost[link.k] = R(newCostUsd*100, 6); mode = 'country'; }
+    else if(scope==='tier' || siteIsException(link, d)){ d.item[ik] = R(newCostUsd, 4); mode = 'tier'; }
+    else { d.cost[link.k] = R(newCostUsd/link.amount*100, 6); mode = 'country'; }
+    const url = siteDocUrl('private')+'?updateMask.fieldPaths=data&updateMask.fieldPaths=updatedAt&currentDocument.updateTime='+encodeURIComponent(priv.updateTime);
+    let r;
+    try{
+      r = await fetch(url, { method:'PATCH', headers:{Authorization:'Bearer '+token, 'content-type':'application/json'},
+        body: JSON.stringify({fields:{ data:{stringValue:JSON.stringify(d)}, updatedAt:{timestampValue:new Date().toISOString()} }}) });
+    }catch(e){ throw new Error('تعذّر الاتصال بالموقع — ما تحفظش.'); }
+    const j = await r.json().catch(()=>null);
+    if(!r.ok){
+      const m = (j && j.error && (j.error.status||j.error.message)) || ('HTTP '+r.status);
+      if(/FAILED_PRECONDITION|ABORTED/.test(m) || r.status===409){ continue; }   // تغيّرت أسعار الموقع في نفس اللحظة — نعيد القراءة
+      if(/PERMISSION_DENIED/.test(m)) throw new Error('حساب الموقع ما عندوش صلاحية تعديل الأسعار.');
+      throw new Error('الموقع رفض الحفظ: '+m);
+    }
+    // نسخة احتياطية من أسعار الموقع قبل التعديل (آخر 10)
+    try{
+      const b = JSON.parse(localStorage.getItem(SITE_BACKUP_KEY)||'[]');
+      b.unshift({at:new Date().toISOString(), what:productLabel(prod), data:priv.raw});
+      localStorage.setItem(SITE_BACKUP_KEY, JSON.stringify(b.slice(0,10)));
+    }catch(e){}
+    await supa.from('audit_logs').insert({entity_type:'site_pricing', action:'cost_'+mode, old_value:{key:link.k, label:link.label, ...before},
+      new_value:{key:link.k, label:link.label, cost:d.cost[link.k] ?? null, item: ik ? (d.item[ik] ?? null) : null, product:productLabel(prod)}});
+    SITE.pricing = d; SITE.privTime = j.updateTime;
+    return mode;
+  }
+  throw new Error('أسعار الموقع كانت تتعدل في نفس الوقت — جرّب مرة ثانية.');
+}
+
+/* واجهة اختيار النطاق داخل نوافذ تعديل التكلفة */
+function siteScopeHtml(prod){
+  if(!siteConnected() || !prod || (prod.cost_currency||'USD')!=='USD') return '';
+  const link = siteLinkOf(prod);
+  if(!link) return siteConnected() && SITE.idx ? `<div class="help" style="margin-top:-4px;">ℹ️ هذا المنتج مش موجود في الموقع — التعديل في المنظومة فقط.</div>` : '';
+  const d = SITE.pricing;
+  if(link.custom) return `<div class="site-link">🔗 مربوطة بالموقع — التكلفة تنحفظ في لوحة أسعار الموقع لكل مبالغ ${regionTitle(link.region)}.</div>`;
+  if(siteIsException(link, d)) return `<div class="site-link">🔗 مربوطة بالموقع — هذه <b>فئة استثنائية</b> (لها تكلفة خاصة) فتتعدل لحالها.</div>`;
+  const ex = siteExceptionsIn(link, d);
+  return `<div class="site-link">🔗 مربوطة بالموقع — اختر وين يتطبّق التعديل:
+    <div class="seg" id="cost-scope" style="margin:8px 0 4px;">
+      <button type="button" data-v="country" class="active">كل فئات ${link.region}</button>
+      <button type="button" data-v="tier">هذه الفئة فقط</button>
+    </div>
+    <div class="help" style="margin:4px 0 0;">"كل الفئات" = نفس نسبة التكلفة لكل فئات الدولة${ex.length?' ما عدا الاستثناءات: <b dir="ltr">'+ex.join('، ')+'</b>':''}. "هذه الفئة فقط" تخليها استثناء.</div>
+  </div>`;
+}
+function bindSiteScope(root){
+  let scope = 'country';
+  (root||document).querySelectorAll('#cost-scope button').forEach(b=>{
+    b.onclick = () => { scope = b.dataset.v; b.parentNode.querySelectorAll('button').forEach(x=>x.classList.remove('active')); b.classList.add('active'); };
+  });
+  return () => scope;
+}
+/* يحفظ في الموقع (لو مربوط) — يرجّع false لو المستخدم لغى */
+async function saveCostToSite(prod, newCostUsd, scope){
+  if(!siteConnected() || (prod.cost_currency||'USD')!=='USD' || !siteLinkOf(prod)) return true;
+  try{
+    await siteWriteCost(prod, newCostUsd, scope);
+    return true;
+  }catch(e){
+    return confirm('⚠️ ما تحفظتش التكلفة في الموقع: '+e.message+'\n\nتحفظها في المنظومة فقط؟');
+  }
+}
+
+/* نافذة تسجيل الدخول لحساب الموقع */
+function openSiteLogin(after){
+  openModal('ربط التكاليف بالموقع', `
+    <div class="help" style="margin-top:0;">ادخل بحساب أدمن الموقع مرة وحدة، وتبقى المنظومة متصلة على هذا الجهاز.<br>
+    بعدها أي تكلفة تعدّلها هنا تنحفظ في لوحة أسعار الموقع، وأي تكلفة تتغير في الموقع توصل للمنظومة تلقائيًا. كلمة المرور ما تتحفظش.</div>
+    <label class="field">إيميل أدمن الموقع</label>
+    <input id="sl-email" type="email" dir="ltr" value="${(siteAuthSaved()&&siteAuthSaved().email)||SITE_FB.adminEmail}">
+    <label class="field">كلمة مرور الموقع</label>
+    <input id="sl-pass" type="password" dir="ltr" autocomplete="current-password">
+    <button class="primary" id="sl-go">ربط</button>
+  `, ()=>{
+    document.getElementById('sl-go').onclick = async () => {
+      const btn = document.getElementById('sl-go'); btn.disabled = true; btn.textContent = 'جاري الربط...';
+      try{
+        const token = await siteSignIn(document.getElementById('sl-email').value.trim(), document.getElementById('sl-pass').value);
+        await siteGetDocRaw('private', token);   // يتأكد إن الحساب أدمن
+        SITE.lastSync = 0;
+        closeModal();
+        const n = await siteSync({silent:true});
+        toast('🔗 تم الربط'+(n?' — تحدّثت '+n+' تكلفة':''));
+        render();
+        if(after) after();
+      }catch(e){
+        btn.disabled = false; btn.textContent = 'ربط';
+        siteLogout();
+        modalErr(e.message);
+      }
+    };
+  });
+}
+function siteStatusLine(){
+  if(!siteConnected()) return '';
+  const t = SITE.lastSync ? new Date(SITE.lastSync).toLocaleTimeString('ar-LY',{hour:'2-digit',minute:'2-digit'}) : '—';
+  if(SITE.status==='error') return `<span class="red">⚠️ ربط الموقع: ${SITE.err}</span>`;
+  if(SITE.status==='syncing') return '🔄 جاري مزامنة التكاليف مع الموقع...';
+  return `🔗 التكاليف مربوطة بالموقع · آخر مزامنة ${t}`;
+}
+document.addEventListener('visibilitychange', ()=>{ if(document.visibilityState==='visible' && S.session) siteSyncIfStale(120000); });
+
 async function moveCategory(name, dir){
   const cats = productCategories().filter(c=>c.name!==UNCATEGORIZED).map(c=>c.name);
   const i = cats.indexOf(name);
@@ -1604,7 +1871,11 @@ function viewProducts(){
     const realCats = cats.filter(c=>c.name!==UNCATEGORIZED);
     const noPrice = v27 ? S.products.filter(p=>p.active && !hasSellPrice(p)).length : 0;
     const noCost = v27 ? S.products.filter(p=>p.active && !(productUnitCostLyd(p)>0)).length : 0;
+    const siteLine = v27 ? (siteConnected()
+      ? `<div class="site-status">${siteStatusLine()} <a href="#" id="site-sync-now">مزامنة الآن</a></div>`
+      : `<div class="card tap" id="site-connect" style="border-color:rgba(0,212,255,.3);"><div style="font-weight:800;color:#00D4FF;">🔗 اربط التكاليف بالموقع</div><div class="help" style="margin:4px 0 0;">أي تكلفة تعدّلها هنا تتعدل في الموقع، والعكس — تلقائيًا.</div></div>`) : '';
     c.innerHTML = `
+      ${siteLine}
       ${noPrice>0?`<div class="card" style="border-color:rgba(224,160,48,.4);"><div class="orange" style="font-size:13px;font-weight:600;">${noPrice} منتج نشط بدون سعر بيع — حدّد سعر التحويل المصرفي باش يطلع الربح المتوقع وتتعبى الأسعار تلقائيًا وقت البيع.</div></div>`:''}
       ${noCost>0?`<div class="card" style="border-color:rgba(224,160,48,.4);"><div class="orange" style="font-size:13px;font-weight:600;">${noCost} منتج نشط بدون تكلفة — الربح ما يكونش دقيق لين تحددها (أسهل طريقة: استيراد من الموقع مع الدخول بحساب الأدمن).</div></div>`:''}
       ${v27?`<div class="grid2" style="margin-bottom:12px;">
@@ -1631,6 +1902,8 @@ function viewProducts(){
     c.querySelectorAll('[data-cat-up]').forEach(el => el.onclick = (e) => { e.stopPropagation(); moveCategory(decodeURIComponent(el.dataset.catUp), -1); });
     c.querySelectorAll('[data-cat-down]').forEach(el => el.onclick = (e) => { e.stopPropagation(); moveCategory(decodeURIComponent(el.dataset.catDown), 1); });
     if(v27){ document.getElementById('bulk-add').onclick = () => openBulkProductsForm('', ''); document.getElementById('site-import').onclick = openSiteImport; }
+    const sc = document.getElementById('site-connect'); if(sc) sc.onclick = () => openSiteLogin();
+    const sn = document.getElementById('site-sync-now'); if(sn) sn.onclick = (e) => { e.preventDefault(); SITE.lastSync=0; siteSync({}); render(); };
     showFab(()=> openProductForm());
   } else {
     // Level 2+3: الدول ثم الفئات داخل الصنف
@@ -1708,7 +1981,8 @@ function openProductForm(existing, presetCategory, presetRegion){
     </div>
     <div id="p-cost-usd-wrap">
       <label class="field">التكلفة بالدولار (USDT) <span class="p-unit-hint"></span></label>
-      <input id="p-cost-usd" type="number" step="0.01" value="${existing&&curr==='USD'?existing.cost_usd:''}">
+      <input id="p-cost-usd" type="number" step="0.0001" value="${existing&&curr==='USD'?existing.cost_usd:''}">
+      ${existing&&curr==='USD'?siteScopeHtml(existing):''}
     </div>
     <div id="p-cost-lyd-wrap" class="hide">
       <label class="field">التكلفة بالدينار (مباشرة، بلا سعر صرف)</label>
@@ -1736,8 +2010,9 @@ function openProductForm(existing, presetCategory, presetRegion){
     ${existing?`<div class="toggle-row"><span>نشط (يظهر للبيع)</span><input type="checkbox" id="p-active" ${existing.active?'checked':''} style="width:auto;"></div>`:''}
     <button class="primary" id="p-save">${existing?'حفظ':'إضافة'}</button>
     ${existing?`<div style="height:8px;"></div><button class="danger" id="p-delete" style="width:100%;">حذف المنتج</button>`:''}
-  `, ()=>{
+  `, (wrap)=>{
     const $ = id => document.getElementById(id);
+    const getScope = bindSiteScope(wrap);
     let currency = curr;
     let pricingMode = pmode;
     const updatePreview = () => {
@@ -1787,8 +2062,12 @@ function openProductForm(existing, presetCategory, presetRegion){
       if(existing){
         payload.active = $('p-active').checked;
         payload.updated_at = new Date().toISOString();
+        const costChanged = currency==='USD' && (existing.cost_currency||'USD')==='USD' && Math.abs(costUsd-Number(existing.cost_usd||0))>1e-9;
+        const linked = costChanged && siteConnected() && siteLinkOf(existing) && siteLinkOf(Object.assign({}, existing, payload));
+        if(linked && !(await saveCostToSite(existing, costUsd, getScope()))) return;
         const { error } = await supa.from('products').update(payload).eq('id', existing.id);
         if(error){ modalErr(error.message); return; }
+        if(linked){ closeModal(); await refresh(); await siteSync({silent:true}); toast('🔗 تحفظت التكلفة في الموقع والمنظومة'); return; }
       } else {
         const sameGroup = S.products.filter(p=> (p.category||'').trim()===(category||'') && (!v27 || regionKey(p)===(payload.region||'')));
         payload.sort_order = sameGroup.length ? Math.max(...sameGroup.map(p=>p.sort_order||0))+1 : 0;
@@ -3257,6 +3536,18 @@ function viewSettings(){
       <button class="primary" id="s-export">تصدير نسخة احتياطية</button>
     </div>
 
+    <div class="section-title">ربط التكاليف بالموقع</div>
+    <div class="card">
+      ${siteConnected()?`
+      <div class="sub-row" style="margin-top:0;"><span>حساب الموقع</span><span dir="ltr">${siteAuthSaved().email}</span></div>
+      <div class="help" style="margin:8px 0 10px;">${siteStatusLine()}</div>
+      <button class="secondary" id="s-site-sync">مزامنة التكاليف الآن</button>
+      <div style="height:8px;"></div>
+      <button class="danger" id="s-site-out" style="width:100%;">قطع الربط على هذا الجهاز</button>`:`
+      <div class="help" style="margin-top:0;">اربط المنظومة بحساب أدمن الموقع: أي تكلفة تعدّلها هنا تتعدل في لوحة أسعار الموقع، وأي تكلفة تتغير في الموقع توصل للمنظومة تلقائيًا.</div>
+      <button class="primary" id="s-site-in">ربط التكاليف بالموقع</button>`}
+    </div>
+
     <div class="section-title">الحساب</div>
     <div class="card">
       <button class="secondary" id="s-changepass">تغيير كلمة مرور الحساب</button>
@@ -3315,6 +3606,9 @@ function viewSettings(){
     await refresh();
   };
   document.getElementById('s-guide').onclick = () => openSetupGuide();
+  const ssi = document.getElementById('s-site-in'); if(ssi) ssi.onclick = () => openSiteLogin();
+  const sss = document.getElementById('s-site-sync'); if(sss) sss.onclick = async () => { SITE.lastSync=0; sss.disabled=true; sss.textContent='جاري المزامنة...'; const n = await siteSync({silent:true}); toast(SITE.status==='error' ? '⚠️ '+SITE.err : (n? '🔗 تحدّثت '+n+' تكلفة' : '✓ كل التكاليف مطابقة للموقع'), SITE.status==='error'?'bad':''); render(); };
+  const sso = document.getElementById('s-site-out'); if(sso) sso.onclick = () => { if(!confirm('قطع ربط التكاليف بالموقع على هذا الجهاز؟')) return; siteLogout(); render(); };
   document.getElementById('s-signout').onclick = async () => { await supa.auth.signOut(); S.session=null; renderLoginScreen(); };
   document.getElementById('s-changepass').onclick = () => {
     openModal('تغيير كلمة المرور', `
