@@ -313,7 +313,7 @@ function openSetupGuide(){
 }
 
 /* ================= BOOTSTRAP ================= */
-const APP_BUILD = 'SOLIX_FINANCE_BUILD_30';
+const APP_BUILD = 'SOLIX_FINANCE_BUILD_31';
 console.log(APP_BUILD);
 
 function cleanStr(s){ return (s||'').replace(/[^\x20-\x7E]/g, '').trim().replace(/\/+$/,''); }
@@ -461,6 +461,8 @@ async function loadAll(){
   S.usdtSalePayments = usdtSalePayments.data || [];
   S.cashUsdPurchases = cashUsdPurchases.data || [];
   S.usdConversions = usdConversions.data || [];
+  { const bp = await supa.from('balance_purchases').select('*').eq('deleted', false).order('purchase_date',{ascending:false}).order('created_at',{ascending:false});
+    S.balancePurchases = bp.error ? null : (bp.data || []); }
   S.loading = false;
 
   // Surface any per-query errors into the in-app debug log (queries don't throw,
@@ -518,9 +520,9 @@ function cashUsdAvgCost(){
               + S.usdtSales.reduce((a,u)=>a+Number(u.usd_received||0)*Number(u.usd_rate||0),0);
   return inLyd/inUsd;
 }
-function lydTotal(){ return (S.balances?.cash||0)+(S.balances?.bank||0)+(S.balances?.phone||0); }
+function lydTotal(){ return Number(S.balances?.cash||0)+Number(S.balances?.bank||0)+phoneValue(); }
 function salesInRange(from){ return S.sales.filter(s=> from? s.sale_date>=from : true); }
-function profitSum(list){ return list.reduce((a,s)=>a+Number(s.profit_lyd),0); }
+function profitSum(list){ return list.reduce((a,s)=>a+saleProfit(s),0); }
 
 /* Combined profit across ALL revenue sources (products + USDT + phone-balance sales),
    used for the single unified profit figure on the Dashboard. Reports keeps each
@@ -530,7 +532,7 @@ function combinedProfitInRange(fromDate){
   const usdtList = fromDate? S.usdtSales.filter(u=>u.sale_date>=fromDate) : S.usdtSales;
   const usdtProfit = usdtList.reduce((a,u)=>a+Number(u.profit_lyd),0);
   const bsList = fromDate? S.balanceSales.filter(b=>b.sale_date>=fromDate) : S.balanceSales;
-  const balanceSaleCommissionCost = bsList.reduce((a,b)=>a+(Number(b.amount_phone)-Number(b.amount_received)),0);
+  const balanceSaleCommissionCost = bsList.reduce((a,b)=>a-brokerProfit(b),0);
   return productProfit + usdtProfit - balanceSaleCommissionCost;
 }
 function costSum(list){ return list.reduce((a,s)=>a+Number(s.cost_lyd),0); }
@@ -550,7 +552,7 @@ function debtorsList(){
 }
 function totalStoreExpenses(){ return S.expenses.reduce((a,e)=>a+Number(e.amount),0); }
 function totalWithdrawals(){ return S.withdrawals.reduce((a,w)=>a+Number(w.amount),0); }
-function totalBalanceSaleCommission(){ return S.balanceSales.reduce((a,b)=>a+(Number(b.amount_phone)-Number(b.amount_received)),0); }
+function totalBalanceSaleCommission(){ return S.balanceSales.reduce((a,b)=>a-brokerProfit(b),0); }
 function totalBalanceSaleRemaining(){ return S.balanceSales.filter(b=>b.remaining_amount>0).reduce((a,b)=>a+Number(b.remaining_amount),0); }
 function balanceSaleAgentsList(){
   const map = {};
@@ -574,7 +576,7 @@ function render(){
   };
   const titleMap = {dashboard:'SOLIX Finance', sales:'المبيعات', products:'المنتجات', usd:'رأس المال بالدولار',
     balances:'أرصدة الدينار', debts:'الديون', expenses:'مصروفات المتجر', withdrawals:'السحوبات الشخصية',
-    reports:'التقارير', ledger:'سجل العمليات', settings:'الإعدادات', balanceSales:'بيع رصيد الهاتف',
+    reports:'التقارير', ledger:'سجل العمليات', settings:'الإعدادات', balanceSales:'محفظة رصيد ليبيانا',
     usdtSales:'بيع USDT', charts:'الرسوم البيانية', cashUsd:'الدولار الكاش'};
   const showBack = S.view !== 'dashboard';
   app.innerHTML = `
@@ -621,7 +623,7 @@ function goToView(v){
 function openDrawer(){
   const items = [
     ['products','products','المنتجات'],['usd','usd','رأس المال بالدولار'],['cashUsd','usd','الدولار الكاش'],['balances','balances','أرصدة الدينار'],
-    ['balanceSales','balances','بيع رصيد الهاتف'],['usdtSales','usd','بيع USDT'],
+    ['balanceSales','balances','محفظة رصيد ليبيانا'],['usdtSales','usd','بيع USDT'],
     ['debts','debts','الديون'],['expenses','expenses','مصروفات المتجر'],['withdrawals','withdraw','السحوبات الشخصية'],
     ['reports','reports','التقارير'],['charts','reports','الرسوم البيانية'],['settings','settings','الإعدادات'],
   ];
@@ -704,7 +706,7 @@ function viewDashboard(){
       <div class="grid3" style="margin-top:10px;">
         <div><div class="label">كاش</div><div style="font-weight:700;">${fmtLYD(bal.cash)}</div></div>
         <div><div class="label">بنك</div><div style="font-weight:700;">${fmtLYD(bal.bank)}</div></div>
-        <div><div class="label">هاتف</div><div style="font-weight:700;">${fmtLYD(bal.phone)}</div></div>
+        <div><div class="label">ليبيانا</div><div style="font-weight:700;">${fmtUnits(bal.phone)}</div><div style="font-size:11px;color:var(--sub);">≈ ${fmtLYD(phoneValue())}</div></div>
       </div>
     </div>
 
@@ -739,6 +741,11 @@ function viewDashboard(){
     </div>
 
     ${topProductsCardHtml()}
+    <div class="card tap" data-go="balanceSales" style="display:flex;align-items:center;gap:12px;">
+      ${brandLogo('ليبيانا',40)}
+      <div style="flex:1;"><div class="label" style="margin:0;">محفظة رصيد ليبيانا</div><div style="font-weight:900;font-size:18px;">${fmtUnits(S.balances.phone)}</div></div>
+      <div style="text-align:left;font-size:12px;color:var(--sub);">متوسط التكلفة<br><b style="color:var(--text);font-size:14px;">${fmtLYD(avgUnitCost()*100)}</b> / 100</div>
+    </div>
     <div class="card tap" data-go="products">
       <div class="label">المنتجات النشطة</div>
       <div class="big">${S.products.filter(p=>p.active).length}</div>
@@ -770,7 +777,7 @@ function viewSales(){
         ${brandLogo(saleCategory(s)||'',38)}
         <div class="l">
           <div class="name">${saleLabel(s)} ${s.quantity>1?'× '+s.quantity:''}</div>
-          <div class="meta">${s.sale_date}${s.order_id?' · <span dir="ltr">'+s.order_id+'</span>':''} · ${s.customer_name?('العميل: '+s.customer_name+' · '):''}${ACCOUNTS[s.payment_account]||''} · <span class="${Number(s.profit_lyd)<0?'red':'green'}">ربح ${fmtLYD(s.profit_lyd)}</span></div>
+          <div class="meta">${s.sale_date}${s.order_id?' · <span dir="ltr">'+s.order_id+'</span>':''} · ${s.customer_name?('العميل: '+s.customer_name+' · '):''}${ACCOUNTS[s.payment_account]||''} · <span class="${saleProfit(s)<0?'red':'green'}">ربح ${fmtLYD(saleProfit(s))}</span></div>
         </div>
         <div style="text-align:left;">
           <div class="amt">${fmtLYD(s.total_sales_lyd)}</div>
@@ -881,10 +888,15 @@ function renderSaleStepForm(existing, productId, fromCategory, fromRegion){
   const isCounter = pricingMode==='counter';
   const costUsd = existing? existing.cost_usd : (product? product.cost_usd : 0);
   const costLydDirect = existing? existing.cost_lyd_direct : (product? product.cost_lyd : 0);
+  // باقات رصيد ليبيانا: التكلفة = الرصيد المستهلك × متوسط تكلفة الرصيد
+  const balPer = existing ? (Number(existing.balance_units)>0 ? Number(existing.balance_units)/Number(existing.quantity||1) : 0) : (isBalanceProduct(product) ? Number(product.balance_units) : 0);
+  const isBal = balPer>0 && (existing || hasV31());
+  const balCost = existing && existing.balance_unit_cost!=null ? Number(existing.balance_unit_cost) : avgUnitCost();
+  const unitCostDisplay = isBal ? fmtLYD(balPer*balCost) : isLyd? fmtLYD(costLydDirect) : fmtUSD(costUsd);
   const label = existing? saleLabel(existing) : productLabel(product);
   const rate = existing? Number(existing.exchange_rate||0) : currentCostRate();
   const rateSource = existing? 'مثبّت وقت العملية — لا يتغيّر' : (avgUsdCost()? 'متوسط تكلفة الدولار الحالي' : 'سعر افتراضي (لا توجد مشتريات دولار مسجلة بعد)');
-  const unitCostDisplay = isLyd? fmtLYD(costLydDirect) : fmtUSD(costUsd);
+
   const costSourceAccount = existing? existing.cost_source_account : (product? product.cost_source_account : null);
   const bankPrice = (!existing && hasSellPrice(product)) ? Number(product.sell_price_lyd) : null;
   let status = existing? existing.payment_status : 'paid';
@@ -904,7 +916,7 @@ function renderSaleStepForm(existing, productId, fromCategory, fromRegion){
         <div style="min-width:0;"><div class="label" style="margin-bottom:2px;">المنتج</div>
         <div style="font-weight:800;font-size:16px;">${label}</div></div>
       </div>
-      <div class="sub-row"><span>التكلفة للوحدة${isLyd?' (بالدينار)':' (بالدولار)'}</span>
+      <div class="sub-row"><span>التكلفة للوحدة${isBal?' (من الرصيد)':isLyd?' (بالدينار)':' (بالدولار)'}</span>
         <span>${unitCostDisplay}${product?` <button type="button" id="f-edit-price" style="background:none;border:none;color:var(--gold);font-size:12px;cursor:pointer;padding:0 0 0 8px;text-decoration:underline;">تعديل السعر</button>`:''}</span>
       </div>
       ${bankPrice!==null?`
@@ -927,7 +939,11 @@ function renderSaleStepForm(existing, productId, fromCategory, fromRegion){
     </div>
     `}
     <div class="card" style="margin-bottom:14px;">
-      ${isLyd?`
+      ${isBal?`
+      <div class="sub-row" style="margin-top:0;"><span>📶 يستهلك من رصيد ليبيانا</span><span>${fmtUnits(balPer)} للوحدة</span></div>
+      <div class="sub-row"><span>متوسط تكلفة الرصيد${existing?' (مثبّت وقت البيع)':''}</span><span>${fmtLYD(balCost*100)} / 100</span></div>
+      <div class="sub-row"><span>المتوفر في المحفظة</span><span id="f-bal-avail">${fmtUnits(S.balances.phone)}</span></div>
+      `:isLyd?`
       <div class="help" style="margin-top:0;">تكلفة هذا المنتج بالدينار مباشرة — بلا سعر صرف.${costSourceAccount?' تُخصم تلقائيًا من '+ACCOUNTS[costSourceAccount]+'.':' بدون خصم تلقائي من أي حساب.'}</div>
       `:`
       <div class="sub-row" style="margin-top:0;"><span>سعر الصرف (للتكلفة)</span><span>${rate.toFixed(2)} د.ل</span></div>
@@ -982,8 +998,8 @@ function renderSaleStepForm(existing, productId, fromCategory, fromRegion){
     $('f-edit-price').onclick = () => {
       openModal('تعديل سعر المنتج', `
         <div class="help">هذا يعدّل سعر المنتج في قسم المنتجات لكل المبيعات القادمة — ما يأثرش على عمليات بيع سابقة.</div>
-        <label class="field">${productLabel(product)} — التكلفة الجديدة ${isLyd?'بالدينار':'بالدولار'}</label>
-        <input id="pe-cost" type="number" step="0.0001" value="${isLyd?product.cost_lyd:product.cost_usd}">
+        ${isBal?`<div class="help">📶 تكلفة الباقة تنحسب من متوسط تكلفة الرصيد تلقائيًا — عدّل هنا سعر البيع فقط.</div><input id="pe-cost" type="hidden" value="1">`:`        <label class="field">${productLabel(product)} — التكلفة الجديدة ${isLyd?'بالدينار':'بالدولار'}</label>
+        <input id="pe-cost" type="number" step="0.0001" value="${isLyd?product.cost_lyd:product.cost_usd}">`}
         ${isLyd?'':siteScopeHtml(product)}
         ${v27?`<label class="field">سعر البيع — تحويل مصرفي (د.ل)</label>
         <input id="pe-sell" type="number" step="0.01" value="${hasSellPrice(product)?product.sell_price_lyd:''}">`:''}
@@ -997,12 +1013,12 @@ function renderSaleStepForm(existing, productId, fromCategory, fromRegion){
           const costChanged = !isLyd && Math.abs(newCost-Number(product.cost_usd||0))>1e-9;
           if(costChanged && !(await saveCostToSite(product, newCost, getScope()))){ btn.disabled=false; btn.textContent='حفظ'; return; }
           const field = isLyd? 'cost_lyd' : 'cost_usd';
-          const upd = {[field]:newCost, updated_at:new Date().toISOString()};
+          const upd = isBal ? {updated_at:new Date().toISOString()} : {[field]:newCost, updated_at:new Date().toISOString()};
           let newSell;
           if(v27){ const raw = $('pe-sell').value; newSell = raw===''? null : Number(raw); upd.sell_price_lyd = newSell; }
           const { error } = await supa.from('products').update(upd).eq('id', product.id);
           if(error){ btn.disabled=false; btn.textContent='حفظ'; modalErr(error.message); return; }
-          if(isLyd) product.cost_lyd = newCost; else product.cost_usd = newCost;
+          if(!isBal){ if(isLyd) product.cost_lyd = newCost; else product.cost_usd = newCost; }
           if(v27) product.sell_price_lyd = newSell;
           closeModal();
           if(costChanged && siteConnected() && siteLinkOf(product)){ await siteSync({silent:true}); toast('🔗 تحفظت التكلفة في الموقع والمنظومة'); }
@@ -1014,7 +1030,7 @@ function renderSaleStepForm(existing, productId, fromCategory, fromRegion){
 
   const calc = () => {
     const qty = Number($('f-qty').value || 0);
-    const cost = isLyd ? Number(costLydDirect||0)*qty : Number(costUsd||0)*qty*rate;
+    const cost = isBal ? balPer*qty*balCost : isLyd ? Number(costLydDirect||0)*qty : Number(costUsd||0)*qty*rate;
     const entered = Number($('f-price').value || 0);
     const total = isCounter ? entered : entered*qty;
     return {qty, cost, total};
@@ -1032,20 +1048,22 @@ function renderSaleStepForm(existing, productId, fromCategory, fromRegion){
     const {cost, total} = calc();
     $('f-cost-preview').textContent = fmtLYD(cost);
     $('f-total-preview').textContent = fmtLYD(total);
-    const profit = total - cost;
+    const paidNow = status==='paid' ? total : status==='partial' ? Number(($('f-paid')||{}).value||0) : 0;
+    const prem = (account==='phone' && status!=='debt') ? paidNow*(1-1/libyanaRate()) : 0;
+    const profit = total - cost - prem;
     const pe = $('f-profit-preview');
     pe.textContent = fmtLYD(profit) + (profit<0 && total>0 ? '  ⚠️ أقل من التكلفة' : '');
     pe.className = profit<0 ? 'red' : 'green';
     const note = $('f-phone-note');
     if(account==='phone' && status!=='debt' && total>0){
-      const eq = total/libyanaRate();
-      note.textContent = `رصيد ليبيانا: يعادل تقريبًا ${fmtLYD(eq)} بالتحويل المصرفي (نسبة ${libyanaRate()}). الربح الفعلي بعد تسييل الرصيد ≈ ${fmtLYD(eq-cost)} — الفرق ينخصم تلقائيًا كعمولة لما تسجّل "بيع رصيد الهاتف".`;
+      note.textContent = `الدفع برصيد ليبيانا: ${fmtUnits(paidNow)} يدخل المحفظة بقيمة ${fmtLYD(paidNow/libyanaRate())} (100 رصيد = ${fmtLYD(100/libyanaRate())}) — والربح محسوب على هذي القيمة.`;
       note.classList.remove('hide');
     } else note.classList.add('hide');
   };
 
   $('f-qty').oninput = () => { autoPrice(); updatePreview(); };
   $('f-price').oninput = () => { priceTouched = true; updatePreview(); };
+  $('f-paid').oninput = updatePreview;
   if(!isCounter){
     $('qty-minus').onclick = () => { const inp = $('f-qty'); inp.value = Math.max(1, Number(inp.value||1) - 1); updatePreview(); };
     $('qty-plus').onclick = () => { const inp = $('f-qty'); inp.value = Number(inp.value||1) + 1; updatePreview(); };
@@ -1081,8 +1099,11 @@ function renderSaleStepForm(existing, productId, fromCategory, fromRegion){
     if(!qty || !enteredPrice || (!isLyd && !rate)){ modalErr('يرجى تعبئة جميع الحقول المطلوبة.'); return; }
     if(status==='partial' && (paid<=0 || paid>=total)){ modalErr('المبلغ الجزئي لازم يكون بين 0 و'+total+'.'); return; }
     if(status!=='paid' && !cname){ modalErr('اسم العميل مطلوب للدين أو الدفع الجزئي.'); return; }
-    const unitCost = isLyd ? Number(costLydDirect||0) : Number(costUsd||0);
-    if(!existing && !(unitCost>0) && !confirm('تكلفة هذا المنتج غير محددة (0) — الربح راح يتسجل غلط.\nالأفضل تضغط "تعديل السعر" وتحدد التكلفة. تكمّل على أي حال؟')) return;
+    const unitCost = isBal ? balPer*balCost : isLyd ? Number(costLydDirect||0) : Number(costUsd||0);
+    const needUnits = isBal ? balPer*qty : 0;
+    if(isBal && needUnits - (existing ? Number(existing.balance_units||0) : 0) > Number(S.balances.phone||0) + 1e-9 &&
+       !confirm('رصيد ليبيانا في المحفظة ('+fmtUnits(S.balances.phone)+') أقل من المطلوب ('+fmtUnits(needUnits)+').\nسجّل شراء الرصيد أولاً لو نسيته. تكمّل؟')) return;
+    if(!existing && !isBal && !(unitCost>0) && !confirm('تكلفة هذا المنتج غير محددة (0) — الربح راح يتسجل غلط.\nالأفضل تضغط "تعديل السعر" وتحدد التكلفة. تكمّل على أي حال؟')) return;
     const orderId = v27 ? normalizeOrderId($('f-order').value) : null;
     if(orderId && !/^SX-[A-Z0-9]{4,}$/.test(orderId)){ modalErr('رقم الطلب لازم يكون بالشكل SX-XXXXXX.'); return; }
     if(orderId){
@@ -1108,6 +1129,14 @@ function renderSaleStepForm(existing, productId, fromCategory, fromRegion){
         });
         if(error) throw error;
         saleId = (typeof data==='string') ? data : null;
+        if(!saleId && isBal){
+          const { data: last } = await supa.from('sales').select('id').eq('product_id', productId).eq('deleted', false).order('created_at',{ascending:false}).limit(1);
+          saleId = last && last[0] ? last[0].id : null;
+        }
+      }
+      if(isBal && saleId){
+        const { error: eb } = await supa.rpc('fn_apply_balance_sale', {p_sale_id: saleId, p_units: Math.round(needUnits*10000)/10000, p_unit_cost: Math.round(balCost*1e6)/1e6});
+        if(eb){ debugLog('error','تحفظ البيع لكن ما انخصمش الرصيد: '+eb.message); alert('⚠️ تحفظ البيع لكن ما انخصمش رصيد ليبيانا: '+eb.message); }
       }
       if(v27 && saleId){
         const extra = { order_id: orderId };
@@ -1123,7 +1152,11 @@ function renderSaleStepForm(existing, productId, fromCategory, fromRegion){
   };
   if(existing){
     $('f-delete').onclick = async () => {
-      if(!confirm('تأكيد حذف عملية البيع؟')) return;
+      if(!confirm('تأكيد حذف عملية البيع؟'+(Number(existing.balance_units)>0?' (يرجع '+fmtUnits(existing.balance_units)+' لمحفظة الرصيد)':''))) return;
+      if(Number(existing.balance_units)>0){
+        const { error: eb } = await supa.rpc('fn_apply_balance_sale', {p_sale_id: existing.id, p_units: 0, p_unit_cost: null});
+        if(eb){ modalErr(eb.message); return; }
+      }
       const { error } = await supa.rpc('fn_delete_sale', {p_sale_id: existing.id});
       if(error){ modalErr(error.message); return; }
       closeModal(); await refresh();
@@ -1192,7 +1225,7 @@ function regionList(list){
 function allRegions(){ return [...new Set(S.products.map(regionKey).filter(r=>r!==NO_REGION))].sort((a,b)=>a.localeCompare(b,'ar')); }
 function currentCostRate(){ return avgUsdCost() || Number(S.settings?.current_exchange_rate) || 0; }
 function hasSellPrice(p){ return p && p.sell_price_lyd!==null && p.sell_price_lyd!==undefined && p.sell_price_lyd!==''; }
-function productUnitCostLyd(p){ return p.cost_currency==='LYD' ? Number(p.cost_lyd||0) : Number(p.cost_usd||0)*currentCostRate(); }
+function productUnitCostLyd(p){ if(Number(p.balance_units)>0) return Number(p.balance_units)*avgUnitCost(); return p.cost_currency==='LYD' ? Number(p.cost_lyd||0) : Number(p.cost_usd||0)*currentCostRate(); }
 function productUnitProfit(p){ return hasSellPrice(p) ? Number(p.sell_price_lyd) - productUnitCostLyd(p) : null; }
 /* سعر التحويل المصرفي هو الأساس — رصيد ليبيانا = الأساس × النسبة (مقرّب لأقرب دينار) */
 function priceForAccount(bankPrice, account){
@@ -1228,7 +1261,8 @@ function saleLabel(s){
   parts.push(name);
   return parts.join(' · ');
 }
-function balanceCommissionOn(pred){ return S.balanceSales.filter(pred).reduce((a,b)=>a+(Number(b.amount_phone)-Number(b.amount_received)),0); }
+/* خسارة بيع الرصيد لوسطاء مقارنة بتكلفته (سالبة = ربح) */
+function balanceCommissionOn(pred){ return S.balanceSales.filter(pred).reduce((a,b)=>a - brokerProfit(b),0); }
 const BACK_ICON = () => ICONS.chev.replace('stroke-width="2"','stroke-width="2" style="transform:scaleX(-1);display:inline-block;vertical-align:middle;"');
 
 function migrationBannerHtml(){
@@ -1338,7 +1372,8 @@ function buildSiteCatalog(st, d){
     if(p.type==='direct'){
       (p.prices||[]).forEach(it=>{
         if(!it || it.off || !(+it.price>0) || !normTxt(it.label)) return;
-        rows.push({category:p.name, region:it.sec||null, name:normTxt(it.label), mode:'fixed', sell:+it.price, cost:null});
+        const bal = (typeof hasV31==='function' && hasV31() && /ليبيانا/.test(p.name)) ? Math.round(+it.price/balanceSellRate()*100)/100 : null;
+        rows.push({category:p.name, region:it.sec||null, name:normTxt(it.label), mode:'fixed', sell:+it.price, cost:null, bal});
       });
     }
   });
@@ -1357,6 +1392,11 @@ function planSiteImport(rows, st){
     seq[r.category] = (seq[r.category]||0);
     const sort = seq[r.category]++;
     const ex = byKey[r.key];
+    if(!ex && r.bal){
+      plan.inserts.push({name:r.name, category:r.category, region:r.region, cost_currency:'LYD', cost_usd:null, cost_lyd:0, balance_units:r.bal,
+        sell_price_lyd:r.sell, pricing_mode:'fixed', sort_order:sort, active:true, notes:null});
+      return;
+    }
     if(!ex){
       if(!(r.cost>0)) plan.noCost++;
       plan.inserts.push({name:r.name, category:r.category, region:r.region, cost_currency:'USD', cost_usd: r.cost>0 ? Math.round(r.cost*10000)/10000 : 0,
@@ -1368,7 +1408,8 @@ function planSiteImport(rows, st){
     if(r.cost>0 && (ex.cost_currency||'USD')==='USD' && !close(ex.cost_usd, Math.round(r.cost*10000)/10000)) upd.cost_usd = Math.round(r.cost*10000)/10000;
     if((ex.sort_order||0)!==sort) upd.sort_order = sort;
     if((ex.pricing_mode||'fixed')!==r.mode) upd.pricing_mode = r.mode;
-    if(!((ex.cost_currency==='LYD' ? ex.cost_lyd : ex.cost_usd) > 0) && !(r.cost>0)) plan.noCost++;
+    if(r.bal && !(Number(ex.balance_units)>0)) Object.assign(upd, {balance_units:r.bal, cost_currency:'LYD', cost_usd:null, cost_lyd:0, cost_source_account:null});
+    if(!r.bal && !(Number(ex.balance_units)>0) && !((ex.cost_currency==='LYD' ? ex.cost_lyd : ex.cost_usd) > 0) && !(r.cost>0)) plan.noCost++;
     if(Object.keys(upd).length) plan.updates.push({id:ex.id, upd, name:productLabel(ex), priceChange:'sell_price_lyd' in upd, costChange:'cost_usd' in upd, oldSell:ex.sell_price_lyd, newSell:r.sell});
     else plan.unchanged++;
   });
@@ -1812,6 +1853,261 @@ function siteStatusLine(){
 }
 document.addEventListener('visibilitychange', ()=>{ if(document.visibilityState==='visible' && S.session) siteSyncIfStale(120000); });
 
+/* ================= BUILD 31: محفظة رصيد ليبيانا ================= */
+/* الرصيد = مخزون له تكلفة:
+   وارد ① دفع الزبائن بالرصيد → قيمته 100 رصيد = 100÷1.333 (75 د.ل)
+   وارد ② شراء بالجملة من أشخاص → بالسعر المدفوع فعليًا (60، 65...)
+   صادر ① باقات/اشتراكات ليبيانا في الموقع → التكلفة = الرصيد المستهلك × متوسط التكلفة
+   صادر ② بيع لوسيط → الربح = المستلم − الرصيد × تكلفته
+   متوسط التكلفة = متوسط مرجّح لكل الوارد. كل عملية صادرة تثبّت تكلفتها وقتها. */
+const MIGRATION_31_SQL = `-- SOLIX Finance — تحديث 31 (محفظة رصيد ليبيانا)
+-- شغّله مرة وحدة: Supabase → SQL Editor → New query → الصق → Run  (آمن لو تكرر)
+create table if not exists balance_purchases (
+  id uuid primary key default gen_random_uuid(),
+  units numeric not null check (units > 0),
+  paid_lyd numeric not null check (paid_lyd >= 0),
+  source_account text not null check (source_account in ('cash','bank')),
+  seller_name text,
+  purchase_date date not null default current_date,
+  note text,
+  deleted boolean not null default false,
+  created_at timestamptz not null default now()
+);
+alter table balance_purchases enable row level security;
+drop policy if exists "auth full access" on balance_purchases;
+create policy "auth full access" on balance_purchases for all using (auth.role() = 'authenticated') with check (auth.role() = 'authenticated');
+alter table products add column if not exists balance_units numeric;
+alter table sales add column if not exists balance_units numeric not null default 0;
+alter table sales add column if not exists balance_unit_cost numeric;
+alter table balance_sales add column if not exists unit_cost numeric;
+alter table settings add column if not exists balance_sell_rate numeric not null default 0.9;
+
+create or replace function fn_buy_balance(p_units numeric, p_paid_lyd numeric, p_source_account text, p_seller text, p_date date, p_note text)
+returns uuid language plpgsql as $$
+declare v_id uuid;
+begin
+  if p_units <= 0 then raise exception 'Units must be positive'; end if;
+  if p_paid_lyd < 0 then raise exception 'Paid must be >= 0'; end if;
+  if p_source_account not in ('cash','bank') then raise exception 'Invalid account'; end if;
+  insert into balance_purchases (units, paid_lyd, source_account, seller_name, purchase_date, note)
+    values (p_units, p_paid_lyd, p_source_account, p_seller, coalesce(p_date, current_date), p_note)
+    returning id into v_id;
+  execute format('update balances set %I = %I - $1, phone = phone + $2, updated_at = now() where id = true', p_source_account, p_source_account)
+    using p_paid_lyd, p_units;
+  insert into audit_logs (entity_type, entity_id, action, new_value)
+    values ('balance_purchase', v_id, 'created', to_jsonb((select b from balance_purchases b where id = v_id)));
+  return v_id;
+end; $$;
+
+create or replace function fn_delete_balance_purchase(p_id uuid)
+returns void language plpgsql as $$
+declare v balance_purchases;
+begin
+  select * into v from balance_purchases where id = p_id and not deleted;
+  if not found then raise exception 'Not found'; end if;
+  execute format('update balances set %I = %I + $1, phone = phone - $2, updated_at = now() where id = true', v.source_account, v.source_account)
+    using v.paid_lyd, v.units;
+  update balance_purchases set deleted = true where id = p_id;
+  insert into audit_logs (entity_type, entity_id, action, old_value) values ('balance_purchase', p_id, 'deleted', to_jsonb(v));
+end; $$;
+
+-- يربط بيع باقة رصيد بالمحفظة: يخصم الرصيد المستهلك ويثبّت التكلفة (يُستدعى بعد إضافة/تعديل البيع، وبـ 0 قبل الحذف)
+create or replace function fn_apply_balance_sale(p_sale_id uuid, p_units numeric, p_unit_cost numeric)
+returns void language plpgsql as $$
+declare v sales; v_cost numeric;
+begin
+  select * into v from sales where id = p_sale_id and not deleted;
+  if not found then raise exception 'Sale not found'; end if;
+  v_cost := round(coalesce(p_units,0) * coalesce(p_unit_cost,0), 4);
+  update balances set phone = phone + coalesce(v.balance_units,0) - coalesce(p_units,0), updated_at = now() where id = true;
+  update sales set balance_units = coalesce(p_units,0), balance_unit_cost = p_unit_cost,
+    cost_lyd = case when coalesce(p_units,0) > 0 then v_cost else cost_lyd end,
+    profit_lyd = case when coalesce(p_units,0) > 0 then total_sales_lyd - v_cost else profit_lyd end,
+    updated_at = now()
+  where id = p_sale_id;
+  insert into audit_logs (entity_type, entity_id, action, old_value, new_value)
+    values ('sale', p_sale_id, 'balance_applied', jsonb_build_object('units', v.balance_units), jsonb_build_object('units', p_units, 'unit_cost', p_unit_cost));
+end; $$;
+notify pgrst, 'reload schema';`;
+
+function hasV31(){ return Array.isArray(S.balancePurchases) && !!(S.settings && Object.prototype.hasOwnProperty.call(S.settings,'balance_sell_rate')); }
+function balanceSellRate(){ return Number(S.settings?.balance_sell_rate) || 0.9; }
+const fmtUnits = n => (Math.round(Number(n||0)*100)/100).toLocaleString('en-US',{maximumFractionDigits:2}) + ' رصيد';
+function isBalanceProduct(p){ return !!(p && Number(p.balance_units)>0); }
+
+/* كم دفع الزبون بالرصيد في هذا البيع (مع تسديدات الدين بالرصيد) */
+function phonePaidOf(s){
+  const dps = S.debtPayments.filter(d=>d.sale_id===s.id);
+  if(s.payment_account==='phone'){
+    const other = dps.filter(d=>d.account!=='phone').reduce((a,d)=>a+Number(d.amount),0);
+    return Math.max(0, Number(s.paid_amount||0) - other);
+  }
+  return dps.filter(d=>d.account==='phone').reduce((a,d)=>a+Number(d.amount),0);
+}
+/* الفرق بين قيمة الرصيد الاسمية وقيمته الحقيقية (133 رصيد = 100 د.ل) */
+function phonePremium(s){ const u = phonePaidOf(s); return u>0 ? u*(1 - 1/libyanaRate()) : 0; }
+function saleProfit(s){ return Number(s.profit_lyd||0) - phonePremium(s); }
+
+function balanceInflows(){
+  const ins = [];
+  const lr = libyanaRate();
+  S.sales.forEach(s=>{ const u = phonePaidOf(s); if(u>0) ins.push({type:'customer', date:s.sale_date, created:s.created_at, units:u, value:u/lr, ref:s}); });
+  (S.balancePurchases||[]).forEach(b=> ins.push({type:'wholesale', date:b.purchase_date, created:b.created_at, units:Number(b.units), value:Number(b.paid_lyd), ref:b}));
+  S.transfers.filter(t=>t.to_account==='phone').forEach(t=> ins.push({type:'transfer', date:t.transfer_date, created:t.created_at, units:Number(t.amount), value:Number(t.amount), ref:t}));
+  return ins;
+}
+function avgUnitCost(){
+  const ins = balanceInflows();
+  const u = ins.reduce((a,x)=>a+x.units,0), v = ins.reduce((a,x)=>a+x.value,0);
+  return u>0 ? v/u : 1/libyanaRate();
+}
+function brokerUnitCost(b){ return (b.unit_cost!==null && b.unit_cost!==undefined && b.unit_cost!=='') ? Number(b.unit_cost) : 1/libyanaRate(); }
+function brokerProfit(b){ return Number(b.amount_received) - Number(b.amount_phone)*brokerUnitCost(b); }
+function phoneValue(){ return Number(S.balances?.phone||0) * avgUnitCost(); }
+
+function openBuyBalanceForm(){
+  const avg = avgUnitCost(), have = Number(S.balances.phone||0);
+  openModal('شراء رصيد بالجملة', `
+    <div class="help" style="margin-top:0;">مثال: شخص عنده 700 رصيد وتاخذه منه بـ 430 د.ل. السعر يتغيّر كل مرة عادي — المنظومة تحسب المتوسط.</div>
+    <label class="field">كمية الرصيد</label>
+    <input id="bb-units" type="number" step="0.01" inputmode="decimal" placeholder="مثال: 700">
+    <label class="field">المبلغ اللي دفعته (د.ل)</label>
+    <input id="bb-paid" type="number" step="0.01" inputmode="decimal" placeholder="مثال: 430">
+    <div class="card" style="margin-bottom:12px;">
+      <div class="sub-row" style="margin-top:0;"><span>سعر الشراء</span><span id="bb-rate">—</span></div>
+      <div class="sub-row"><span>متوسط التكلفة الحالي</span><span>${fmtLYD(avg*100)} / 100</span></div>
+      <div class="sub-row"><span>المتوسط بعد الشراء</span><span id="bb-newavg" class="gold-text">—</span></div>
+      <div class="sub-row"><span>ربحك لو انباع كباقات (100 = ${Math.round(balanceSellRate()*100)})</span><span id="bb-exp" class="green">—</span></div>
+    </div>
+    <label class="field">الدفع من</label>
+    <div class="seg" id="bb-acc"><button data-v="bank" class="active">بنك</button><button data-v="cash">كاش</button></div>
+    <label class="field">اسم البائع (اختياري)</label>
+    <input id="bb-seller">
+    <label class="field">التاريخ</label>
+    <input id="bb-date" type="date" value="${todayISO()}">
+    <label class="field">ملاحظات (اختياري)</label>
+    <input id="bb-note">
+    <button class="primary" id="bb-save">تسجيل الشراء</button>
+  `, ()=>{
+    const $ = id => document.getElementById(id);
+    let acc = 'bank';
+    const ins = balanceInflows();
+    const U = ins.reduce((a,x)=>a+x.units,0), V = ins.reduce((a,x)=>a+x.value,0);
+    const upd = () => {
+      const u = Number($('bb-units').value||0), p = Number($('bb-paid').value||0);
+      $('bb-rate').textContent = u>0 ? fmtLYD(p/u*100)+' / 100' : '—';
+      $('bb-newavg').textContent = u>0 ? fmtLYD((V+p)/(U+u)*100)+' / 100' : '—';
+      $('bb-exp').textContent = u>0 ? fmtLYD(u*balanceSellRate() - p) : '—';
+    };
+    $('bb-units').oninput = upd; $('bb-paid').oninput = upd;
+    document.querySelectorAll('#bb-acc button').forEach(b=> b.onclick = () => { acc=b.dataset.v; document.querySelectorAll('#bb-acc button').forEach(x=>x.classList.remove('active')); b.classList.add('active'); });
+    $('bb-save').onclick = async () => {
+      const u = Number($('bb-units').value), p = Number($('bb-paid').value);
+      if(!(u>0)){ modalErr('أدخل كمية الرصيد.'); return; }
+      if(!(p>=0) || $('bb-paid').value===''){ modalErr('أدخل المبلغ المدفوع.'); return; }
+      if(p > Number(S.balances[acc]||0) && !confirm('رصيد '+ACCOUNTS[acc]+' ('+fmtLYD(S.balances[acc])+') أقل من المبلغ. تكمّل؟')) return;
+      const btn = $('bb-save'); btn.disabled = true; btn.textContent = 'جاري الحفظ...';
+      const { error } = await supa.rpc('fn_buy_balance', { p_units:u, p_paid_lyd:p, p_source_account:acc,
+        p_seller: $('bb-seller').value.trim()||null, p_date: $('bb-date').value, p_note: $('bb-note').value.trim()||null });
+      if(error){ btn.disabled=false; btn.textContent='تسجيل الشراء'; modalErr(error.message); return; }
+      closeModal(); await refresh(); toast('✓ انضاف '+fmtUnits(u)+' للمحفظة');
+    };
+  });
+}
+
+function openBalancePurchaseDetail(id){
+  const b = (S.balancePurchases||[]).find(x=>x.id===id);
+  if(!b) return;
+  openModal('شراء رصيد بالجملة', `
+    <div class="card">
+      <div class="sub-row" style="margin-top:0;"><span>الكمية</span><span>${fmtUnits(b.units)}</span></div>
+      <div class="sub-row"><span>المدفوع</span><span>${fmtLYD(b.paid_lyd)} من ${ACCOUNTS[b.source_account]}</span></div>
+      <div class="sub-row"><span>السعر</span><span>${fmtLYD(b.paid_lyd/b.units*100)} / 100</span></div>
+      ${b.seller_name?`<div class="sub-row"><span>البائع</span><span>${b.seller_name}</span></div>`:''}
+      <div class="sub-row"><span>التاريخ</span><span>${b.purchase_date}</span></div>
+      ${b.note?`<div class="sub-row"><span>ملاحظات</span><span>${b.note}</span></div>`:''}
+    </div>
+    <button class="danger" id="bp-del" style="width:100%;">حذف العملية</button>
+  `, ()=>{
+    document.getElementById('bp-del').onclick = async () => {
+      if(!confirm('حذف الشراء؟ راح ينقص '+fmtUnits(b.units)+' من المحفظة ويرجع '+fmtLYD(b.paid_lyd)+' لـ'+ACCOUNTS[b.source_account]+'.')) return;
+      const { error } = await supa.rpc('fn_delete_balance_purchase', {p_id:b.id});
+      if(error){ modalErr(error.message); return; }
+      closeModal(); await refresh();
+    };
+  });
+}
+
+function balanceMovements(){
+  const mv = [];
+  balanceInflows().forEach(x=>{
+    if(x.type==='customer') mv.push({date:x.date, created:x.created, units:x.units, kind:'in', title:'دفع زبون بالرصيد', sub:saleLabel(x.ref)+' · قيمته '+fmtLYD(x.value), go:()=>openSaleDetail(x.ref.id)});
+    else if(x.type==='wholesale') mv.push({date:x.date, created:x.created, units:x.units, kind:'in', title:'شراء جملة'+(x.ref.seller_name?' من '+x.ref.seller_name:''), sub:'بـ '+fmtLYD(x.value)+' · '+fmtLYD(x.value/x.units*100)+' / 100', go:()=>openBalancePurchaseDetail(x.ref.id)});
+    else mv.push({date:x.date, created:x.created, units:x.units, kind:'in', title:'تحويل للرصيد', sub:'من '+ACCOUNTS[x.ref.from_account]});
+  });
+  S.sales.filter(s=>Number(s.balance_units)>0).forEach(s=> mv.push({date:s.sale_date, created:s.created_at, units:-Number(s.balance_units), kind:'pkg', title:saleLabel(s), sub:'بيع '+fmtLYD(s.total_sales_lyd)+' · ربح '+fmtLYD(saleProfit(s)), go:()=>openSaleDetail(s.id)}));
+  S.balanceSales.forEach(b=> mv.push({date:b.sale_date, created:b.created_at, units:-Number(b.amount_phone), kind:'broker', title:'بيع لوسيط'+(b.agent_name?' · '+b.agent_name:''), sub:'مستلم '+fmtLYD(b.amount_received)+' · '+(brokerProfit(b)>=0?'ربح ':'خسارة ')+fmtLYD(Math.abs(brokerProfit(b))), go:()=>openBalanceSaleDetail(b.id)}));
+  return mv.sort((a,b)=> (b.date||'').localeCompare(a.date||'') || String(b.created||'').localeCompare(String(a.created||'')));
+}
+
+function viewBalanceSales(){
+  const c = document.getElementById('content');
+  const v31 = hasV31();
+  const units = Number(S.balances.phone||0);
+  const avg = avgUnitCost();
+  const sellR = balanceSellRate();
+  const from = startOfMonth();
+  const insM = balanceInflows().filter(x=>x.date>=from);
+  const cust = insM.filter(x=>x.type==='customer'), whole = insM.filter(x=>x.type==='wholesale');
+  const pkgM = S.sales.filter(s=>Number(s.balance_units)>0 && s.sale_date>=from);
+  const brkM = S.balanceSales.filter(b=>b.sale_date>=from);
+  const sum = (l,f) => l.reduce((a,x)=>a+f(x),0);
+  const mv = balanceMovements();
+  if(!S.balanceMvLimit) S.balanceMvLimit = 30;
+  c.innerHTML = `
+    ${v31?'':`<div class="card" style="border-color:var(--gold-dim);">
+      <div class="label gold-text" style="font-weight:700;font-size:14px;">تحديث قاعدة البيانات مطلوب (مرة وحدة)</div>
+      <div class="help" style="margin:6px 0 10px;">باش يشتغل شراء الرصيد بالجملة وباقات ليبيانا: انسخ الكود وشغّله في Supabase → SQL Editor، وبعدها اضغط "تم التحديث".</div>
+      <button class="secondary" id="m31-copy">نسخ كود التحديث</button><div style="height:8px;"></div>
+      <button class="primary" id="m31-done">تم التحديث — أعد التحميل</button></div>`}
+    <div class="card hero" style="--tc:123,44,191;background:radial-gradient(120% 140% at 100% 0%,rgba(123,44,191,.35) 0%,rgba(123,44,191,.08) 45%,transparent 70%),linear-gradient(180deg,#140d26,#08061a);border-color:rgba(160,90,230,.35);">
+      <div style="display:flex;align-items:center;gap:12px;">${brandLogo('ليبيانا',44)}
+        <div><div class="label" style="margin:0;">رصيد ليبيانا المتوفر</div><div class="big" style="font-size:30px;">${fmtUnits(units)}</div></div></div>
+      <div class="sub-row"><span>متوسط التكلفة</span><span>${fmtLYD(avg*100)} لكل 100</span></div>
+      <div class="sub-row"><span>قيمته بالتكلفة</span><span>${fmtLYD(units*avg)}</span></div>
+      <div class="sub-row"><span>لو انباع كباقات (100 = ${Math.round(sellR*100)})</span><span class="green">${fmtLYD(units*sellR)} · ربح ${fmtLYD(units*(sellR-avg))}</span></div>
+    </div>
+    <div class="grid2" style="margin-bottom:12px;">
+      <button class="primary" id="bal-buy" style="padding:12px;font-size:14px;" ${v31?'':'disabled'}>+ شراء بالجملة</button>
+      <button class="secondary" id="bal-broker" style="padding:12px;font-size:14px;">بيع لوسيط</button>
+    </div>
+    <div class="section-title">هذا الشهر</div>
+    <div class="card">
+      <div class="sub-row" style="margin-top:0;"><span>⬇ من دفع الزبائن</span><span>${fmtUnits(sum(cust,x=>x.units))} <span style="color:var(--sub)">≈ ${fmtLYD(sum(cust,x=>x.value))}</span></span></div>
+      <div class="sub-row"><span>⬇ شراء بالجملة</span><span>${fmtUnits(sum(whole,x=>x.units))} <span style="color:var(--sub)">بـ ${fmtLYD(sum(whole,x=>x.value))}</span></span></div>
+      <div class="sub-row"><span>⬆ باقات واشتراكات</span><span>${fmtUnits(sum(pkgM,s=>Number(s.balance_units)))} <span class="green">ربح ${fmtLYD(sum(pkgM,saleProfit))}</span></span></div>
+      <div class="sub-row"><span>⬆ بيع لوسطاء</span><span>${fmtUnits(sum(brkM,b=>Number(b.amount_phone)))} <span class="${sum(brkM,brokerProfit)<0?'red':'green'}">${fmtLYD(sum(brkM,brokerProfit))}</span></span></div>
+      ${totalBalanceSaleRemaining()>0?`<div class="sub-row"><span>مستحق على وسطاء</span><span class="red">${fmtLYD(totalBalanceSaleRemaining())}</span></div>`:''}
+    </div>
+    <div class="section-title">حركة الرصيد</div>
+    ${mv.length===0?`<div class="empty">لا توجد حركة بعد.</div>`:`<div class="card">${mv.slice(0,S.balanceMvLimit).map((m,i)=>`
+      <div class="list-item tap" data-mv="${i}">
+        <span class="flag">${m.kind==='in'?'⬇️':m.kind==='pkg'?'📶':'🤝'}</span>
+        <div class="l"><div class="name" style="font-size:13.5px;">${m.title}</div><div class="meta">${m.date} · ${m.sub}</div></div>
+        <div class="amt ${m.units>=0?'green':''}" style="font-size:13.5px;white-space:nowrap;">${m.units>=0?'+':'−'}${fmtUnits(Math.abs(m.units))}</div>
+      </div>`).join('')}</div>
+      ${mv.length>S.balanceMvLimit?`<button class="secondary" id="mv-more">عرض المزيد</button>`:''}`}
+  `;
+  if(!v31){
+    document.getElementById('m31-copy').onclick = async (e) => { try{ await navigator.clipboard.writeText(MIGRATION_31_SQL); e.target.textContent='تم النسخ ✓'; }catch(err){ openModal('كود التحديث', `<pre style="white-space:pre-wrap;font-size:11px;direction:ltr;text-align:left;background:var(--card2);padding:12px;border-radius:10px;">${MIGRATION_31_SQL.replace(/</g,'&lt;')}</pre>`); } };
+    document.getElementById('m31-done').onclick = async () => { await refresh(); if(!hasV31()) alert('التحديث لسه ما وصلش. تأكد إنك شغّلت الكود كامل وظهر Success.'); };
+  } else document.getElementById('bal-buy').onclick = openBuyBalanceForm;
+  document.getElementById('bal-broker').onclick = openBalanceSaleForm;
+  c.querySelectorAll('[data-mv]').forEach(el=>{ const m = mv[Number(el.dataset.mv)]; el.onclick = () => m.go && m.go(); });
+  const more = document.getElementById('mv-more'); if(more) more.onclick = () => { S.balanceMvLimit += 30; viewBalanceSales(); };
+  showFab(v31 ? openBuyBalanceForm : openBalanceSaleForm);
+}
+
 async function moveCategory(name, dir){
   const cats = productCategories().filter(c=>c.name!==UNCATEGORIZED).map(c=>c.name);
   const i = cats.indexOf(name);
@@ -1845,6 +2141,10 @@ async function moveProduct(id, dir){
 
 function productRowMeta(p){
   if(!hasV27()) return p.category||'بدون تصنيف';
+  if(isBalanceProduct(p)){
+    const c = productUnitCostLyd(p), pr = hasSellPrice(p) ? Number(p.sell_price_lyd)-c : null;
+    return `📶 ${fmtUnits(p.balance_units)} · تكلفة ≈ ${fmtLYD(c)}${hasSellPrice(p)?' · بيع '+fmtLYD(p.sell_price_lyd)+' · <span class="'+(pr<0?'red':'green')+'">ربح '+fmtLYD(pr)+'</span>':''}`;
+  }
   if(!(productUnitCostLyd(p)>0)) return '<span class="orange">بدون تكلفة — اضغط لتحديدها</span>'+(hasSellPrice(p)?' · بيع '+fmtLYD(p.sell_price_lyd):'');
   if(!hasSellPrice(p)) return '<span class="orange">بدون سعر بيع</span>';
   const profit = productUnitProfit(p);
@@ -1974,6 +2274,14 @@ function openProductForm(existing, presetCategory, presetRegion){
       <button data-v="counter" class="${pmode==='counter'?'active':''}">قيمة حرة (عداد)</button>
     </div>
     <div class="help" style="margin-top:-6px;">"قيمة حرة" يعني تكتب أي مبلغ تحب وقت البيع (زي كروت تشحن بقيمة مفتوحة)، بدل ما تسجل كل فئة كمنتج لحالو.</div>
+    ${hasV31()?`
+    <div class="toggle-row" style="margin-bottom:10px;"><span>📶 باقة رصيد ليبيانا (تستهلك من محفظة الرصيد)</span><input type="checkbox" id="p-isbal" ${isBalanceProduct(existing)?'checked':''} style="width:auto;"></div>
+    <div id="p-bal-wrap" class="hide">
+      <label class="field">كم رصيد تستهلك الباقة؟</label>
+      <input id="p-bal-units" type="number" step="0.01" value="${isBalanceProduct(existing)?existing.balance_units:''}" placeholder="مثال: 100">
+      <div class="help" style="margin-top:-4px;">التكلفة تنحسب تلقائيًا = الرصيد × متوسط تكلفة الرصيد (حاليًا ${fmtLYD(avgUnitCost()*100)} لكل 100).</div>
+    </div>`:''}
+    <div id="p-cost-all">
     <label class="field">عملة التكلفة</label>
     <div class="seg" id="p-currency">
       <button data-v="USD" class="${curr==='USD'?'active':''}">بالدولار</button>
@@ -1995,6 +2303,7 @@ function openProductForm(existing, presetCategory, presetRegion){
         <option value="phone" ${existing&&existing.cost_source_account==='phone'?'selected':''}>رصيد هاتف</option>
       </select>
       <div class="help">إذا اخترت حساب، كل عملية بيع لهذا المنتج تخصم تكلفتها تلقائيًا من ذاك الحساب.</div>
+    </div>
     </div>
     ${v27?`
     <label class="field">سعر البيع — تحويل مصرفي (د.ل) <span class="p-unit-hint"></span></label>
@@ -2019,20 +2328,23 @@ function openProductForm(existing, presetCategory, presetRegion){
       document.querySelectorAll('.p-unit-hint').forEach(el=> el.textContent = pricingMode==='counter' ? '(لكل وحدة قيمة)' : '');
       if(!v27) return;
       const sell = $('p-sell').value==='' ? null : Number($('p-sell').value);
-      const cost = currency==='LYD' ? Number($('p-cost-lyd').value||0) : Number($('p-cost-usd').value||0)*currentCostRate();
+      const cost = isBalOn() ? Number(($('p-bal-units')||{}).value||0)*avgUnitCost() : currency==='LYD' ? Number($('p-cost-lyd').value||0) : Number($('p-cost-usd').value||0)*currentCostRate();
       $('p-pv-phone').textContent = sell!==null ? fmtLYD(priceForAccount(sell,'phone')) : '—';
       $('p-pv-cost').textContent = cost ? fmtLYD(cost) : '—';
       const pe = $('p-pv-profit');
       if(sell!==null && cost){ const pr = sell-cost; pe.textContent = fmtLYD(pr)+' ('+fmtPct(pr/cost*100)+')'; pe.className = pr<0?'red':'green'; }
       else { pe.textContent = '—'; pe.className=''; }
     };
+    const isBalOn = () => !!($('p-isbal') && $('p-isbal').checked);
     const updateCurrVis = () => {
+      if($('p-isbal')){ $('p-bal-wrap').classList.toggle('hide', !isBalOn()); $('p-cost-all').classList.toggle('hide', isBalOn()); }
       $('p-cost-usd-wrap').classList.toggle('hide', currency!=='USD');
       $('p-cost-lyd-wrap').classList.toggle('hide', currency!=='LYD');
       updatePreview();
     };
     updateCurrVis();
-    ['p-cost-usd','p-cost-lyd','p-sell'].forEach(id=>{ const el=$(id); if(el) el.oninput = updatePreview; });
+    ['p-cost-usd','p-cost-lyd','p-sell','p-bal-units'].forEach(id=>{ const el=$(id); if(el) el.oninput = updatePreview; });
+    if($('p-isbal')) $('p-isbal').onchange = updateCurrVis;
     document.querySelectorAll('#p-currency button').forEach(b=>{
       b.onclick = () => { currency=b.dataset.v; document.querySelectorAll('#p-currency button').forEach(x=>x.classList.remove('active')); b.classList.add('active'); updateCurrVis(); };
     });
@@ -2047,9 +2359,23 @@ function openProductForm(existing, presetCategory, presetRegion){
       const costSource = currency==='LYD'? ($('p-cost-source').value || null) : null;
       const notes = $('p-notes').value.trim() || null;
       if(!name){ modalErr('يرجى إدخال اسم الفئة.'); return; }
+      const balOn = isBalOn();
+      const balUnits = balOn ? Number($('p-bal-units').value) : null;
+      if(balOn && !(balUnits>0)){ modalErr('أدخل كم رصيد تستهلك الباقة.'); return; }
+      if(balOn){
+        const payloadB = {name,category,cost_usd:null,cost_lyd:0,cost_currency:'LYD',cost_source_account:null,pricing_mode:pricingMode,notes,balance_units:balUnits};
+        payloadB.region = $('p-region').value.trim() || null;
+        const raw = $('p-sell').value; payloadB.sell_price_lyd = raw==='' ? null : Number(raw);
+        let error;
+        if(existing){ payloadB.active = $('p-active').checked; payloadB.updated_at = new Date().toISOString(); ({ error } = await supa.from('products').update(payloadB).eq('id', existing.id)); }
+        else { const sameGroup = S.products.filter(p=> (p.category||'').trim()===(category||'') && regionKey(p)===(payloadB.region||'')); payloadB.sort_order = sameGroup.length ? Math.max(...sameGroup.map(p=>p.sort_order||0))+1 : 0; ({ error } = await supa.from('products').insert(payloadB)); }
+        if(error){ modalErr(error.message); return; }
+        closeModal(); await refresh(); return;
+      }
       if(currency==='USD' && !costUsd){ modalErr('يرجى إدخال التكلفة بالدولار.'); return; }
       if(currency==='LYD' && !costLyd){ modalErr('يرجى إدخال التكلفة بالدينار.'); return; }
       const payload = {name,category,cost_usd:costUsd,cost_lyd:costLyd,cost_currency:currency,cost_source_account:costSource,pricing_mode:pricingMode,notes};
+      if(hasV31()) payload.balance_units = null;
       if(v27){
         payload.region = $('p-region').value.trim() || null;
         const raw = $('p-sell').value;
@@ -2437,7 +2763,7 @@ function viewBalances(){
     <div class="grid3">
       <div class="card"><div class="label">كاش</div><div class="big">${fmtLYD(bal.cash)}</div></div>
       <div class="card"><div class="label">بنك</div><div class="big">${fmtLYD(bal.bank)}</div></div>
-      <div class="card"><div class="label">هاتف</div><div class="big">${fmtLYD(bal.phone)}</div></div>
+      <div class="card tap" data-go="balanceSales"><div class="label">ليبيانا</div><div class="big" style="font-size:20px;">${fmtUnits(bal.phone)}</div><div style="font-size:11px;color:var(--sub);">≈ ${fmtLYD(phoneValue())}</div></div>
     </div>
     <div class="card"><div class="label">الإجمالي</div><div class="big gold-text">${fmtLYD(lydTotal())}</div></div>
     <div class="section-title">سجل التحويلات</div>
@@ -2540,7 +2866,7 @@ function openPayDebtForm(sale){
 }
 
 /* ================= SELL PHONE BALANCE ================= */
-function viewBalanceSales(){
+function viewBalanceSalesLegacy(){
   const c = document.getElementById('content');
   const list = S.balanceSales;
   c.innerHTML = `
@@ -2569,12 +2895,12 @@ function viewBalanceSales(){
 
 function openBalanceSaleForm(){
   openModal('بيع رصيد الهاتف', `
-    <div class="card"><div class="label">رصيد الهاتف المتوفر</div><div class="big">${fmtLYD(S.balances.phone)}</div></div>
-    <label class="field">كمية الرصيد المباعة (د.ل)</label>
+    <div class="card"><div class="label">رصيد ليبيانا المتوفر</div><div class="big">${fmtUnits(S.balances.phone)}</div><div class="help" style="margin:4px 0 0;">متوسط التكلفة ${fmtLYD(avgUnitCost()*100)} لكل 100</div></div>
+    <label class="field">كمية الرصيد المباعة</label>
     <input id="bs-phone" type="number" step="0.01" max="${S.balances.phone}">
     <label class="field">المبلغ المستلم فعليًا (د.ل) — بعد خصم العمولة</label>
     <input id="bs-received" type="number" step="0.01">
-    <div class="sub-row" id="bs-commission-row" style="margin:-4px 0 12px;"><span>العمولة/الفرق</span><span id="bs-commission">0 د.ل</span></div>
+    <div class="sub-row" id="bs-commission-row" style="margin:-4px 0 12px;"><span>الربح مقارنة بالتكلفة</span><span id="bs-commission">0 د.ل</span></div>
     <label class="field">تحويل إلى</label>
     <select id="bs-dest"><option value="cash">كاش</option><option value="bank">بنك</option></select>
     <label class="field">حالة الاستلام</label>
@@ -2607,7 +2933,8 @@ function openBalanceSaleForm(){
     const updateCommission = () => {
       const phone = Number(document.getElementById('bs-phone').value||0);
       const received = Number(document.getElementById('bs-received').value||0);
-      document.getElementById('bs-commission').textContent = fmtLYD(phone-received);
+      const pr = received - phone*avgUnitCost();
+      const el = document.getElementById('bs-commission'); el.textContent = fmtLYD(pr); el.className = pr<0?'red':'green';
     };
     document.getElementById('bs-phone').oninput = updateCommission;
     document.getElementById('bs-received').oninput = updateCommission;
@@ -2629,12 +2956,18 @@ function openBalanceSaleForm(){
       if(!received || received<0){ modalErr('أدخل المبلغ المستلم.'); return; }
       if(status==='partial' && (paid<=0 || paid>=received)){ modalErr('المبلغ الجزئي لازم يكون بين 0 و'+received+'.'); return; }
       if(status!=='paid' && !agentName){ modalErr('اسم الوسيط مطلوب للدين أو الاستلام الجزئي.'); return; }
-      const { error } = await supa.rpc('fn_add_balance_sale', {
+      const unitCostNow = avgUnitCost();
+      const { data: bsId, error } = await supa.rpc('fn_add_balance_sale', {
         p_amount_phone: phone, p_amount_received: received, p_destination_account: dest,
         p_payment_status: status, p_paid_amount: paid, p_agent_name: agentName, p_agent_phone: agentPhone,
         p_notes: notes, p_sale_date: date
       });
       if(error){ modalErr(error.message); return; }
+      if(hasV31()){
+        let id = (typeof bsId==='string') ? bsId : null;
+        if(!id){ const { data: last } = await supa.from('balance_sales').select('id').is('unit_cost', null).eq('deleted', false).order('created_at',{ascending:false}).limit(1); id = last && last[0] ? last[0].id : null; }
+        if(id) await supa.from('balance_sales').update({unit_cost: Math.round(unitCostNow*1e6)/1e6}).eq('id', id);
+      }
       closeModal(); await refresh();
     };
   });
@@ -2645,9 +2978,10 @@ function openBalanceSaleDetail(id){
   if(!b) return;
   openModal('تفاصيل العملية', `
     <div class="card">
-      <div class="sub-row" style="margin-top:0;"><span>الرصيد المباع</span><span>${fmtLYD(b.amount_phone)}</span></div>
-      <div class="sub-row"><span>المبلغ المتفق عليه</span><span>${fmtLYD(b.amount_received)}</span></div>
-      <div class="sub-row"><span>العمولة</span><span class="orange">${fmtLYD(b.amount_phone-b.amount_received)}</span></div>
+      <div class="sub-row" style="margin-top:0;"><span>الرصيد المباع</span><span>${fmtUnits(b.amount_phone)}</span></div>
+      <div class="sub-row"><span>المبلغ المتفق عليه</span><span>${fmtLYD(b.amount_received)} (${fmtLYD(b.amount_received/b.amount_phone*100)} / 100)</span></div>
+      <div class="sub-row"><span>تكلفة الرصيد</span><span>${fmtLYD(b.amount_phone*brokerUnitCost(b))}</span></div>
+      <div class="sub-row"><span>${brokerProfit(b)>=0?'الربح':'الخسارة'}</span><span class="${brokerProfit(b)>=0?'green':'red'}">${fmtLYD(Math.abs(brokerProfit(b)))}</span></div>
       <div class="sub-row"><span>المستلم فعليًا</span><span class="green">${fmtLYD(b.paid_amount)}</span></div>
       ${b.remaining_amount>0?`<div class="sub-row"><span>المتبقي (دين)</span><span class="red">${fmtLYD(b.remaining_amount)}</span></div>`:''}
       ${b.agent_name?`<div class="sub-row"><span>الوسيط</span><span>${b.agent_name}</span></div>`:''}
@@ -3157,7 +3491,7 @@ let chartInstances = {};
 function destroyCharts(){ Object.values(chartInstances).forEach(c=>{ try{ c.destroy(); }catch(e){} }); chartInstances = {}; }
 
 function dayCombinedProfit(d){
-  const prodP = S.sales.filter(s=>s.sale_date===d).reduce((a,s)=>a+Number(s.profit_lyd),0);
+  const prodP = S.sales.filter(s=>s.sale_date===d).reduce((a,s)=>a+saleProfit(s),0);
   const usdtP = S.usdtSales.filter(u=>u.sale_date===d).reduce((a,u)=>a+Number(u.profit_lyd),0);
   return prodP + usdtP - balanceCommissionOn(b=>b.sale_date===d);
 }
@@ -3167,7 +3501,7 @@ function profitChartData(period){
     const todayStr = todayISO();
     const hours = Array.from({length:24},(_,i)=>i);
     const data = hours.map(h=>{
-      const prodP = S.sales.filter(s=> s.sale_date===todayStr && new Date(s.created_at).getHours()===h).reduce((a,s)=>a+Number(s.profit_lyd),0);
+      const prodP = S.sales.filter(s=> s.sale_date===todayStr && new Date(s.created_at).getHours()===h).reduce((a,s)=>a+saleProfit(s),0);
       const usdtP = S.usdtSales.filter(u=> u.sale_date===todayStr && new Date(u.created_at).getHours()===h).reduce((a,u)=>a+Number(u.profit_lyd),0);
       return prodP + usdtP - balanceCommissionOn(b=> b.sale_date===todayStr && new Date(b.created_at).getHours()===h);
     });
@@ -3185,7 +3519,7 @@ function profitChartData(period){
       months.push(d.getFullYear()+'-'+String(d.getMonth()+1).padStart(2,'0'));
     }
     const data = months.map(m=>{
-      const prodP = S.sales.filter(s=>s.sale_date.startsWith(m)).reduce((a,s)=>a+Number(s.profit_lyd),0);
+      const prodP = S.sales.filter(s=>s.sale_date.startsWith(m)).reduce((a,s)=>a+saleProfit(s),0);
       const usdtP = S.usdtSales.filter(u=>u.sale_date.startsWith(m)).reduce((a,u)=>a+Number(u.profit_lyd),0);
       return prodP + usdtP - balanceCommissionOn(b=>b.sale_date.startsWith(m));
     });
@@ -3214,7 +3548,7 @@ function viewCharts(){
   const catEntries = Object.entries(catTotals).sort((a,b)=>b[1]-a[1]).slice(0,6);
 
   // Balance composition
-  const balComposition = [S.balances.cash, S.balances.bank, S.balances.phone];
+  const balComposition = [S.balances.cash, S.balances.bank, phoneValue()];
 
   c.innerHTML = `
     <div class="card">
@@ -3353,7 +3687,7 @@ function profitByProduct(fromDate){
     const C = cats[cat];
     if(!C.rows[rowKey]) C.rows[rowKey] = {name:rowKey, count:0, sales:0, profit:0};
     const R = C.rows[rowKey];
-    [C, R].forEach(x=>{ x.count++; x.sales += Number(s.total_sales_lyd); x.profit += Number(s.profit_lyd); });
+    [C, R].forEach(x=>{ x.count++; x.sales += Number(s.total_sales_lyd); x.profit += saleProfit(s); });
   });
   return Object.values(cats)
     .map(c=>({...c, rows:Object.values(c.rows).sort((a,b)=>b.profit-a.profit)}))
@@ -3385,7 +3719,7 @@ function viewReports(){
         <div class="sub-row"><span>التكلفة</span><span>${fmtLYD(costSum(list))}</span></div>
         <div class="sub-row"><span>ربح المنتجات</span><span class="green">${fmtLYD(profitSum(list))} (${fmtPct(margin(list))})</span></div>
         ${usdtList.length?`<div class="sub-row"><span>ربح USDT</span><span class="green">${fmtLYD(usdtProfit)}</span></div>`:''}
-        ${commission?`<div class="sub-row"><span>عمولات تسييل رصيد ليبيانا</span><span class="orange">-${fmtLYD(commission)}</span></div>`:''}
+        ${Math.abs(commission)>0.005?`<div class="sub-row"><span>بيع رصيد لوسطاء</span><span class="${commission>0?'orange':'green'}">${commission>0?'-':'+'}${fmtLYD(Math.abs(commission))}</span></div>`:''}
         <div class="sub-row" style="font-weight:700;color:var(--text);"><span>إجمالي الربح</span><span class="green">${fmtLYD(combinedProfitInRange(from))}</span></div>
       </div>`;}).join('')}
 
@@ -3437,13 +3771,14 @@ function viewReports(){
     <div class="card">
       <div class="sub-row" style="margin-top:0;"><span>كاش</span><span>${fmtLYD(S.balances.cash)}</span></div>
       <div class="sub-row"><span>بنك</span><span>${fmtLYD(S.balances.bank)}</span></div>
-      <div class="sub-row"><span>رصيد هاتف</span><span>${fmtLYD(S.balances.phone)}</span></div>
+      <div class="sub-row"><span>رصيد ليبيانا</span><span>${fmtUnits(S.balances.phone)} ≈ ${fmtLYD(phoneValue())}</span></div>
       <div class="sub-row"><span>الإجمالي</span><span class="gold-text">${fmtLYD(lydTotal())}</span></div>
     </div>
 
-    <div class="section-title">بيع رصيد الهاتف</div>
-    <div class="card">
-      <div class="sub-row" style="margin-top:0;"><span>إجمالي العمولات</span><span class="orange">${fmtLYD(totalBalanceSaleCommission())}</span></div>
+    <div class="section-title">رصيد ليبيانا</div>
+    <div class="card tap" data-go="balanceSales">
+      <div class="sub-row" style="margin-top:0;"><span>المتوفر</span><span>${fmtUnits(S.balances.phone)} · ${fmtLYD(avgUnitCost()*100)} / 100</span></div>
+      <div class="sub-row"><span>ربح/خسارة البيع لوسطاء</span><span class="${totalBalanceSaleCommission()>0?'orange':'green'}">${fmtLYD(-totalBalanceSaleCommission())}</span></div>
       <div class="sub-row"><span>مستحق على وسطاء</span><span class="red">${fmtLYD(totalBalanceSaleRemaining())}</span></div>
     </div>
 
@@ -3462,6 +3797,7 @@ function viewReports(){
       <div class="sub-row"><span>السحوبات الشخصية (ما تنقصش من الربح)</span><span>${fmtLYD(totalWithdrawals())}</span></div>
     </div>
   `;
+  c.querySelectorAll('[data-go]').forEach(el=> el.onclick = () => goToView(el.dataset.go));
   c.querySelectorAll('#rep-range button').forEach(b=> b.onclick = () => { S.reportRange = b.dataset.r; viewReports(); });
 }
 
