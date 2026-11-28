@@ -2023,36 +2023,33 @@ function balanceEvents(){
 /* متوسط تكلفة الرصيد الموجود فعلاً (طريقة FIFO — الأقدم يخرج أولاً):
    الرصيد الحالي في المحفظة = آخر رصيد دخل. نمشي من أحدث وارد للأقدم لين نغطي الرصيد الحالي،
    ونحسب متوسط تكلفة هذا الجزء فقط. ما يتأثر بحركات خروج مش مسجلة. */
-function stockLayers(){
-  const have = Math.max(0, Number(S.balances?.phone||0));
-  const key = [S.sales, S.balancePurchases, S.transfers, S.debtPayments, S.balanceReset && S.balanceReset.at, libyanaRate(), have];
-  if(S._layKey && S._layKey.every((k,i)=>k===key[i])) return S._layVal;
-  const ins = balanceInflows().slice().sort((a,b)=> String(b.created||'').localeCompare(String(a.created||'')));
-  const lr = libyanaRate(), L = [];
-  let need = have;
-  for(const x of ins){
-    if(need <= 1e-9) break;
-    const take = Math.min(need, x.units);
-    L.push({units:take, uc:x.value/x.units}); need -= take;
-  }
-  if(need > 1e-9) L.push({units:need, uc:1/lr});          // رصيد قديم ما نعرف مصدره → بقيمة الدفع (75)
-  L.reverse();                                             // الأقدم أولاً
-  S._layKey = key; S._layVal = {layers:L, lastUc: ins[0] ? ins[0].value/ins[0].units : 1/lr};
-  return S._layVal;
-}
+/* متوسط التكلفة المرجّح (الطريقة المعتمدة للرصيد لأن وحداته متطابقة):
+   - الوارد فقط يغيّر المتوسط: (الموجود × المتوسط + المدفوع) ÷ (الموجود + الوارد)
+   - الصادر (باقات/وسيط) يطلع بالمتوسط الحالي ولا يغيّره
+   - الرصيد اللي خرج بدون ما يتسجّل (الفرق بين الحسبة والرصيد الفعلي) نعتبره خرج من الرصيد القديم
+     قبل الوارد الجديد — فلو الرصيد القديم خلص واشتريت 70 بـ 48.98، المتوسط = سعر الشراء */
 function avgUnitCost(){
-  const {layers, lastUc} = stockLayers();
-  const u = layers.reduce((a,l)=>a+l.units,0), v = layers.reduce((a,l)=>a+l.units*l.uc,0);
-  return u>0 ? v/u : lastUc;
+  const have = Math.max(0, Number(S.balances?.phone||0));
+  const key = [S.sales, S.balancePurchases, S.balanceSales, S.transfers, S.debtPayments, S.expenses, S.withdrawals, S.usdPurchases, S.balanceReset && S.balanceReset.at, libyanaRate(), have];
+  if(S._avgKey && S._avgKey.every((k,i)=>k===key[i])) return S._avgVal;
+  const lr = libyanaRate(), ev = balanceEvents();
+  let units = 0;
+  ev.forEach(e=>{ units = Math.max(0, units + e.u); });
+  let extra = Math.max(0, units - have);          // خرج بدون تسجيل
+  units = 0; let avg = 1/lr, seen = false;
+  ev.forEach(e=>{
+    if(e.u>0){
+      const burn = Math.min(extra, units); units -= burn; extra -= burn;
+      avg = (units*avg + e.v)/(units + e.u); units += e.u; seen = true;
+    } else units = Math.max(0, units + e.u);
+  });
+  units = Math.max(0, units - extra);
+  if(have > units + 1e-9){ const d = have - units; avg = (units*avg + d/lr)/(units + d); }   // دخل بدون تسجيل → بقيمة الدفع
+  S._avgKey = key; S._avgVal = avg;
+  return avg;
 }
-/* تكلفة الوحدة لما يخرج n رصيد (الأقدم يخرج أولاً) */
-function fifoUnitCost(n){
-  const {layers, lastUc} = stockLayers();
-  let need = Number(n||0), u = 0, v = 0;
-  for(const l of layers){ if(need<=1e-9) break; const t = Math.min(need, l.units); u += t; v += t*l.uc; need -= t; }
-  if(need>1e-9){ u += need; v += need*(layers.length ? layers[layers.length-1].uc : lastUc); }
-  return u>0 ? v/u : avgUnitCost();
-}
+/* تكلفة الوحدة الخارجة = المتوسط المرجّح الحالي */
+function fifoUnitCost(n){ return avgUnitCost(); }
 function brokerUnitCost(b){ return (b.unit_cost!==null && b.unit_cost!==undefined && b.unit_cost!=='') ? Number(b.unit_cost) : 1/libyanaRate(); }
 function brokerProfit(b){ return Number(b.amount_received) - Number(b.amount_phone)*brokerUnitCost(b); }
 function phoneValue(){ return Number(S.balances?.phone||0) * avgUnitCost(); }
