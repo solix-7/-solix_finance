@@ -1995,10 +1995,40 @@ function balanceInflows(){
   S.transfers.filter(t=>t.to_account==='phone').forEach(t=> ins.push({type:'transfer', date:t.transfer_date, created:t.created_at, units:Number(t.amount), value:Number(t.amount), ref:t}));
   return ins.filter(x=>afterReset(x.created));
 }
+/* متوسط تكلفة متحرّك (مثل المخازن): نعيد تشغيل كل حركات الرصيد بالترتيب الزمني.
+   الوارد يغيّر المتوسط حسب الكمية الموجودة وقتها، والصادر ينقص الكمية بدون ما يغيّر المتوسط.
+   فلو الرصيد القديم خلص واشتريت 70 بـ 48.98، المتوسط يصير سعر الشراء الجديد. */
+function balanceEvents(){
+  const ev = [], lr = libyanaRate();
+  const outOf = (list, t) => (list||[]).forEach(x=>{
+    if((x.source_account||x.account)!=='phone') return;
+    const amt = Number(x.total_paid_lyd ?? x.amount_lyd ?? x.amount ?? 0);
+    if(amt>0) ev.push({t:x.created_at, u:-amt});
+  });
+  S.sales.forEach(s=>{
+    const dps = S.debtPayments.filter(d=>d.sale_id===s.id);
+    const initial = s.payment_account==='phone' ? Math.max(0, Number(s.paid_amount||0) - dps.reduce((a,d)=>a+Number(d.amount),0)) : 0;
+    if(initial>0) ev.push({t:s.created_at, u:initial, v:initial/lr});
+    dps.filter(d=>d.account==='phone').forEach(d=> ev.push({t:d.created_at, u:Number(d.amount), v:Number(d.amount)/lr}));
+    if(Number(s.balance_units)>0) ev.push({t:s.created_at, u:-Number(s.balance_units)});
+  });
+  (S.usdtSales||[]).forEach(x=>{ if(x.payment_account==='phone' && Number(x.paid_amount)>0) ev.push({t:x.created_at, u:Number(x.paid_amount), v:Number(x.paid_amount)/lr}); });
+  (S.balancePurchases||[]).forEach(b=> ev.push({t:b.created_at, u:Number(b.units), v:Number(b.paid_lyd)}));
+  S.balanceSales.forEach(b=> ev.push({t:b.created_at, u:-Number(b.amount_phone)}));
+  S.transfers.forEach(x=>{ if(x.to_account==='phone') ev.push({t:x.created_at, u:Number(x.amount), v:Number(x.amount)}); if(x.from_account==='phone') ev.push({t:x.created_at, u:-Number(x.amount)}); });
+  outOf(S.usdPurchases); outOf(S.cashUsdPurchases); outOf(S.expenses); outOf(S.withdrawals);
+  return ev.filter(e=>afterReset(e.t)).sort((a,b)=> String(a.t||'').localeCompare(String(b.t||'')) || (b.u - a.u));
+}
 function avgUnitCost(){
-  const ins = balanceInflows();
-  const u = ins.reduce((a,x)=>a+x.units,0), v = ins.reduce((a,x)=>a+x.value,0);
-  return u>0 ? v/u : 1/libyanaRate();
+  const key = [S.sales, S.balancePurchases, S.balanceSales, S.transfers, S.debtPayments, S.balanceReset && S.balanceReset.at, libyanaRate()];
+  if(S._avgKey && S._avgKey.every((k,i)=>k===key[i])) return S._avgVal;
+  let units = 0, avg = 1/libyanaRate();
+  balanceEvents().forEach(e=>{
+    if(e.u>0){ if(units<0) units = 0; avg = (units*avg + e.v)/(units + e.u); units += e.u; }
+    else { units += e.u; if(units < 1e-9) units = 0; }
+  });
+  S._avgKey = key; S._avgVal = avg;
+  return avg;
 }
 function brokerUnitCost(b){ return (b.unit_cost!==null && b.unit_cost!==undefined && b.unit_cost!=='') ? Number(b.unit_cost) : 1/libyanaRate(); }
 function brokerProfit(b){ return Number(b.amount_received) - Number(b.amount_phone)*brokerUnitCost(b); }
@@ -2030,8 +2060,7 @@ function openBuyBalanceForm(){
   `, ()=>{
     const $ = id => document.getElementById(id);
     let acc = 'bank';
-    const ins = balanceInflows();
-    const U = ins.reduce((a,x)=>a+x.units,0), V = ins.reduce((a,x)=>a+x.value,0);
+    const U = Math.max(0, Number(S.balances.phone||0)), V = U*avgUnitCost();
     const upd = () => {
       const u = Number($('bb-units').value||0), p = Number($('bb-paid').value||0);
       $('bb-rate').textContent = u>0 ? fmtLYD(p/u*100)+' / 100' : '—';
