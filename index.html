@@ -894,7 +894,8 @@ function renderSaleStepForm(existing, productId, fromCategory, fromRegion){
   // باقات رصيد ليبيانا: التكلفة = الرصيد المستهلك × متوسط تكلفة الرصيد
   const balPer = existing ? (Number(existing.balance_units)>0 ? Number(existing.balance_units)/Number(existing.quantity||1) : 0) : (isBalanceProduct(product) ? Number(product.balance_units) : 0);
   const isBal = balPer>0 && (existing || hasV31());
-  const balCost = existing && existing.balance_unit_cost!=null ? Number(existing.balance_unit_cost) : avgUnitCost();
+  const balCostFor = q => (existing && existing.balance_unit_cost!=null) ? Number(existing.balance_unit_cost) : fifoUnitCost(balPer*Number(q||1));
+  const balCost = balCostFor(existing ? existing.quantity : 1);
   const unitCostDisplay = isBal ? fmtLYD(balPer*balCost) : isLyd? fmtLYD(costLydDirect) : fmtUSD(costUsd);
   const label = existing? saleLabel(existing) : productLabel(product);
   const rate = existing? Number(existing.exchange_rate||0) : currentCostRate();
@@ -1033,7 +1034,7 @@ function renderSaleStepForm(existing, productId, fromCategory, fromRegion){
 
   const calc = () => {
     const qty = Number($('f-qty').value || 0);
-    const cost = isBal ? balPer*qty*balCost : isLyd ? Number(costLydDirect||0)*qty : Number(costUsd||0)*qty*rate;
+    const cost = isBal ? balPer*qty*balCostFor(qty) : isLyd ? Number(costLydDirect||0)*qty : Number(costUsd||0)*qty*rate;
     const entered = Number($('f-price').value || 0);
     const total = isCounter ? entered : entered*qty;
     return {qty, cost, total};
@@ -1138,7 +1139,7 @@ function renderSaleStepForm(existing, productId, fromCategory, fromRegion){
         }
       }
       if(isBal && saleId){
-        const { error: eb } = await supa.rpc('fn_apply_balance_sale', {p_sale_id: saleId, p_units: Math.round(needUnits*10000)/10000, p_unit_cost: Math.round(balCost*1e6)/1e6});
+        const { error: eb } = await supa.rpc('fn_apply_balance_sale', {p_sale_id: saleId, p_units: Math.round(needUnits*10000)/10000, p_unit_cost: Math.round(balCostFor(qty)*1e6)/1e6});
         if(eb){ debugLog('error','تحفظ البيع لكن ما انخصمش الرصيد: '+eb.message); alert('⚠️ تحفظ البيع لكن ما انخصمش رصيد ليبيانا: '+eb.message); }
       }
       if(v27 && saleId){
@@ -2019,16 +2020,38 @@ function balanceEvents(){
   outOf(S.usdPurchases); outOf(S.cashUsdPurchases); outOf(S.expenses); outOf(S.withdrawals);
   return ev.filter(e=>afterReset(e.t)).sort((a,b)=> String(a.t||'').localeCompare(String(b.t||'')) || (b.u - a.u));
 }
+/* متوسط تكلفة الرصيد الموجود فعلاً (طريقة FIFO — الأقدم يخرج أولاً):
+   الرصيد الحالي في المحفظة = آخر رصيد دخل. نمشي من أحدث وارد للأقدم لين نغطي الرصيد الحالي،
+   ونحسب متوسط تكلفة هذا الجزء فقط. ما يتأثر بحركات خروج مش مسجلة. */
+function stockLayers(){
+  const have = Math.max(0, Number(S.balances?.phone||0));
+  const key = [S.sales, S.balancePurchases, S.transfers, S.debtPayments, S.balanceReset && S.balanceReset.at, libyanaRate(), have];
+  if(S._layKey && S._layKey.every((k,i)=>k===key[i])) return S._layVal;
+  const ins = balanceInflows().slice().sort((a,b)=> String(b.created||'').localeCompare(String(a.created||'')));
+  const lr = libyanaRate(), L = [];
+  let need = have;
+  for(const x of ins){
+    if(need <= 1e-9) break;
+    const take = Math.min(need, x.units);
+    L.push({units:take, uc:x.value/x.units}); need -= take;
+  }
+  if(need > 1e-9) L.push({units:need, uc:1/lr});          // رصيد قديم ما نعرف مصدره → بقيمة الدفع (75)
+  L.reverse();                                             // الأقدم أولاً
+  S._layKey = key; S._layVal = {layers:L, lastUc: ins[0] ? ins[0].value/ins[0].units : 1/lr};
+  return S._layVal;
+}
 function avgUnitCost(){
-  const key = [S.sales, S.balancePurchases, S.balanceSales, S.transfers, S.debtPayments, S.balanceReset && S.balanceReset.at, libyanaRate()];
-  if(S._avgKey && S._avgKey.every((k,i)=>k===key[i])) return S._avgVal;
-  let units = 0, avg = 1/libyanaRate();
-  balanceEvents().forEach(e=>{
-    if(e.u>0){ if(units<0) units = 0; avg = (units*avg + e.v)/(units + e.u); units += e.u; }
-    else { units += e.u; if(units < 1e-9) units = 0; }
-  });
-  S._avgKey = key; S._avgVal = avg;
-  return avg;
+  const {layers, lastUc} = stockLayers();
+  const u = layers.reduce((a,l)=>a+l.units,0), v = layers.reduce((a,l)=>a+l.units*l.uc,0);
+  return u>0 ? v/u : lastUc;
+}
+/* تكلفة الوحدة لما يخرج n رصيد (الأقدم يخرج أولاً) */
+function fifoUnitCost(n){
+  const {layers, lastUc} = stockLayers();
+  let need = Number(n||0), u = 0, v = 0;
+  for(const l of layers){ if(need<=1e-9) break; const t = Math.min(need, l.units); u += t; v += t*l.uc; need -= t; }
+  if(need>1e-9){ u += need; v += need*(layers.length ? layers[layers.length-1].uc : lastUc); }
+  return u>0 ? v/u : avgUnitCost();
 }
 function brokerUnitCost(b){ return (b.unit_cost!==null && b.unit_cost!==undefined && b.unit_cost!=='') ? Number(b.unit_cost) : 1/libyanaRate(); }
 function brokerProfit(b){ return Number(b.amount_received) - Number(b.amount_phone)*brokerUnitCost(b); }
@@ -3009,7 +3032,7 @@ function openBalanceSaleForm(){
     const updateCommission = () => {
       const phone = Number(document.getElementById('bs-phone').value||0);
       const received = Number(document.getElementById('bs-received').value||0);
-      const pr = received - phone*avgUnitCost();
+      const pr = received - phone*fifoUnitCost(phone);
       const el = document.getElementById('bs-commission'); el.textContent = fmtLYD(pr); el.className = pr<0?'red':'green';
     };
     document.getElementById('bs-phone').oninput = updateCommission;
@@ -3032,7 +3055,7 @@ function openBalanceSaleForm(){
       if(!received || received<0){ modalErr('أدخل المبلغ المستلم.'); return; }
       if(status==='partial' && (paid<=0 || paid>=received)){ modalErr('المبلغ الجزئي لازم يكون بين 0 و'+received+'.'); return; }
       if(status!=='paid' && !agentName){ modalErr('اسم الوسيط مطلوب للدين أو الاستلام الجزئي.'); return; }
-      const unitCostNow = avgUnitCost();
+      const unitCostNow = fifoUnitCost(phone);
       const { data: bsId, error } = await supa.rpc('fn_add_balance_sale', {
         p_amount_phone: phone, p_amount_received: received, p_destination_account: dest,
         p_payment_status: status, p_paid_amount: paid, p_agent_name: agentName, p_agent_phone: agentPhone,
