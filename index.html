@@ -1670,6 +1670,8 @@ const BRAND_COLORS = {
 const REGION_FLAGS = {'أمريكا':'🇺🇸','الإمارات':'🇦🇪','الأرجنتين':'🇦🇷','البرازيل':'🇧🇷','الصين':'🇨🇳','ألمانيا':'🇩🇪','فرنسا':'🇫🇷',
   'بريطانيا':'🇬🇧','الهند':'🇮🇳','إيطاليا':'🇮🇹','السعودية':'🇸🇦','تركيا':'🇹🇷','Game Pass':'🎮','اشتراك حساب':'🔑','مصر':'🇪🇬','الكويت':'🇰🇼',
   'قطر':'🇶🇦','عمان':'🇴🇲','البحرين':'🇧🇭','كندا':'🇨🇦','لا محدودة':'♾️','الباقات الشهرية':'📶'};
+/* شعارات خلفيتها شفافة أو مش مربعة — نحطها على مربع أبيض مثل أيقوناتها الرسمية */
+const BRAND_LOGO_FIX = { 'iTunes':{bg:'#FFFFFF', pad:0.06}, 'Google Play':{bg:'#FFFFFF', pad:0.17} };
 function regionFlag(r){ return REGION_FLAGS[normTxt(r)] || '🌍'; }
 function regionTitle(r){ return r ? regionFlag(r)+' '+r : 'بدون دولة'; }
 function brandColors(cat){
@@ -1686,7 +1688,8 @@ function brandLogo(cat, size){
   const name = normTxt(cat);
   const art = (typeof BRAND_ART!=='undefined') ? BRAND_ART[name] : null;
   const r = Math.round(size*0.28);
-  if(art) return `<span class="blogo" style="width:${size}px;height:${size}px;border-radius:${r}px;"><img src="${art}" alt="" loading="lazy"></span>`;
+  const fx = BRAND_LOGO_FIX[name];
+  if(art) return `<span class="blogo" style="width:${size}px;height:${size}px;border-radius:${r}px;${fx?'background:'+fx.bg+';':''}"><img src="${art}" alt="" loading="lazy" style="${fx?`object-fit:contain;padding:${Math.round(size*fx.pad)}px;`:''}"></span>`;
   const letter = name && name!==UNCATEGORIZED ? name.replace(/[^\p{L}\p{N}]/gu,'').slice(0,1).toUpperCase() : '؟';
   return `<span class="blogo blogo-txt" style="width:${size}px;height:${size}px;border-radius:${r}px;background:${brandGrad(name)};font-size:${Math.round(size*0.42)}px;">${letter||'•'}</span>`;
 }
