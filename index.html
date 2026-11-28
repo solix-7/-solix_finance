@@ -204,6 +204,7 @@ input:focus,select:focus,textarea:focus{border-color:#00D4FF;box-shadow:0 0 0 3p
 .bar>i{display:block;height:100%;border-radius:4px;}
 @keyframes sxUp{from{opacity:0;transform:translateY(8px);}to{opacity:1;transform:none;}}
 @media (prefers-reduced-motion:reduce){.card,.cat-tile{animation:none;}}
+.content{padding-bottom:calc(130px + env(safe-area-inset-bottom));}
 
 .site-link{background:rgba(0,212,255,.07);border:1px solid rgba(0,212,255,.22);border-radius:12px;padding:10px 12px;font-size:12.5px;color:#BFE9F7;margin:-4px 0 12px;line-height:1.7;}
 .site-link .seg button{font-size:12.5px;padding:8px 4px;}
@@ -462,7 +463,9 @@ async function loadAll(){
   S.cashUsdPurchases = cashUsdPurchases.data || [];
   S.usdConversions = usdConversions.data || [];
   { const bp = await supa.from('balance_purchases').select('*').eq('deleted', false).order('purchase_date',{ascending:false}).order('created_at',{ascending:false});
-    S.balancePurchases = bp.error ? null : (bp.data || []); }
+    S.balancePurchases = bp.error ? null : (bp.data || []);
+    const rs = await supa.from('audit_logs').select('created_at,old_value').eq('action','balance_reset').order('created_at',{ascending:false}).limit(1);
+    S.balanceReset = (!rs.error && rs.data && rs.data[0]) ? {at: rs.data[0].created_at, units: (rs.data[0].old_value||{}).phone||0} : null; }
   S.loading = false;
 
   // Surface any per-query errors into the in-app debug log (queries don't throw,
@@ -1948,13 +1951,27 @@ function phonePaidOf(s){
 function phonePremium(s){ const u = phonePaidOf(s); return u>0 ? u*(1 - 1/libyanaRate()) : 0; }
 function saleProfit(s){ return Number(s.profit_lyd||0) - phonePremium(s); }
 
+/* تصفير المحفظة: الرصيد يرجع 0 والمتوسط يبدأ من جديد — السجل والأرباح القديمة تبقى كما هي */
+function afterReset(created){ return !S.balanceReset || String(created||'') > S.balanceReset.at; }
+async function resetBalanceWallet(){
+  const units = Number(S.balances.phone||0);
+  if(!confirm('تصفير محفظة رصيد ليبيانا؟\n\nالرصيد الحالي ('+fmtUnits(units)+') يصير 0، ومتوسط التكلفة يبدأ من جديد.\nالسجل والمبيعات والأرباح القديمة تبقى كما هي.')) return;
+  if(!confirm('تأكيد نهائي: تصفير '+fmtUnits(units)+'؟')) return;
+  const at = new Date().toISOString();
+  const { error } = await supa.from('balances').update({phone:0, updated_at:at}).eq('id', true);
+  if(error){ alert('فشل التصفير: '+error.message); return; }
+  await supa.from('audit_logs').insert({entity_type:'balances', action:'balance_reset',
+    old_value:{phone:units, avg_unit_cost:avgUnitCost()}, new_value:{phone:0, at}});
+  await refresh();
+  toast('✓ تم تصفير محفظة الرصيد');
+}
 function balanceInflows(){
   const ins = [];
   const lr = libyanaRate();
   S.sales.forEach(s=>{ const u = phonePaidOf(s); if(u>0) ins.push({type:'customer', date:s.sale_date, created:s.created_at, units:u, value:u/lr, ref:s}); });
   (S.balancePurchases||[]).forEach(b=> ins.push({type:'wholesale', date:b.purchase_date, created:b.created_at, units:Number(b.units), value:Number(b.paid_lyd), ref:b}));
   S.transfers.filter(t=>t.to_account==='phone').forEach(t=> ins.push({type:'transfer', date:t.transfer_date, created:t.created_at, units:Number(t.amount), value:Number(t.amount), ref:t}));
-  return ins;
+  return ins.filter(x=>afterReset(x.created));
 }
 function avgUnitCost(){
   const ins = balanceInflows();
@@ -2040,7 +2057,11 @@ function openBalancePurchaseDetail(id){
 
 function balanceMovements(){
   const mv = [];
-  balanceInflows().forEach(x=>{
+  const saved = S.balanceReset; S.balanceReset = null;
+  const allIns = balanceInflows();
+  S.balanceReset = saved;
+  if(saved) mv.push({date:saved.at.slice(0,10), created:saved.at, units:-Number(saved.units||0), kind:'reset', icon:'🔄', title:'تصفير المحفظة', sub:'كان '+fmtUnits(saved.units)+' — المتوسط بدأ من جديد'});
+  allIns.forEach(x=>{
     if(x.type==='customer') mv.push({date:x.date, created:x.created, units:x.units, kind:'in', icon:'🧾', title:'من المبيعات — دفع زبون بالرصيد', sub:saleLabel(x.ref)+' · قيمته '+fmtLYD(x.value), go:()=>openSaleDetail(x.ref.id)});
     else if(x.type==='wholesale') mv.push({date:x.date, created:x.created, units:x.units, kind:'in', icon:'💵', title:'مشترى بالجملة'+(x.ref.seller_name?' من '+x.ref.seller_name:''), sub:'بـ '+fmtLYD(x.value)+' · '+fmtLYD(x.value/x.units*100)+' / 100', go:()=>openBalancePurchaseDetail(x.ref.id)});
     else mv.push({date:x.date, created:x.created, units:x.units, kind:'in', icon:'🔁', title:'تحويل للرصيد', sub:'من '+ACCOUNTS[x.ref.from_account]});
@@ -2089,6 +2110,7 @@ function viewBalanceSales(){
       <div class="sub-row"><span>🤝 بيع لوسطاء</span><span>${fmtUnits(sum(brkM,b=>Number(b.amount_phone)))} <span class="${sum(brkM,brokerProfit)<0?'red':'green'}">${fmtLYD(sum(brkM,brokerProfit))}</span></span></div>
       ${totalBalanceSaleRemaining()>0?`<div class="sub-row"><span>مستحق على وسطاء</span><span class="red">${fmtLYD(totalBalanceSaleRemaining())}</span></div>`:''}
     </div>
+    ${S.balanceReset?`<div class="help" style="margin:-4px 4px 10px;">🔄 آخر تصفير: ${S.balanceReset.at.slice(0,10)} — المتوسط محسوب على الرصيد اللي دخل بعده.</div>`:''}
     <div class="section-title">حركة الرصيد</div>
     ${mv.length===0?`<div class="empty">لا توجد حركة بعد.</div>`:`<div class="card">${mv.slice(0,S.balanceMvLimit).map((m,i)=>`
       <div class="list-item tap" data-mv="${i}">
@@ -2097,7 +2119,10 @@ function viewBalanceSales(){
         <div class="amt ${m.units>=0?'green':''}" style="font-size:13.5px;white-space:nowrap;">${m.units>=0?'+':'−'}${fmtUnits(Math.abs(m.units))}</div>
       </div>`).join('')}</div>
       ${mv.length>S.balanceMvLimit?`<button class="secondary" id="mv-more">عرض المزيد</button>`:''}`}
+    <div style="height:14px;"></div>
+    <button class="danger" id="bal-reset" style="width:100%;">🔄 تصفير المحفظة (السجل يبقى)</button>
   `;
+  document.getElementById('bal-reset').onclick = resetBalanceWallet;
   if(!v31){
     document.getElementById('m31-copy').onclick = async (e) => { try{ await navigator.clipboard.writeText(MIGRATION_31_SQL); e.target.textContent='تم النسخ ✓'; }catch(err){ openModal('كود التحديث', `<pre style="white-space:pre-wrap;font-size:11px;direction:ltr;text-align:left;background:var(--card2);padding:12px;border-radius:10px;">${MIGRATION_31_SQL.replace(/</g,'&lt;')}</pre>`); } };
     document.getElementById('m31-done').onclick = async () => { await refresh(); if(!hasV31()) alert('التحديث لسه ما وصلش. تأكد إنك شغّلت الكود كامل وظهر Success.'); };
