@@ -314,7 +314,7 @@ function openSetupGuide(){
 }
 
 /* ================= BOOTSTRAP ================= */
-const APP_BUILD = 'SOLIX_FINANCE_BUILD_31';
+const APP_BUILD = 'SOLIX_FINANCE_BUILD_32';
 console.log(APP_BUILD);
 
 function cleanStr(s){ return (s||'').replace(/[^\x20-\x7E]/g, '').trim().replace(/\/+$/,''); }
@@ -465,7 +465,9 @@ async function loadAll(){
   { const bp = await supa.from('balance_purchases').select('*').eq('deleted', false).order('purchase_date',{ascending:false}).order('created_at',{ascending:false});
     S.balancePurchases = bp.error ? null : (bp.data || []);
     const rs = await supa.from('audit_logs').select('created_at,old_value').eq('action','balance_reset').order('created_at',{ascending:false}).limit(1);
-    S.balanceReset = (!rs.error && rs.data && rs.data[0]) ? {at: rs.data[0].created_at, units: (rs.data[0].old_value||{}).phone||0} : null; }
+    S.balanceReset = (!rs.error && rs.data && rs.data[0]) ? {at: rs.data[0].created_at, units: (rs.data[0].old_value||{}).phone||0} : null;
+    const vl = await supa.from('visa_loads').select('*').eq('deleted', false).order('load_date',{ascending:false}).order('created_at',{ascending:false});
+    S.visaLoads = vl.error ? null : (vl.data || []); }
   S.loading = false;
 
   // Surface any per-query errors into the in-app debug log (queries don't throw,
@@ -574,12 +576,12 @@ function render(){
   const views = {
     dashboard: viewDashboard, sales: viewSales, products: viewProducts, usd: viewUsd,
     balances: viewBalances, debts: viewDebts, expenses: viewExpenses, withdrawals: viewWithdrawals,
-    reports: viewReports, ledger: viewLedger, settings: viewSettings, balanceSales: viewBalanceSales,
+    reports: viewReports, ledger: viewLedger, settings: viewSettings, balanceSales: viewBalanceSales, visa: viewVisa,
     usdtSales: viewUsdtSales, charts: viewCharts, cashUsd: viewCashUsd,
   };
   const titleMap = {dashboard:'SOLIX Finance', sales:'المبيعات', products:'المنتجات', usd:'رأس المال بالدولار',
     balances:'أرصدة الدينار', debts:'الديون', expenses:'مصروفات المتجر', withdrawals:'السحوبات الشخصية',
-    reports:'التقارير', ledger:'سجل العمليات', settings:'الإعدادات', balanceSales:'محفظة رصيد ليبيانا',
+    reports:'التقارير', ledger:'سجل العمليات', settings:'الإعدادات', balanceSales:'محفظة رصيد ليبيانا', visa:'محفظة الفيزا',
     usdtSales:'بيع USDT', charts:'الرسوم البيانية', cashUsd:'الدولار الكاش'};
   const showBack = S.view !== 'dashboard';
   app.innerHTML = `
@@ -626,7 +628,7 @@ function goToView(v){
 function openDrawer(){
   const items = [
     ['products','products','المنتجات'],['usd','usd','رأس المال بالدولار'],['cashUsd','usd','الدولار الكاش'],['balances','balances','أرصدة الدينار'],
-    ['balanceSales','balances','محفظة رصيد ليبيانا'],['usdtSales','usd','بيع USDT'],
+    ['balanceSales','balances','محفظة رصيد ليبيانا'],['visa','usd','محفظة الفيزا'],['usdtSales','usd','بيع USDT'],
     ['debts','debts','الديون'],['expenses','expenses','مصروفات المتجر'],['withdrawals','withdraw','السحوبات الشخصية'],
     ['reports','reports','التقارير'],['charts','reports','الرسوم البيانية'],['settings','settings','الإعدادات'],
   ];
@@ -885,17 +887,26 @@ function renderSaleStepForm(existing, productId, fromCategory, fromRegion){
   const $ = id => document.getElementById(id);
   const v27 = hasV27();
   const product = S.products.find(p=>p.id===productId);
-  const currency = existing? (existing.cost_currency||'USD') : (product? (product.cost_currency||'USD') : 'USD');
+  const currency = existing? (existing.cost_source ? 'USD' : (existing.cost_currency||'USD')) : (product? (product.cost_currency||'USD') : 'USD');
   const isLyd = currency==='LYD';
   const pricingMode = existing? (existing.pricing_mode||'fixed') : (product? (product.pricing_mode||'fixed') : 'fixed');
   const isCounter = pricingMode==='counter';
   const costUsd = existing? existing.cost_usd : (product? product.cost_usd : 0);
   const costLydDirect = existing? existing.cost_lyd_direct : (product? product.cost_lyd : 0);
   // باقات رصيد ليبيانا: التكلفة = الرصيد المستهلك × متوسط تكلفة الرصيد
-  const balPer = existing ? (Number(existing.balance_units)>0 ? Number(existing.balance_units)/Number(existing.quantity||1) : 0) : (isBalanceProduct(product) ? Number(product.balance_units) : 0);
+  const balPer = existing ? (Number(existing.balance_units)>0 && !existing.cost_source ? Number(existing.balance_units)/Number(existing.quantity||1) : 0) : (isBalanceProduct(product) ? Number(product.balance_units) : 0);
   const isBal = balPer>0 && (existing || hasV31());
   const balCostFor = q => (existing && existing.balance_unit_cost!=null) ? Number(existing.balance_unit_cost) : fifoUnitCost(balPer*Number(q||1));
   const balCost = balCostFor(existing ? existing.quantity : 1);
+  // مصدر تكلفة بديل (شاهد/نتفليكس: رصيد ليبيانا أو فيزا بدل USDT)
+  const altSrcs = (product && !isBal && !isLyd) ? productAltSources(product) : [];
+  if(existing && existing.cost_source && !altSrcs.includes(existing.cost_source)) altSrcs.push(existing.cost_source);
+  const hasAlt = typeof hasV32==='function' && hasV32() && !isBal && altSrcs.length>0;
+  let costSrc = (existing && existing.cost_source) || 'usd';
+  const altUnitsInit = existing && existing.cost_source==='libyana' ? Number(existing.balance_units)/Number(existing.quantity||1) : (product && Number(product.alt_balance_units)>0 ? Number(product.alt_balance_units) : '');
+  const visaUsdInit = existing && existing.cost_source==='visa' ? Number(existing.visa_usd)/Number(existing.quantity||1) : Number(costUsd||0);
+  const altLibCost = existing && existing.cost_source==='libyana' && existing.balance_unit_cost!=null ? Number(existing.balance_unit_cost) : (hasAlt ? avgUnitCost() : 0);
+  const visaR = existing && existing.cost_source==='visa' && existing.visa_rate!=null ? Number(existing.visa_rate) : (hasAlt ? visaRate() : 0);
   const unitCostDisplay = isBal ? fmtLYD(balPer*balCost) : isLyd? fmtLYD(costLydDirect) : fmtUSD(costUsd);
   const label = existing? saleLabel(existing) : productLabel(product);
   const rate = existing? Number(existing.exchange_rate||0) : currentCostRate();
@@ -950,11 +961,28 @@ function renderSaleStepForm(existing, productId, fromCategory, fromRegion){
       `:isLyd?`
       <div class="help" style="margin-top:0;">تكلفة هذا المنتج بالدينار مباشرة — بلا سعر صرف.${costSourceAccount?' تُخصم تلقائيًا من '+ACCOUNTS[costSourceAccount]+'.':' بدون خصم تلقائي من أي حساب.'}</div>
       `:`
-      <div class="sub-row" style="margin-top:0;"><span>سعر الصرف (للتكلفة)</span><span>${rate.toFixed(2)} د.ل</span></div>
-      <div class="help" style="margin-top:2px;">${rateSource}</div>
+      <div id="f-usd-rows"><div class="sub-row" style="margin-top:0;"><span>سعر الصرف (للتكلفة)</span><span>${rate.toFixed(2)} د.ل</span></div>
+      <div class="help" style="margin-top:2px;">${rateSource}</div></div>
       `}
       <div class="sub-row"><span>التكلفة الإجمالية</span><span id="f-cost-preview">—</span></div>
     </div>
+    ${hasAlt?`
+    <label class="field">التكلفة من</label>
+    <div class="seg" id="f-csrc">
+      <button type="button" data-v="usd" class="${costSrc==='usd'?'active':''}">USDT</button>
+      ${altSrcs.includes('libyana')?`<button type="button" data-v="libyana" class="${costSrc==='libyana'?'active':''}">📶 رصيد ليبيانا</button>`:''}
+      ${altSrcs.includes('visa')?`<button type="button" data-v="visa" class="${costSrc==='visa'?'active':''}">💳 فيزا</button>`:''}
+    </div>
+    <div id="f-alt-lib" class="hide">
+      <label class="field">الرصيد المستخدم للوحدة</label>
+      <input id="f-alt-units" type="number" step="0.01" value="${altUnitsInit}" placeholder="مثال: 35">
+      <div class="help" style="margin-top:-4px;">متوسط تكلفة الرصيد ${fmtLYD(altLibCost*100)} / 100 · المتوفر ${fmtUnits(S.balances.phone)}</div>
+    </div>
+    <div id="f-alt-visa" class="hide">
+      <label class="field">المبلغ بالدولار للوحدة (من الفيزا)</label>
+      <input id="f-alt-usd" type="number" step="0.01" value="${visaUsdInit||''}">
+      <div class="help" style="margin-top:-4px;">متوسط سعر دولار الفيزا ${visaR?fmtLYD(visaR):'—'} · رصيد الفيزا ${fmtUSD(visaBalance())}</div>
+    </div>`:''}
     <label class="field">حالة الدفع</label>
     <div class="seg" id="f-status">
       <button data-v="paid" class="${status==='paid'?'active':''}">مدفوع</button>
@@ -1034,7 +1062,9 @@ function renderSaleStepForm(existing, productId, fromCategory, fromRegion){
 
   const calc = () => {
     const qty = Number($('f-qty').value || 0);
-    const cost = isBal ? balPer*qty*balCostFor(qty) : isLyd ? Number(costLydDirect||0)*qty : Number(costUsd||0)*qty*rate;
+    const cost = (hasAlt && costSrc==='libyana') ? Number(($('f-alt-units')||{}).value||0)*qty*altLibCost
+               : (hasAlt && costSrc==='visa') ? Number(($('f-alt-usd')||{}).value||0)*qty*visaR
+               : isBal ? balPer*qty*balCostFor(qty) : isLyd ? Number(costLydDirect||0)*qty : Number(costUsd||0)*qty*rate;
     const entered = Number($('f-price').value || 0);
     const total = isCounter ? entered : entered*qty;
     return {qty, cost, total};
@@ -1068,6 +1098,12 @@ function renderSaleStepForm(existing, productId, fromCategory, fromRegion){
   $('f-qty').oninput = () => { autoPrice(); updatePreview(); };
   $('f-price').oninput = () => { priceTouched = true; updatePreview(); };
   $('f-paid').oninput = updatePreview;
+  if(hasAlt){
+    const altVis = () => { $('f-alt-lib').classList.toggle('hide', costSrc!=='libyana'); $('f-alt-visa').classList.toggle('hide', costSrc!=='visa'); if($('f-usd-rows')) $('f-usd-rows').classList.toggle('hide', costSrc!=='usd'); };
+    stepEl.querySelectorAll('#f-csrc button').forEach(b=> b.onclick = () => { costSrc = b.dataset.v; stepEl.querySelectorAll('#f-csrc button').forEach(x=>x.classList.remove('active')); b.classList.add('active'); altVis(); updatePreview(); });
+    $('f-alt-units').oninput = updatePreview; $('f-alt-usd').oninput = updatePreview;
+    altVis();
+  }
   if(!isCounter){
     $('qty-minus').onclick = () => { const inp = $('f-qty'); inp.value = Math.max(1, Number(inp.value||1) - 1); updatePreview(); };
     $('qty-plus').onclick = () => { const inp = $('f-qty'); inp.value = Number(inp.value||1) + 1; updatePreview(); };
@@ -1103,7 +1139,15 @@ function renderSaleStepForm(existing, productId, fromCategory, fromRegion){
     if(!qty || !enteredPrice || (!isLyd && !rate)){ modalErr('يرجى تعبئة جميع الحقول المطلوبة.'); return; }
     if(status==='partial' && (paid<=0 || paid>=total)){ modalErr('المبلغ الجزئي لازم يكون بين 0 و'+total+'.'); return; }
     if(status!=='paid' && !cname){ modalErr('اسم العميل مطلوب للدين أو الدفع الجزئي.'); return; }
-    const unitCost = isBal ? balPer*balCost : isLyd ? Number(costLydDirect||0) : Number(costUsd||0);
+    const altUnits = hasAlt ? Number($('f-alt-units').value||0) : 0, altUsd = hasAlt ? Number($('f-alt-usd').value||0) : 0;
+    if(hasAlt && costSrc==='libyana' && !(altUnits>0)){ modalErr('أدخل الرصيد المستخدم للوحدة.'); return; }
+    if(hasAlt && costSrc==='visa' && !(altUsd>0)){ modalErr('أدخل المبلغ بالدولار.'); return; }
+    if(hasAlt && costSrc==='libyana' && altUnits*qty - (existing && existing.cost_source==='libyana' ? Number(existing.balance_units||0) : 0) > Number(S.balances.phone||0)+1e-9 &&
+       !confirm('رصيد ليبيانا في المحفظة ('+fmtUnits(S.balances.phone)+') أقل من المطلوب ('+fmtUnits(altUnits*qty)+'). تكمّل؟')) return;
+    if(hasAlt && costSrc==='visa' && altUsd*qty - (existing && existing.cost_source==='visa' ? Number(existing.visa_usd||0) : 0) > visaBalance()+1e-9 &&
+       !confirm('رصيد الفيزا ('+fmtUSD(visaBalance())+') أقل من المطلوب ('+fmtUSD(altUsd*qty)+'). تكمّل؟')) return;
+    if(hasAlt && costSrc==='visa' && !(visaR>0)){ modalErr('سجّل شحن الفيزا أولاً باش ينعرف سعر دولارها.'); return; }
+    const unitCost = (hasAlt && costSrc!=='usd') ? 1 : isBal ? balPer*balCost : isLyd ? Number(costLydDirect||0) : Number(costUsd||0);
     const needUnits = isBal ? balPer*qty : 0;
     if(isBal && needUnits - (existing ? Number(existing.balance_units||0) : 0) > Number(S.balances.phone||0) + 1e-9 &&
        !confirm('رصيد ليبيانا في المحفظة ('+fmtUnits(S.balances.phone)+') أقل من المطلوب ('+fmtUnits(needUnits)+').\nسجّل شراء الرصيد أولاً لو نسيته. تكمّل؟')) return;
@@ -1133,7 +1177,7 @@ function renderSaleStepForm(existing, productId, fromCategory, fromRegion){
         });
         if(error) throw error;
         saleId = (typeof data==='string') ? data : null;
-        if(!saleId && isBal){
+        if(!saleId && (isBal || hasAlt)){
           const { data: last } = await supa.from('sales').select('id').eq('product_id', productId).eq('deleted', false).order('created_at',{ascending:false}).limit(1);
           saleId = last && last[0] ? last[0].id : null;
         }
@@ -1141,6 +1185,12 @@ function renderSaleStepForm(existing, productId, fromCategory, fromRegion){
       if(isBal && saleId){
         const { error: eb } = await supa.rpc('fn_apply_balance_sale', {p_sale_id: saleId, p_units: Math.round(needUnits*10000)/10000, p_unit_cost: Math.round(balCostFor(qty)*1e6)/1e6});
         if(eb){ debugLog('error','تحفظ البيع لكن ما انخصمش الرصيد: '+eb.message); alert('⚠️ تحفظ البيع لكن ما انخصمش رصيد ليبيانا: '+eb.message); }
+      }
+      if(hasAlt && saleId && (costSrc!=='usd' || (existing && existing.cost_source))){
+        const { error: ea } = await supa.rpc('fn_apply_sale_cost', {p_sale_id: saleId, p_source: costSrc,
+          p_balance_units: costSrc==='libyana' ? Math.round(altUnits*qty*10000)/10000 : 0, p_unit_cost: costSrc==='libyana' ? Math.round(altLibCost*1e6)/1e6 : null,
+          p_visa_usd: costSrc==='visa' ? Math.round(altUsd*qty*10000)/10000 : 0, p_visa_rate: costSrc==='visa' ? Math.round(visaR*1e6)/1e6 : null});
+        if(ea){ debugLog('error','تحفظ البيع لكن ما تحفظش مصدر التكلفة: '+ea.message); alert('⚠️ تحفظ البيع لكن ما تحفظش مصدر التكلفة ('+COST_SOURCES[costSrc]+'): '+ea.message); }
       }
       if(v27 && saleId){
         const extra = { order_id: orderId };
@@ -1157,7 +1207,10 @@ function renderSaleStepForm(existing, productId, fromCategory, fromRegion){
   if(existing){
     $('f-delete').onclick = async () => {
       if(!confirm('تأكيد حذف عملية البيع؟'+(Number(existing.balance_units)>0?' (يرجع '+fmtUnits(existing.balance_units)+' لمحفظة الرصيد)':''))) return;
-      if(Number(existing.balance_units)>0){
+      if(existing.cost_source==='libyana'){
+        const { error: ea } = await supa.rpc('fn_apply_sale_cost', {p_sale_id: existing.id, p_source:'usd', p_balance_units:0, p_unit_cost:null, p_visa_usd:0, p_visa_rate:null});
+        if(ea){ modalErr(ea.message); return; }
+      } else if(Number(existing.balance_units)>0){
         const { error: eb } = await supa.rpc('fn_apply_balance_sale', {p_sale_id: existing.id, p_units: 0, p_unit_cost: null});
         if(eb){ modalErr(eb.message); return; }
       }
@@ -2204,6 +2257,217 @@ function viewBalanceSales(){
   showFab(v31 ? openBuyBalanceForm : openBalanceSaleForm);
 }
 
+/* ================= BUILD 32: مصادر تكلفة بديلة (رصيد ليبيانا / فيزا) + محفظة الفيزا ================= */
+/* بعض المنتجات (شاهد، نتفليكس) تنشرى أحيانًا برصيد ليبيانا أو بالفيزا بدل USDT.
+   مصدر التكلفة يُختار وقت البيع:
+   - USDT: الافتراضي (تكلفة المنتج بالدولار × سعر الصرف، وتنخصم من رأس مال الدولار)
+   - رصيد ليبيانا: الرصيد المستخدم × متوسط تكلفة الرصيد، وينخصم من المحفظة
+   - فيزا: المبلغ بالدولار × متوسط سعر دولار الفيزا، وينخصم من رصيد الفيزا
+   الفيزا محفظة دولار: تشحنها من البنك/الكاش بسعر معيّن، والمنظومة تحسب متوسط سعرها. */
+const MIGRATION_32_SQL = `-- SOLIX Finance — تحديث 32 (مصادر تكلفة بديلة + محفظة الفيزا)
+-- شغّله مرة وحدة: Supabase → SQL Editor → New query → الصق → Run  (آمن لو تكرر)
+create table if not exists visa_loads (
+  id uuid primary key default gen_random_uuid(),
+  usd numeric not null check (usd > 0),
+  paid_lyd numeric not null check (paid_lyd >= 0),
+  source_account text not null check (source_account in ('cash','bank')),
+  load_date date not null default current_date,
+  note text,
+  deleted boolean not null default false,
+  created_at timestamptz not null default now()
+);
+alter table visa_loads enable row level security;
+drop policy if exists "auth full access" on visa_loads;
+create policy "auth full access" on visa_loads for all using (auth.role() = 'authenticated') with check (auth.role() = 'authenticated');
+alter table products add column if not exists cost_sources text;
+alter table products add column if not exists alt_balance_units numeric;
+alter table sales add column if not exists cost_source text;
+alter table sales add column if not exists visa_usd numeric not null default 0;
+alter table sales add column if not exists visa_rate numeric;
+
+create or replace function fn_load_visa(p_usd numeric, p_paid_lyd numeric, p_source_account text, p_date date, p_note text)
+returns uuid language plpgsql as $$
+declare v_id uuid;
+begin
+  if p_usd <= 0 then raise exception 'USD must be positive'; end if;
+  if p_paid_lyd < 0 then raise exception 'Paid must be >= 0'; end if;
+  if p_source_account not in ('cash','bank') then raise exception 'Invalid account'; end if;
+  insert into visa_loads (usd, paid_lyd, source_account, load_date, note)
+    values (p_usd, p_paid_lyd, p_source_account, coalesce(p_date, current_date), p_note) returning id into v_id;
+  execute format('update balances set %I = %I - $1, updated_at = now() where id = true', p_source_account, p_source_account) using p_paid_lyd;
+  insert into audit_logs (entity_type, entity_id, action, new_value)
+    values ('visa_load', v_id, 'created', to_jsonb((select x from visa_loads x where id = v_id)));
+  return v_id;
+end; $$;
+
+create or replace function fn_delete_visa_load(p_id uuid)
+returns void language plpgsql as $$
+declare v visa_loads;
+begin
+  select * into v from visa_loads where id = p_id and not deleted;
+  if not found then raise exception 'Not found'; end if;
+  execute format('update balances set %I = %I + $1, updated_at = now() where id = true', v.source_account, v.source_account) using v.paid_lyd;
+  update visa_loads set deleted = true where id = p_id;
+  insert into audit_logs (entity_type, entity_id, action, old_value) values ('visa_load', p_id, 'deleted', to_jsonb(v));
+end; $$;
+
+-- يحدد مصدر تكلفة البيع (usd / libyana / visa) ويصحح التكلفة والربح والأرصدة. يُستدعى بعد إضافة/تعديل البيع، وبـ usd قبل الحذف.
+create or replace function fn_apply_sale_cost(p_sale_id uuid, p_source text, p_balance_units numeric, p_unit_cost numeric, p_visa_usd numeric, p_visa_rate numeric)
+returns void language plpgsql as $$
+declare v sales; v_cost numeric; v_units numeric := 0;
+begin
+  select * into v from sales where id = p_sale_id and not deleted;
+  if not found then raise exception 'Sale not found'; end if;
+  if p_source not in ('usd','libyana','visa') then raise exception 'Invalid source'; end if;
+  if p_source = 'libyana' then v_units := coalesce(p_balance_units,0); end if;
+  update balances set phone = phone + coalesce(v.balance_units,0) - v_units, updated_at = now() where id = true;
+  if p_source = 'usd' then
+    v_cost := round(coalesce(v.cost_usd,0) * v.quantity * v.exchange_rate, 4);
+    update sales set cost_source = null, cost_currency = 'USD', balance_units = 0, balance_unit_cost = null, visa_usd = 0, visa_rate = null,
+      cost_lyd = v_cost, profit_lyd = total_sales_lyd - v_cost, updated_at = now() where id = p_sale_id;
+  elsif p_source = 'libyana' then
+    v_cost := round(v_units * coalesce(p_unit_cost,0), 4);
+    update sales set cost_source = 'libyana', cost_currency = 'LYD', balance_units = v_units, balance_unit_cost = p_unit_cost, visa_usd = 0, visa_rate = null,
+      cost_lyd = v_cost, profit_lyd = total_sales_lyd - v_cost, updated_at = now() where id = p_sale_id;
+  else
+    v_cost := round(coalesce(p_visa_usd,0) * coalesce(p_visa_rate,0), 4);
+    update sales set cost_source = 'visa', cost_currency = 'LYD', balance_units = 0, balance_unit_cost = null, visa_usd = coalesce(p_visa_usd,0), visa_rate = p_visa_rate,
+      cost_lyd = v_cost, profit_lyd = total_sales_lyd - v_cost, updated_at = now() where id = p_sale_id;
+  end if;
+  insert into audit_logs (entity_type, entity_id, action, old_value, new_value)
+    values ('sale', p_sale_id, 'cost_source', jsonb_build_object('source', v.cost_source, 'units', v.balance_units, 'visa_usd', v.visa_usd),
+            jsonb_build_object('source', p_source, 'units', v_units, 'unit_cost', p_unit_cost, 'visa_usd', p_visa_usd, 'visa_rate', p_visa_rate));
+end; $$;
+notify pgrst, 'reload schema';`;
+
+function hasV32(){ return Array.isArray(S.visaLoads); }
+const COST_SOURCES = {usd:'USDT', libyana:'رصيد ليبيانا', visa:'فيزا'};
+function productAltSources(p){ return String((p && p.cost_sources) || '').split(',').map(x=>x.trim()).filter(x=>x==='libyana'||x==='visa'); }
+
+/* رصيد الفيزا بالدولار ومتوسط سعره (مرجّح: الشحن يغيّر المتوسط، الصرف ما يغيّرهوش) */
+function visaEvents(){
+  const ev = [];
+  (S.visaLoads||[]).forEach(l=> ev.push({t:l.created_at, u:Number(l.usd), v:Number(l.paid_lyd)}));
+  S.sales.forEach(s=>{ if(Number(s.visa_usd)>0) ev.push({t:s.created_at, u:-Number(s.visa_usd)}); });
+  return ev.sort((a,b)=> String(a.t||'').localeCompare(String(b.t||'')) || (b.u-a.u));
+}
+function visaState(){
+  const key = [S.visaLoads, S.sales];
+  if(S._visaKey && S._visaKey.every((k,i)=>k===key[i])) return S._visaVal;
+  let usd = 0, rate = Number(S.settings?.current_exchange_rate) || 0, seen = false;
+  visaEvents().forEach(e=>{
+    if(e.u>0){ const base = Math.max(0, usd); rate = (base*rate + e.v)/(base + e.u); usd = base + e.u; seen = true; }
+    else usd += e.u;
+  });
+  S._visaKey = key; S._visaVal = {usd, rate, seen};
+  return S._visaVal;
+}
+const visaBalance = () => visaState().usd;
+const visaRate = () => visaState().rate;
+
+function openVisaLoadForm(){
+  const st = visaState();
+  openModal('شحن الفيزا', `
+    <div class="help" style="margin-top:0;">سجّل كل مرة تشحن فيها الفيزا: كم دولار انشحن وكم دفعت بالدينار.</div>
+    <label class="field">المبلغ بالدولار</label>
+    <input id="vl-usd" type="number" step="0.01" placeholder="مثال: 100">
+    <label class="field">المدفوع بالدينار (شامل العمولة)</label>
+    <input id="vl-paid" type="number" step="0.01" placeholder="مثال: 780">
+    <div class="card" style="margin-bottom:12px;">
+      <div class="sub-row" style="margin-top:0;"><span>سعر الدولار في هذا الشحن</span><span id="vl-rate">—</span></div>
+      <div class="sub-row"><span>رصيد الفيزا بعد الشحن</span><span id="vl-bal">${fmtUSD(st.usd)}</span></div>
+      <div class="sub-row"><span>متوسط سعر دولار الفيزا بعدها</span><span id="vl-avg" class="gold-text">${st.seen?fmtLYD(st.rate):'—'}</span></div>
+    </div>
+    <label class="field">الدفع من</label>
+    <div class="seg" id="vl-acc"><button data-v="bank" class="active">بنك</button><button data-v="cash">كاش</button></div>
+    <label class="field">التاريخ</label>
+    <input id="vl-date" type="date" value="${todayISO()}">
+    <label class="field">ملاحظات (اختياري)</label>
+    <input id="vl-note">
+    <button class="primary" id="vl-save">تسجيل الشحن</button>
+  `, ()=>{
+    const $ = id => document.getElementById(id);
+    let acc = 'bank';
+    const upd = () => {
+      const u = Number($('vl-usd').value||0), p = Number($('vl-paid').value||0);
+      const base = Math.max(0, st.usd);
+      $('vl-rate').textContent = u>0 ? fmtLYD(p/u) : '—';
+      $('vl-bal').textContent = fmtUSD(st.usd + u);
+      $('vl-avg').textContent = u>0 ? fmtLYD((base*(st.seen?st.rate:0) + p)/(base + u)) : (st.seen?fmtLYD(st.rate):'—');
+    };
+    $('vl-usd').oninput = upd; $('vl-paid').oninput = upd;
+    document.querySelectorAll('#vl-acc button').forEach(b=> b.onclick = () => { acc=b.dataset.v; document.querySelectorAll('#vl-acc button').forEach(x=>x.classList.remove('active')); b.classList.add('active'); });
+    $('vl-save').onclick = async () => {
+      const u = Number($('vl-usd').value), p = Number($('vl-paid').value);
+      if(!(u>0)){ modalErr('أدخل المبلغ بالدولار.'); return; }
+      if($('vl-paid').value==='' || !(p>=0)){ modalErr('أدخل المدفوع بالدينار.'); return; }
+      const btn = $('vl-save'); btn.disabled = true; btn.textContent = 'جاري الحفظ...';
+      const { error } = await supa.rpc('fn_load_visa', {p_usd:u, p_paid_lyd:p, p_source_account:acc, p_date:$('vl-date').value, p_note:$('vl-note').value.trim()||null});
+      if(error){ btn.disabled=false; btn.textContent='تسجيل الشحن'; modalErr(error.message); return; }
+      closeModal(); await refresh(); toast('✓ انشحنت الفيزا '+fmtUSD(u));
+    };
+  });
+}
+function openVisaLoadDetail(id){
+  const l = (S.visaLoads||[]).find(x=>x.id===id); if(!l) return;
+  openModal('شحن الفيزا', `
+    <div class="card">
+      <div class="sub-row" style="margin-top:0;"><span>المبلغ</span><span>${fmtUSD(l.usd)}</span></div>
+      <div class="sub-row"><span>المدفوع</span><span>${fmtLYD(l.paid_lyd)} من ${ACCOUNTS[l.source_account]}</span></div>
+      <div class="sub-row"><span>السعر</span><span>${fmtLYD(l.paid_lyd/l.usd)}</span></div>
+      <div class="sub-row"><span>التاريخ</span><span>${l.load_date}</span></div>
+      ${l.note?`<div class="sub-row"><span>ملاحظات</span><span>${l.note}</span></div>`:''}
+    </div>
+    <button class="danger" id="vl-del" style="width:100%;">حذف الشحن</button>`, ()=>{
+    document.getElementById('vl-del').onclick = async () => {
+      if(!confirm('حذف الشحن؟ يرجع '+fmtLYD(l.paid_lyd)+' لـ'+ACCOUNTS[l.source_account]+'.')) return;
+      const { error } = await supa.rpc('fn_delete_visa_load', {p_id:l.id});
+      if(error){ modalErr(error.message); return; }
+      closeModal(); await refresh();
+    };
+  });
+}
+
+function viewVisa(){
+  const c = document.getElementById('content');
+  if(!hasV32()){
+    c.innerHTML = `<div class="card" style="border-color:var(--gold-dim);">
+      <div class="label gold-text" style="font-weight:700;font-size:14px;">تحديث قاعدة البيانات مطلوب (مرة وحدة)</div>
+      <div class="help" style="margin:6px 0 10px;">باش تشتغل محفظة الفيزا ومصادر التكلفة البديلة (رصيد ليبيانا/فيزا لشاهد ونتفليكس): انسخ الكود وشغّله في Supabase → SQL Editor، وبعدها اضغط "تم التحديث".</div>
+      <button class="secondary" id="m32-copy">نسخ كود التحديث</button><div style="height:8px;"></div>
+      <button class="primary" id="m32-done">تم التحديث — أعد التحميل</button></div>`;
+    document.getElementById('m32-copy').onclick = async (e) => { try{ await navigator.clipboard.writeText(MIGRATION_32_SQL); e.target.textContent='تم النسخ ✓'; }catch(err){ openModal('كود التحديث', `<pre style="white-space:pre-wrap;font-size:11px;direction:ltr;text-align:left;background:var(--card2);padding:12px;border-radius:10px;">${MIGRATION_32_SQL.replace(/</g,'&lt;')}</pre>`); } };
+    document.getElementById('m32-done').onclick = async () => { await refresh(); if(!hasV32()) alert('التحديث لسه ما وصلش. تأكد إنك شغّلت الكود كامل وظهر Success.'); };
+    return;
+  }
+  const st = visaState();
+  const mv = [];
+  (S.visaLoads||[]).forEach(l=> mv.push({date:l.load_date, created:l.created_at, usd:Number(l.usd), title:'شحن الفيزا', sub:fmtLYD(l.paid_lyd)+' من '+ACCOUNTS[l.source_account]+' · '+fmtLYD(l.paid_lyd/l.usd)+' للدولار', go:()=>openVisaLoadDetail(l.id)}));
+  S.sales.filter(s=>Number(s.visa_usd)>0).forEach(s=> mv.push({date:s.sale_date, created:s.created_at, usd:-Number(s.visa_usd), title:saleLabel(s), sub:'تكلفة '+fmtLYD(s.cost_lyd)+' · ربح '+fmtLYD(saleProfit(s)), go:()=>openSaleDetail(s.id)}));
+  mv.sort((a,b)=> (b.date||'').localeCompare(a.date||'') || String(b.created||'').localeCompare(String(a.created||'')));
+  c.innerHTML = `
+    <div class="card hero" style="background:radial-gradient(120% 140% at 100% 0%,rgba(26,31,113,.55) 0%,rgba(26,31,113,.12) 45%,transparent 70%),linear-gradient(180deg,#0c1030,#060818);border-color:rgba(90,110,230,.4);">
+      <div style="display:flex;align-items:center;gap:12px;">
+        <span class="blogo blogo-txt" style="width:44px;height:44px;border-radius:12px;background:linear-gradient(140deg,#1A1F71,#F7B600);font-size:14px;">VISA</span>
+        <div><div class="label" style="margin:0;">رصيد الفيزا</div><div class="big" style="font-size:30px;">${fmtUSD(st.usd)}</div></div></div>
+      <div class="sub-row"><span>متوسط سعر الدولار</span><span>${st.seen?fmtLYD(st.rate):'—'}</span></div>
+      <div class="sub-row"><span>قيمته بالدينار</span><span>${st.seen?fmtLYD(Math.max(0,st.usd)*st.rate):'—'}</span></div>
+    </div>
+    <button class="primary" id="visa-load" style="margin-bottom:12px;">+ شحن الفيزا</button>
+    <div class="help" style="margin:0 4px 12px;">لاستعمال الفيزا كتكلفة: فعّل "فيزا" في مصادر التكلفة للمنتج (مثل شاهد ونتفليكس)، ووقت البيع اختر "التكلفة من: فيزا".</div>
+    <div class="section-title">الحركة</div>
+    ${mv.length? `<div class="card">${mv.slice(0,60).map((m,i)=>`
+      <div class="list-item tap" data-mv="${i}">
+        <span class="flag">${m.usd>=0?'💳':'🛒'}</span>
+        <div class="l"><div class="name" style="font-size:13.5px;">${m.title}</div><div class="meta">${m.date} · ${m.sub}</div></div>
+        <div class="amt ${m.usd>=0?'green':''}" style="font-size:13.5px;white-space:nowrap;">${m.usd>=0?'+':'−'}${fmtUSD(Math.abs(m.usd))}</div>
+      </div>`).join('')}</div>` : `<div class="empty">لا توجد حركة بعد.</div>`}
+  `;
+  document.getElementById('visa-load').onclick = openVisaLoadForm;
+  c.querySelectorAll('[data-mv]').forEach(el=>{ const m = mv[Number(el.dataset.mv)]; el.onclick = () => m.go(); });
+  showFab(openVisaLoadForm);
+}
+
 async function moveCategory(name, dir){
   const cats = productCategories().filter(c=>c.name!==UNCATEGORIZED).map(c=>c.name);
   const i = cats.indexOf(name);
@@ -2387,6 +2651,15 @@ function openProductForm(existing, presetCategory, presetRegion){
       <label class="field">التكلفة بالدولار (USDT) <span class="p-unit-hint"></span></label>
       <input id="p-cost-usd" type="number" step="0.0001" value="${existing&&curr==='USD'?existing.cost_usd:''}">
       ${existing&&curr==='USD'?siteScopeHtml(existing):''}
+      ${(typeof hasV32==='function' && hasV32())?`
+      <div class="card" style="margin:4px 0 12px;padding:12px 14px;">
+        <div class="label" style="color:var(--text);font-weight:700;margin-bottom:4px;">مصادر تكلفة بديلة (اختياري)</div>
+        <div class="help" style="margin:0 0 6px;">لو أحيانًا تشتري هذا المنتج برصيد ليبيانا أو بالفيزا بدل USDT — تختار المصدر وقت البيع.</div>
+        <div class="toggle-row" style="padding:6px 0;"><span>📶 رصيد ليبيانا</span><input type="checkbox" id="p-alt-lib" ${existing&&productAltSources(existing).includes('libyana')?'checked':''} style="width:auto;"></div>
+        <div id="p-alt-lib-wrap" class="hide"><label class="field" style="margin-top:4px;">كم رصيد للوحدة عادةً؟</label>
+          <input id="p-alt-units" type="number" step="0.01" value="${existing&&Number(existing.alt_balance_units)>0?existing.alt_balance_units:''}" placeholder="مثال: 35"></div>
+        <div class="toggle-row" style="padding:6px 0;"><span>💳 فيزا</span><input type="checkbox" id="p-alt-visa" ${existing&&productAltSources(existing).includes('visa')?'checked':''} style="width:auto;"></div>
+      </div>`:''}
     </div>
     <div id="p-cost-lyd-wrap" class="hide">
       <label class="field">التكلفة بالدينار (مباشرة، بلا سعر صرف)</label>
@@ -2441,6 +2714,7 @@ function openProductForm(existing, presetCategory, presetRegion){
     updateCurrVis();
     ['p-cost-usd','p-cost-lyd','p-sell','p-bal-units'].forEach(id=>{ const el=$(id); if(el) el.oninput = updatePreview; });
     if($('p-isbal')) $('p-isbal').onchange = updateCurrVis;
+    if($('p-alt-lib')){ const t = () => $('p-alt-lib-wrap').classList.toggle('hide', !$('p-alt-lib').checked); $('p-alt-lib').onchange = t; t(); }
     document.querySelectorAll('#p-currency button').forEach(b=>{
       b.onclick = () => { currency=b.dataset.v; document.querySelectorAll('#p-currency button').forEach(x=>x.classList.remove('active')); b.classList.add('active'); updateCurrVis(); };
     });
@@ -2472,6 +2746,11 @@ function openProductForm(existing, presetCategory, presetRegion){
       if(currency==='LYD' && !costLyd){ modalErr('يرجى إدخال التكلفة بالدينار.'); return; }
       const payload = {name,category,cost_usd:costUsd,cost_lyd:costLyd,cost_currency:currency,cost_source_account:costSource,pricing_mode:pricingMode,notes};
       if(hasV31()) payload.balance_units = null;
+      if(typeof hasV32==='function' && hasV32()){
+        const alts = currency==='USD' ? [$('p-alt-lib').checked?'libyana':null, $('p-alt-visa').checked?'visa':null].filter(Boolean) : [];
+        payload.cost_sources = alts.length ? alts.join(',') : null;
+        payload.alt_balance_units = alts.includes('libyana') && Number($('p-alt-units').value)>0 ? Number($('p-alt-units').value) : null;
+      }
       if(v27){
         payload.region = $('p-region').value.trim() || null;
         const raw = $('p-sell').value;
