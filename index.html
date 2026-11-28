@@ -2041,9 +2041,9 @@ function openBalancePurchaseDetail(id){
 function balanceMovements(){
   const mv = [];
   balanceInflows().forEach(x=>{
-    if(x.type==='customer') mv.push({date:x.date, created:x.created, units:x.units, kind:'in', title:'دفع زبون بالرصيد', sub:saleLabel(x.ref)+' · قيمته '+fmtLYD(x.value), go:()=>openSaleDetail(x.ref.id)});
-    else if(x.type==='wholesale') mv.push({date:x.date, created:x.created, units:x.units, kind:'in', title:'شراء جملة'+(x.ref.seller_name?' من '+x.ref.seller_name:''), sub:'بـ '+fmtLYD(x.value)+' · '+fmtLYD(x.value/x.units*100)+' / 100', go:()=>openBalancePurchaseDetail(x.ref.id)});
-    else mv.push({date:x.date, created:x.created, units:x.units, kind:'in', title:'تحويل للرصيد', sub:'من '+ACCOUNTS[x.ref.from_account]});
+    if(x.type==='customer') mv.push({date:x.date, created:x.created, units:x.units, kind:'in', icon:'🧾', title:'من المبيعات — دفع زبون بالرصيد', sub:saleLabel(x.ref)+' · قيمته '+fmtLYD(x.value), go:()=>openSaleDetail(x.ref.id)});
+    else if(x.type==='wholesale') mv.push({date:x.date, created:x.created, units:x.units, kind:'in', icon:'💵', title:'مشترى بالجملة'+(x.ref.seller_name?' من '+x.ref.seller_name:''), sub:'بـ '+fmtLYD(x.value)+' · '+fmtLYD(x.value/x.units*100)+' / 100', go:()=>openBalancePurchaseDetail(x.ref.id)});
+    else mv.push({date:x.date, created:x.created, units:x.units, kind:'in', icon:'🔁', title:'تحويل للرصيد', sub:'من '+ACCOUNTS[x.ref.from_account]});
   });
   S.sales.filter(s=>Number(s.balance_units)>0).forEach(s=> mv.push({date:s.sale_date, created:s.created_at, units:-Number(s.balance_units), kind:'pkg', title:saleLabel(s), sub:'بيع '+fmtLYD(s.total_sales_lyd)+' · ربح '+fmtLYD(saleProfit(s)), go:()=>openSaleDetail(s.id)}));
   S.balanceSales.forEach(b=> mv.push({date:b.sale_date, created:b.created_at, units:-Number(b.amount_phone), kind:'broker', title:'بيع لوسيط'+(b.agent_name?' · '+b.agent_name:''), sub:'مستلم '+fmtLYD(b.amount_received)+' · '+(brokerProfit(b)>=0?'ربح ':'خسارة ')+fmtLYD(Math.abs(brokerProfit(b))), go:()=>openBalanceSaleDetail(b.id)}));
@@ -2083,16 +2083,16 @@ function viewBalanceSales(){
     </div>
     <div class="section-title">هذا الشهر</div>
     <div class="card">
-      <div class="sub-row" style="margin-top:0;"><span>⬇ من دفع الزبائن</span><span>${fmtUnits(sum(cust,x=>x.units))} <span style="color:var(--sub)">≈ ${fmtLYD(sum(cust,x=>x.value))}</span></span></div>
-      <div class="sub-row"><span>⬇ شراء بالجملة</span><span>${fmtUnits(sum(whole,x=>x.units))} <span style="color:var(--sub)">بـ ${fmtLYD(sum(whole,x=>x.value))}</span></span></div>
-      <div class="sub-row"><span>⬆ باقات واشتراكات</span><span>${fmtUnits(sum(pkgM,s=>Number(s.balance_units)))} <span class="green">ربح ${fmtLYD(sum(pkgM,saleProfit))}</span></span></div>
-      <div class="sub-row"><span>⬆ بيع لوسطاء</span><span>${fmtUnits(sum(brkM,b=>Number(b.amount_phone)))} <span class="${sum(brkM,brokerProfit)<0?'red':'green'}">${fmtLYD(sum(brkM,brokerProfit))}</span></span></div>
+      <div class="sub-row" style="margin-top:0;"><span>🧾 من المبيعات (دفع الزبائن)</span><span>${fmtUnits(sum(cust,x=>x.units))} <span style="color:var(--sub)">≈ ${fmtLYD(sum(cust,x=>x.value))}</span></span></div>
+      <div class="sub-row"><span>💵 مشترى بالجملة</span><span>${fmtUnits(sum(whole,x=>x.units))} <span style="color:var(--sub)">بـ ${fmtLYD(sum(whole,x=>x.value))}</span></span></div>
+      <div class="sub-row"><span>📶 باقات واشتراكات</span><span>${fmtUnits(sum(pkgM,s=>Number(s.balance_units)))} <span class="green">ربح ${fmtLYD(sum(pkgM,saleProfit))}</span></span></div>
+      <div class="sub-row"><span>🤝 بيع لوسطاء</span><span>${fmtUnits(sum(brkM,b=>Number(b.amount_phone)))} <span class="${sum(brkM,brokerProfit)<0?'red':'green'}">${fmtLYD(sum(brkM,brokerProfit))}</span></span></div>
       ${totalBalanceSaleRemaining()>0?`<div class="sub-row"><span>مستحق على وسطاء</span><span class="red">${fmtLYD(totalBalanceSaleRemaining())}</span></div>`:''}
     </div>
     <div class="section-title">حركة الرصيد</div>
     ${mv.length===0?`<div class="empty">لا توجد حركة بعد.</div>`:`<div class="card">${mv.slice(0,S.balanceMvLimit).map((m,i)=>`
       <div class="list-item tap" data-mv="${i}">
-        <span class="flag">${m.kind==='in'?'⬇️':m.kind==='pkg'?'📶':'🤝'}</span>
+        <span class="flag">${m.icon || (m.kind==='pkg'?'📶':'🤝')}</span>
         <div class="l"><div class="name" style="font-size:13.5px;">${m.title}</div><div class="meta">${m.date} · ${m.sub}</div></div>
         <div class="amt ${m.units>=0?'green':''}" style="font-size:13.5px;white-space:nowrap;">${m.units>=0?'+':'−'}${fmtUnits(Math.abs(m.units))}</div>
       </div>`).join('')}</div>
