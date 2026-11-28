@@ -1290,6 +1290,28 @@ function bindMigrationBanner(){
   };
 }
 
+/* حقول الأرقام: آيفون بلغة عربية يعرض فاصلة (,) بدل النقطة، وحقل type=number يرفضها ويفرّغ القيمة.
+   نحوّل كل حقول الأرقام لنص بلوحة أرقام عشرية، ونحوّل الفاصلة والأرقام العربية تلقائيًا. */
+(function(){
+  const fix = root => {
+    if(!root || !root.querySelectorAll) return;
+    const list = root.matches && root.matches('input[type="number"]') ? [root] : root.querySelectorAll('input[type="number"]');
+    list.forEach(el=>{ el.type = 'text'; el.setAttribute('inputmode','decimal'); el.setAttribute('autocomplete','off'); el.dataset.num = '1'; });
+  };
+  new MutationObserver(ms => ms.forEach(m => m.addedNodes.forEach(n => { if(n.nodeType===1) fix(n); })))
+    .observe(document.documentElement, {childList:true, subtree:true});
+  fix(document);
+  document.addEventListener('input', e => {
+    const el = e.target;
+    if(!el || !el.dataset || !el.dataset.num) return;
+    const v = el.value;
+    let n = toLatinDigits(v).replace(/[,٫،]/g, '.').replace(/[^0-9.\-]/g, '');
+    const i = n.indexOf('.');
+    if(i>=0) n = n.slice(0, i+1) + n.slice(i+1).replace(/\./g, '');
+    if(n !== v){ const p = el.selectionStart; el.value = n; try{ el.setSelectionRange(p, p); }catch(_){} }
+  }, true);
+})();
+
 /* ================= BUILD 28: استيراد/تحديث منتجات الموقع (solix.ly) ================= */
 /* يقرأ كتالوج الموقع المنشور (store/main — عام) مباشرة من Firebase.
    التكاليف موجودة في store/private (للأدمن فقط) — تنجلب فقط لو دخلت بحساب أدمن الموقع.
