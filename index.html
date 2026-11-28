@@ -215,6 +215,36 @@ input:focus,select:focus,textarea:focus{border-color:#00D4FF;box-shadow:0 0 0 3p
   box-shadow:0 10px 30px rgba(0,0,0,.5);transition:all .25s;max-width:88vw;text-align:center;}
 #sx-toast.show{opacity:1;transform:translate(-50%,0);}
 #sx-toast.bad{border-color:rgba(255,45,85,.5);}
+/* ===== قائمة المبيعات ===== */
+.sx-filters{display:flex;gap:8px;margin:-2px 0 12px;overflow-x:auto;scrollbar-width:none;}
+.sx-filters::-webkit-scrollbar{display:none;}
+.sx-chip{flex-shrink:0;background:rgba(13,30,50,.8);border:1px solid var(--border);color:var(--sub);border-radius:999px;padding:7px 14px;font-size:12.5px;font-weight:700;font-family:inherit;}
+.sx-chip.active{background:var(--accent-grad);color:#02050B;border-color:transparent;box-shadow:0 4px 14px rgba(0,212,255,.25);}
+.sx-day{display:flex;justify-content:space-between;align-items:baseline;gap:10px;margin:16px 6px 8px;}
+.sx-day:first-of-type{margin-top:4px;}
+.sx-day-t{font-size:14px;font-weight:800;color:var(--text);}
+.sx-day-s{font-size:11.5px;color:var(--sub);white-space:nowrap;}
+.sx-card{padding:4px 14px;}
+.sx-row{display:flex;gap:12px;align-items:flex-start;padding:13px 0;border-bottom:1px solid rgba(255,255,255,.05);}
+.sx-row:last-child{border-bottom:none;}
+.sx-row:active{opacity:.75;}
+.sx-logo{position:relative;flex-shrink:0;}
+.sx-flag{position:absolute;bottom:-4px;left:-4px;font-size:15px;line-height:1;background:#0A1828;border-radius:50%;padding:2px;box-shadow:0 2px 6px rgba(0,0,0,.5);}
+.sx-main{flex:1;min-width:0;display:flex;flex-direction:column;gap:4px;}
+.sx-line{display:flex;justify-content:space-between;align-items:baseline;gap:10px;}
+.sx-title{min-width:0;font-size:15px;font-weight:800;color:var(--text);white-space:nowrap;overflow:hidden;text-overflow:ellipsis;}
+.sx-cat{color:var(--sub);font-weight:700;}
+.sx-qty{font-size:12px;color:var(--gold);font-weight:800;}
+.sx-amt{font-size:15.5px;font-weight:900;color:var(--text);white-space:nowrap;}
+.sx-meta{min-width:0;font-size:12.5px;color:var(--sub);white-space:nowrap;overflow:hidden;text-overflow:ellipsis;}
+.sx-dot{display:inline-block;width:3px;height:3px;border-radius:50%;background:currentColor;opacity:.5;margin:0 7px;vertical-align:middle;}
+.sx-profit{font-size:12.5px;font-weight:800;white-space:nowrap;}
+.sx-tags{display:flex;flex-wrap:wrap;gap:5px;align-items:center;margin-top:2px;}
+.sx-tag{font-size:10.5px;font-weight:700;padding:3px 8px;border-radius:999px;background:rgba(255,255,255,.05);color:#9FB7CC;border:1px solid rgba(255,255,255,.06);}
+.sx-tag.paid{background:rgba(0,230,118,.1);color:#00E676;border-color:rgba(0,230,118,.2);}
+.sx-tag.debt{background:rgba(255,45,85,.1);color:#FF5C7A;border-color:rgba(255,45,85,.22);}
+.sx-tag.partial{background:rgba(255,179,0,.1);color:#FFB300;border-color:rgba(255,179,0,.22);}
+.sx-time{font-size:10.5px;color:var(--sub);opacity:.7;margin-inline-start:auto;}
 </style>
 </head>
 <body>
@@ -314,7 +344,7 @@ function openSetupGuide(){
 }
 
 /* ================= BOOTSTRAP ================= */
-const APP_BUILD = 'SOLIX_FINANCE_BUILD_32';
+const APP_BUILD = 'SOLIX_FINANCE_BUILD_33';
 console.log(APP_BUILD);
 
 function cleanStr(s){ return (s||'').replace(/[^\x20-\x7E]/g, '').trim().replace(/\/+$/,''); }
@@ -770,34 +800,27 @@ function viewSales(){
     if(!listEl) return;
     const q = (query||'').trim();
     const qU = q.toUpperCase();
-    const filtered = q ? S.sales.filter(s =>
-      saleLabel(s).includes(q) || (s.customer_name||'').includes(q) || (s.order_id||'').includes(qU)
-    ) : S.sales;
+    const f = S.salesFilter || 'all';
+    const base = f==='debt' ? S.sales.filter(s=>s.payment_status!=='paid') : f==='today' ? S.sales.filter(s=>s.sale_date===todayISO()) : f==='phone' ? S.sales.filter(s=>s.payment_account==='phone') : S.sales;
+    const filtered = q ? base.filter(s =>
+      saleLabel(s).includes(q) || (s.customer_name||'').includes(q) || (s.order_id||'').includes(qU) || saleRegion(s).includes(q)
+    ) : base;
     if(filtered.length===0){
       listEl.innerHTML = `<div class="empty">${q? 'لا توجد نتائج مطابقة.' : 'لا توجد مبيعات بعد.<br>اضغط + لتسجيل أول عملية بيع.'}</div>`;
       return;
     }
-    listEl.innerHTML = `<div class="card">` + filtered.map(s => `
-      <div class="list-item tap" data-id="${s.id}">
-        ${brandLogo(saleCategory(s)||'',38)}
-        <div class="l">
-          <div class="name">${saleLabel(s)} ${s.quantity>1?'× '+s.quantity:''}</div>
-          <div class="meta">${s.sale_date}${s.order_id?' · <span dir="ltr">'+s.order_id+'</span>':''} · ${s.customer_name?('العميل: '+s.customer_name+' · '):''}${ACCOUNTS[s.payment_account]||''} · <span class="${saleProfit(s)<0?'red':'green'}">ربح ${fmtLYD(saleProfit(s))}</span></div>
-        </div>
-        <div style="text-align:left;">
-          <div class="amt">${fmtLYD(s.total_sales_lyd)}</div>
-          <span class="pill ${s.payment_status}">${s.payment_status==='paid'?'مدفوع':s.payment_status==='debt'?'دين':'جزئي'}</span>
-        </div>
-      </div>`).join('') + `</div>`;
+    listEl.innerHTML = salesListHtml(filtered);
     listEl.querySelectorAll('[data-id]').forEach(el => el.onclick = () => openSaleDetail(el.dataset.id));
   };
 
   c.innerHTML = `
-    ${S.sales.length>0?`<input id="sales-search" placeholder="بحث بالمنتج أو العميل أو رقم الطلب SX..." style="margin-bottom:14px;">`:''}
+    ${S.sales.length>0?`<input id="sales-search" placeholder="🔍  بحث بالمنتج أو الدولة أو العميل أو SX..." style="margin-bottom:10px;">
+    <div class="sx-filters">${[['all','الكل'],['today','اليوم'],['debt','ديون وجزئي'],['phone','مدفوع بليبيانا']].map(([k,l])=>`<button class="sx-chip ${(S.salesFilter||'all')===k?'active':''}" data-f="${k}">${l}</button>`).join('')}</div>`:''}
     <div id="sales-list-container"></div>
   `;
   if(S.sales.length>0){
     document.getElementById('sales-search').oninput = (e) => renderList(e.target.value);
+    c.querySelectorAll('.sx-chip').forEach(b=> b.onclick = () => { S.salesFilter = b.dataset.f; c.querySelectorAll('.sx-chip').forEach(x=>x.classList.toggle('active', x===b)); renderList(document.getElementById('sales-search').value); });
   }
   renderList('');
 
@@ -2466,6 +2489,59 @@ function viewVisa(){
   document.getElementById('visa-load').onclick = openVisaLoadForm;
   c.querySelectorAll('[data-mv]').forEach(el=>{ const m = mv[Number(el.dataset.mv)]; el.onclick = () => m.go(); });
   showFab(openVisaLoadForm);
+}
+
+/* ================= BUILD 33: قائمة المبيعات (مجمّعة بالأيام، أعلام الدول، شكل مريح) ================= */
+const AR_DAYS = ['الأحد','الإثنين','الثلاثاء','الأربعاء','الخميس','الجمعة','السبت'];
+function dayTitle(d){
+  const t = todayISO();
+  const y = new Date(Date.now()-86400000); const yi = y.getFullYear()+'-'+String(y.getMonth()+1).padStart(2,'0')+'-'+String(y.getDate()).padStart(2,'0');
+  if(d===t) return 'اليوم';
+  if(d===yi) return 'أمس';
+  const dt = new Date(d+'T12:00:00');
+  return isNaN(dt) ? d : AR_DAYS[dt.getDay()]+' · '+d;
+}
+function saleRegion(s){ const prod = S.products.find(p=>p.id===s.product_id); return String((s.region ?? (prod? prod.region : null)) || '').trim(); }
+function saleRowHtml(s){
+  const cat = (saleCategory(s)||'').trim();
+  const reg = saleRegion(s);
+  const name = s.product_name || '';
+  const prod = S.products.find(p=>p.id===s.product_id);
+  const isCounter = (s.pricing_mode || (prod && prod.pricing_mode)) === 'counter';
+  const showCat = cat && !name.includes(cat);
+  const title = `${showCat?`<bdi class="sx-cat">${cat}</bdi> `:''}<bdi class="sx-name">${name}</bdi>${!isCounter && Number(s.quantity)>1?` <bdi class="sx-qty">×${s.quantity}</bdi>`:''}`;
+  const time = s.created_at ? new Date(s.created_at).toLocaleTimeString('en-GB',{hour:'2-digit',minute:'2-digit'}) : '';
+  const meta = [
+    reg ? reg : '',
+    isCounter ? `قيمة ${(Math.round(Number(s.quantity)*100)/100).toLocaleString('en-US')}` : '',
+    s.customer_name ? `👤 ${s.customer_name}` : '',
+  ].filter(Boolean).join('<i class="sx-dot"></i>');
+  const pr = saleProfit(s);
+  const st = s.payment_status;
+  const tags = [
+    `<span class="sx-tag ${st}">${st==='paid'?'مدفوع':st==='debt'?'دين':'جزئي'}${st!=='paid'&&Number(s.remaining_amount)>0?' · باقي '+fmtLYD(s.remaining_amount):''}</span>`,
+    s.payment_account ? `<span class="sx-tag">${s.payment_account==='phone'?'📶 ليبيانا':s.payment_account==='bank'?'🏦 بنك':'💵 كاش'}</span>` : '',
+    s.cost_source==='libyana' ? `<span class="sx-tag">تكلفة: رصيد</span>` : s.cost_source==='visa' ? `<span class="sx-tag">تكلفة: فيزا</span>` : '',
+    s.order_id ? `<span class="sx-tag" dir="ltr">${s.order_id}</span>` : '',
+  ].filter(Boolean).join('');
+  return `
+  <div class="sx-row tap" data-id="${s.id}">
+    <div class="sx-logo">${brandLogo(cat,46)}${reg?`<span class="sx-flag">${regionFlag(reg)}</span>`:''}</div>
+    <div class="sx-main">
+      <div class="sx-line"><div class="sx-title">${title}</div><div class="sx-amt">${fmtLYD(s.total_sales_lyd)}</div></div>
+      <div class="sx-line"><div class="sx-meta">${meta || '<span style="opacity:.6">—</span>'}</div><div class="sx-profit ${pr<0?'red':'green'}">${pr>=0?'+':''}${fmtLYD(pr)}</div></div>
+      <div class="sx-tags">${tags}${time?`<span class="sx-time">${time}</span>`:''}</div>
+    </div>
+  </div>`;
+}
+function salesListHtml(list){
+  const groups = [];
+  list.forEach(s=>{ const g = groups[groups.length-1]; if(g && g.d===s.sale_date) g.items.push(s); else groups.push({d:s.sale_date, items:[s]}); });
+  return groups.map(g=>{
+    const tot = g.items.reduce((a,s)=>a+Number(s.total_sales_lyd),0), pr = g.items.reduce((a,s)=>a+saleProfit(s),0);
+    return `<div class="sx-day"><span class="sx-day-t">${dayTitle(g.d)}</span><span class="sx-day-s">${g.items.length} عملية · ${fmtLYD(tot)} · <b class="${pr<0?'red':'green'}">ربح ${fmtLYD(pr)}</b></span></div>
+      <div class="card sx-card">${g.items.map(saleRowHtml).join('')}</div>`;
+  }).join('');
 }
 
 async function moveCategory(name, dir){
