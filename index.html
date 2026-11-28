@@ -2258,7 +2258,7 @@ function viewBalanceSales(){
       <div class="sub-row"><span>💵 مشترى بالجملة</span><span>${fmtUnits(sum(whole,x=>x.units))} <span style="color:var(--sub)">بـ ${fmtLYD(sum(whole,x=>x.value))}</span></span></div>
       <div class="sub-row"><span>📶 باقات واشتراكات</span><span>${fmtUnits(sum(pkgM,s=>Number(s.balance_units)))} <span class="green">ربح ${fmtLYD(sum(pkgM,saleProfit))}</span></span></div>
       <div class="sub-row"><span>🤝 بيع لوسطاء</span><span>${fmtUnits(sum(brkM,b=>Number(b.amount_phone)))} <span class="${sum(brkM,brokerProfit)<0?'red':'green'}">${fmtLYD(sum(brkM,brokerProfit))}</span></span></div>
-      ${totalBalanceSaleRemaining()>0?`<div class="sub-row"><span>مستحق على وسطاء</span><span class="red">${fmtLYD(totalBalanceSaleRemaining())}</span></div>`:''}
+      ${totalBalanceSaleRemaining()>0?`<div class="sub-row tap" id="bal-debts" style="cursor:pointer;"><span>مستحق على وسطاء <span style="color:var(--gold);font-size:12px;">(عرض ←)</span></span><span class="red">${fmtLYD(totalBalanceSaleRemaining())}</span></div>`:''}
     </div>
     ${S.balanceReset?`<div class="help" style="margin:-4px 4px 10px;">🔄 آخر تصفير: ${S.balanceReset.at.slice(0,10)} — المتوسط محسوب على الرصيد اللي دخل بعده.</div>`:''}
     <div class="section-title">حركة الرصيد</div>
@@ -2278,9 +2278,40 @@ function viewBalanceSales(){
     document.getElementById('m31-done').onclick = async () => { await refresh(); if(!hasV31()) alert('التحديث لسه ما وصلش. تأكد إنك شغّلت الكود كامل وظهر Success.'); };
   } else document.getElementById('bal-buy').onclick = openBuyBalanceForm;
   document.getElementById('bal-broker').onclick = openBalanceSaleForm;
+  const bd = document.getElementById('bal-debts'); if(bd) bd.onclick = openBrokerDebts;
   c.querySelectorAll('[data-mv]').forEach(el=>{ const m = mv[Number(el.dataset.mv)]; el.onclick = () => m.go && m.go(); });
   const more = document.getElementById('mv-more'); if(more) more.onclick = () => { S.balanceMvLimit += 30; viewBalanceSales(); };
   showFab(v31 ? openBuyBalanceForm : openBalanceSaleForm);
+}
+
+/* ديون الوسطاء: مجمّعة حسب الوسيط */
+function openBrokerDebts(){
+  const agents = balanceSaleAgentsList();
+  openModal('مستحق على وسطاء', agents.length===0 ? `<div class="empty">ما فيه ديون على وسطاء.</div>` : `
+    <div class="card hero" style="margin-bottom:12px;">
+      <div class="label">إجمالي المستحق</div>
+      <div class="big red" style="font-size:28px;">${fmtLYD(totalBalanceSaleRemaining())}</div>
+      <div class="help" style="margin:4px 0 0;">${agents.length} وسيط · ${agents.reduce((a,x)=>a+x.items.length,0)} عملية</div>
+    </div>
+    ${agents.map((ag,ai)=>`
+    <div class="card" style="padding:12px 14px;">
+      <div style="display:flex;justify-content:space-between;align-items:center;gap:10px;">
+        <div style="min-width:0;">
+          <div style="font-weight:800;font-size:15.5px;">🤝 ${ag.name}</div>
+          ${ag.phone?`<a href="tel:${ag.phone}" dir="ltr" style="font-size:12.5px;">📞 ${ag.phone}</a>`:''}
+        </div>
+        <div class="red" style="font-weight:900;font-size:16px;white-space:nowrap;">${fmtLYD(ag.total)}</div>
+      </div>
+      ${ag.items.slice().sort((a,b)=>(a.sale_date||'').localeCompare(b.sale_date||'')).map(b=>`
+      <div class="list-item tap" data-bs="${b.id}" style="padding:9px 0;">
+        <div class="l"><div class="name" style="font-size:13px;">${b.sale_date} · ${fmtUnits(b.amount_phone)}</div>
+          <div class="meta">المتفق ${fmtLYD(b.amount_received)} · مدفوع ${fmtLYD(b.paid_amount||0)}</div></div>
+        <div class="amt red" style="font-size:13.5px;">${fmtLYD(b.remaining_amount)}</div>
+      </div>`).join('')}
+    </div>`).join('')}
+    <div class="help">اضغط على أي عملية لتسديدها أو تعديلها.</div>`, (wrap)=>{
+    (wrap||document).querySelectorAll('[data-bs]').forEach(el=> el.onclick = () => { const id = el.dataset.bs; closeModal(); openBalanceSaleDetail(id); });
+  });
 }
 
 /* ================= BUILD 32: مصادر تكلفة بديلة (رصيد ليبيانا / فيزا) + محفظة الفيزا ================= */
