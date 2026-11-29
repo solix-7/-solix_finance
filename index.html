@@ -344,7 +344,7 @@ function openSetupGuide(){
 }
 
 /* ================= BOOTSTRAP ================= */
-const APP_BUILD = 'SOLIX_FINANCE_BUILD_33';
+const APP_BUILD = 'SOLIX_FINANCE_BUILD_34';
 console.log(APP_BUILD);
 
 function cleanStr(s){ return (s||'').replace(/[^\x20-\x7E]/g, '').trim().replace(/\/+$/,''); }
@@ -3712,7 +3712,7 @@ function openUsdtSaleForm(){
         p_notes: notes, p_paid_amount: paidLyd, p_sale_date: date,
         p_usd_received: usd, p_usd_rate: usd>0 ? usdRate : null
       });
-      if(error){ modalErr(error.message); return; }
+      if(error){ modalErr('رفض من قاعدة البيانات (Supabase): '+error.message); return; }
       closeModal(); await refresh();
     };
   });
