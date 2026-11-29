@@ -704,7 +704,9 @@ function modalErr(msg){
     debugLog('error', 'modalErr بلا نافذة مفتوحة: ' + msg);
     return;
   }
+  body.querySelectorAll(':scope > .err').forEach(e=>e.remove());
   body.insertAdjacentHTML('afterbegin', `<div class="err">${msg}</div>`);
+  try{ body.scrollTop = 0; body.closest('.modal') && (body.closest('.modal').scrollTop = 0); }catch(_){}
 }
 
 /* ================= DASHBOARD ================= */
@@ -3692,7 +3694,7 @@ function openUsdtSaleForm(){
       const notes = document.getElementById('us-notes').value.trim() || null;
       const date = document.getElementById('us-date').value;
       if(!qty || qty<=0){ modalErr('أدخل كمية صحيحة.'); return; }
-      if(qty > usdBalance()){ modalErr('رأس المال (USDT) المتوفر غير كافي.'); return; }
+      if(qty > usdBalance() + 1e-9 && !confirm('رأس المال (USDT) المسجّل '+fmtUSD(usdBalance())+' أقل من الكمية ('+qty+' USDT).\nلو الـ USDT مستلف أو مش مسجّل، تقدر تكمّل وراس المال راح يصير '+fmtUSD(usdBalance()-qty)+'.\n\nتكمّل البيع؟')) return;
       if(usd<0 || lydPart<0){ modalErr('المبالغ لازم تكون موجبة.'); return; }
       if(usd>0 && !(usdRate>0)){ modalErr('لا يوجد متوسط تكلفة للدولار — سجّل شراء دولار أو حدد سعر الصرف الاحتياطي في الإعدادات.'); return; }
       const usdVal = usd>0 ? r2(usd*usdRate) : 0;
