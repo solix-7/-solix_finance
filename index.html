@@ -344,7 +344,7 @@ function openSetupGuide(){
 }
 
 /* ================= BOOTSTRAP ================= */
-const APP_BUILD = 'SOLIX_FINANCE_BUILD_38';
+const APP_BUILD = 'SOLIX_FINANCE_BUILD_39';
 console.log(APP_BUILD);
 
 function cleanStr(s){ return (s||'').replace(/[^\x20-\x7E]/g, '').trim().replace(/\/+$/,''); }
@@ -499,7 +499,7 @@ async function loadAll(){
     const vl = await supa.from('visa_loads').select('*').eq('deleted', false).order('load_date',{ascending:false}).order('created_at',{ascending:false});
     S.visaLoads = vl.error ? null : (vl.data || []);
     const em = await supa.from('audit_logs').select('created_at,action,new_value').eq('entity_type','employee').order('created_at',{ascending:true});
-    S.empEvents = em.error ? [] : (em.data||[]).map(r=>({at:r.created_at, action:r.action, emp:(r.new_value||{}).employee})); }
+    S.empEvents = em.error ? [] : (em.data||[]).map(r=>({at:(r.new_value||{}).date || r.created_at, action:r.action, emp:(r.new_value||{}).employee})); }
   S.loading = false;
 
   // Surface any per-query errors into the in-app debug log (queries don't throw,
@@ -2575,8 +2575,10 @@ function salesListHtml(list){
   }).join('');
 }
 
-/* ================= BUILD 35: الرواتب ================= */
-/* الراتب = مصروف بتصنيف "رواتب". يُدفع من منتج (مثل iTunes تركيا) بتكلفته، أو مبلغ مباشر من حساب. */
+/* ================= BUILD 35+: الرواتب (اشتراك شهري من تاريخ التفعيل) ================= */
+/* الراتب = مصروف بتصنيف "رواتب". يُدفع من منتج (مثل iTunes تركيا) بتكلفته، أو مبلغ مباشر من حساب.
+   الدورة الشهرية تبدأ من يوم التفعيل (مثلاً 5 ديسمبر → 5 يناير)، مش من بداية الشهر.
+   الإيقاف/الاستئناف يتسجل في سجل التعديلات؛ الاستئناف يبدأ دورة جديدة من يومه، ووقت الإيقاف ما فيه مستحقات. */
 const SALARY_CAT = 'رواتب';
 const EMPLOYEES = [
   { id:'claude', name:'Claude', role:'مطوّر المنظومة ومساعد التشغيل', avatar:'C', grad:'linear-gradient(140deg,#D97757,#8A3B1F)',
@@ -2585,11 +2587,22 @@ const EMPLOYEES = [
 const monthKey = d => String(d||'').slice(0,7);
 const AR_MONTHS = ['يناير','فبراير','مارس','أبريل','مايو','يونيو','يوليو','أغسطس','سبتمبر','أكتوبر','نوفمبر','ديسمبر'];
 const monthTitle = m => { const [y,mm] = String(m).split('-'); return (AR_MONTHS[Number(mm)-1]||mm)+' '+y; };
+const dayTitleAr = d => { const [y,mm,dd] = String(d).split('-'); return Number(dd)+' '+(AR_MONTHS[Number(mm)-1]||mm)+' '+y; };
+const isoOf = dt => dt.getFullYear()+'-'+String(dt.getMonth()+1).padStart(2,'0')+'-'+String(dt.getDate()).padStart(2,'0');
+/* نفس اليوم بعد n شهر (31 يناير + شهر = 28 فبراير) */
+function addMonthsDay(d, n){
+  const [y,m,day] = String(d).split('-').map(Number);
+  const last = new Date(y, m-1+n+1, 0).getDate();
+  return isoOf(new Date(y, m-1+n, Math.min(day, last)));
+}
+const daysBetween = (a,b) => Math.round((new Date(b+'T12:00:00') - new Date(a+'T12:00:00'))/86400000);
+
 function salaryExpenses(emp){
   return S.expenses.filter(e=> e.category===SALARY_CAT && (!emp || String(e.note||'').includes(emp.name)))
     .sort((a,b)=> String(b.expense_date).localeCompare(String(a.expense_date)));
 }
-function salaryMonthOf(e){ const m = /(\d{4}-\d{2})/.exec(e.note||''); return m ? m[1] : monthKey(e.expense_date); }
+/* مفتاح الدورة المدفوعة: تاريخ بدايتها (YYYY-MM-DD) من الملاحظة، أو الشهر للسجلات القديمة */
+function salaryCycleOf(e){ const d = /(\d{4}-\d{2}-\d{2})/.exec(e.note||''); if(d) return d[1]; const m = /(\d{4}-\d{2})/.exec(e.note||''); return m ? m[1] : monthKey(e.expense_date); }
 function salaryProductFor(emp){
   const p = emp.pay;
   return S.products.find(x=> x.active && normTxt(x.category)===p.category && normTxt(x.region)===p.region && x.pricing_mode==='counter')
@@ -2600,42 +2613,67 @@ function productExpenseCost(prod, qty){
   if(isBalanceProduct(prod)) return Number(prod.balance_units)*qty*avgUnitCost();
   return prod.cost_currency==='LYD' ? Number(prod.cost_lyd||0)*qty : Number(prod.cost_usd||0)*qty*currentCostRate();
 }
-/* ===== إيقاف مؤقت / استئناف (يُحفظ في سجل التعديلات) ===== */
+
+/* ===== التفعيل / الإيقاف / الاستئناف ===== */
 function empEvents(emp){ return (S.empEvents||[]).filter(e=>e.emp===emp.id).sort((a,b)=>String(a.at).localeCompare(String(b.at))); }
-function empActiveNow(emp){ const ev = empEvents(emp); return !ev.length || ev[ev.length-1].action==='resume'; }
+function empStarted(emp){ return empEvents(emp).some(e=>e.action==='resume'); }
+function empActiveNow(emp){ const ev = empEvents(emp); return ev.length>0 && ev[ev.length-1].action==='resume'; }
 function empPausedSince(emp){ const ev = empEvents(emp); const l = ev[ev.length-1]; return l && l.action==='pause' ? l.at : null; }
-function addMonths(m, n){ const [y,mm] = m.split('-').map(Number); const d = new Date(y, mm-1+n, 1); return d.getFullYear()+'-'+String(d.getMonth()+1).padStart(2,'0'); }
-/* الشهر مستحق لو الموظف كان يعمل ولو يوم واحد فيه */
-function empActiveInMonth(emp, m){
-  const ev = empEvents(emp);
-  const start = m+'-01', end = addMonths(m,1)+'-01';
-  let active = true;
-  ev.forEach(e=>{ if(String(e.at).slice(0,10) < start) active = e.action==='resume'; });
-  if(active) return true;
-  return ev.some(e=> e.action==='resume' && String(e.at).slice(0,10) >= start && String(e.at).slice(0,10) < end);
+/* فترات العمل: [تفعيل/استئناف → إيقاف) */
+function empSegments(emp){
+  const segs = []; let cur = null;
+  empEvents(emp).forEach(e=>{
+    const d = String(e.at).slice(0,10);
+    if(e.action==='resume' && !cur) cur = {start:d, end:null};
+    else if(e.action==='pause' && cur){ cur.end = d; segs.push(cur); cur = null; }
+  });
+  if(cur) segs.push(cur);
+  return segs;
 }
-function empStartMonth(emp){
-  const months = salaryExpenses(emp).map(salaryMonthOf).concat(empEvents(emp).map(e=>String(e.at).slice(0,7)));
-  return months.length ? months.sort()[0] : monthKey(todayISO());
-}
-function empDueMonths(emp){
-  const paid = new Set(salaryExpenses(emp).map(salaryMonthOf));
-  const out = [], last = monthKey(todayISO());
-  for(let m = empStartMonth(emp); m <= last; m = addMonths(m,1)){ if(empActiveInMonth(emp, m) && !paid.has(m)) out.push(m); if(out.length>36) break; }
+/* كل الدورات المستحقة لين اليوم: كل دورة تبدأ قبل الإيقاف تُحسب (الاشتراك يُدفع أول الدورة) */
+function empCycles(emp){
+  const today = todayISO(), out = [];
+  empSegments(emp).forEach(sg=>{
+    for(let k=0; k<120; k++){
+      const st = addMonthsDay(sg.start, k);
+      if(st > today) break;
+      if(sg.end && st >= sg.end) break;
+      out.push({start:st, end:addMonthsDay(sg.start, k+1)});
+    }
+  });
   return out;
 }
-async function setEmpActive(emp, active){
-  const msg = active ? 'استئناف عمل '+emp.name+'؟\nهذا الشهر راح يُحسب مستحق.' : 'إيقاف '+emp.name+' مؤقتًا؟\nالأشهر اللي ما يشتغل فيها ما تنحسبش مستحقات.';
-  if(!confirm(msg)) return;
-  const { error } = await supa.from('audit_logs').insert({entity_type:'employee', action: active?'resume':'pause', new_value:{employee:emp.id, name:emp.name}});
-  if(error){ alert('ما تحفظش: '+error.message); return; }
-  await refresh(); toast(active ? '▶ '+emp.name+' رجع للعمل' : '⏸ تم إيقاف '+emp.name+' مؤقتًا');
+function cyclePaid(emp, c){
+  return salaryExpenses(emp).some(e=>{ const k = salaryCycleOf(e); return k===c.start || (k.length===7 && k===monthKey(c.start)); });
+}
+function empDueCycles(emp){ return empCycles(emp).filter(c=>!cyclePaid(emp, c)); }
+function empCurrentCycle(emp){ if(!empActiveNow(emp)) return null; const cs = empCycles(emp); return cs[cs.length-1] || null; }
+
+function openEmpEventForm(emp, action){
+  const titles = {resume: empStarted(emp)?'استئناف العمل':'تفعيل الاشتراك', pause:'إيقاف مؤقت'};
+  const help = action==='resume'
+    ? 'الدورة الشهرية تبدأ من هذا اليوم (مثلاً 5 ديسمبر → 5 يناير)، والراتب يُستحق أول كل دورة.'
+    : 'من هذا اليوم ما تنحسبش دورات جديدة لين تستأنف. الدورة الحالية تبقى كما هي لأنها مدفوعة مقدّمًا.';
+  openModal(titles[action]+' — '+emp.name, `
+    <div class="help" style="margin-top:0;">${help}</div>
+    <label class="field">التاريخ</label>
+    <input id="ev-date" type="date" value="${todayISO()}">
+    <button class="primary" id="ev-save">${titles[action]}</button>
+  `, ()=>{
+    document.getElementById('ev-save').onclick = async () => {
+      const d = document.getElementById('ev-date').value || todayISO();
+      const { error } = await supa.from('audit_logs').insert({entity_type:'employee', action, new_value:{employee:emp.id, name:emp.name, date:d}});
+      if(error){ modalErr('ما تحفظش: '+error.message); return; }
+      closeModal(); await refresh();
+      toast(action==='resume' ? '▶ '+emp.name+' — '+titles[action]+' من '+dayTitleAr(d) : '⏸ تم إيقاف '+emp.name+' من '+dayTitleAr(d));
+    };
+  });
 }
 function totalSalaries(from){ return S.expenses.filter(e=>e.category===SALARY_CAT && (!from || e.expense_date>=from)).reduce((a,e)=>a+Number(e.amount),0); }
 
 function viewSalaries(){
   const c = document.getElementById('content');
-  const thisM = monthKey(todayISO());
+  const today = todayISO();
   c.innerHTML = `
     <div class="card hero">
       <div class="label">إجمالي الرواتب هذا الشهر</div>
@@ -2644,48 +2682,56 @@ function viewSalaries(){
     </div>
     ${EMPLOYEES.map(emp=>{
       const list = salaryExpenses(emp);
-      const paidThis = list.some(e=> salaryMonthOf(e)===thisM);
-      const activeNow = empActiveNow(emp), pausedAt = empPausedSince(emp);
-      const dueThis = empActiveInMonth(emp, thisM);
-      const dues = empDueMonths(emp);
+      const started = empStarted(emp), activeNow = empActiveNow(emp), pausedAt = empPausedSince(emp);
+      const cur = empCurrentCycle(emp);
+      const dues = empDueCycles(emp);
+      const curPaid = cur ? cyclePaid(emp, cur) : false;
       const prod = salaryProductFor(emp);
       const est = productExpenseCost(prod, emp.pay.qty);
+      const tag = !started ? ['','لم يُفعّل بعد'] : !activeNow ? ['','⏸ موقوف'] : curPaid ? ['paid','✓ الدورة مدفوعة'] : ['debt','الدورة غير مدفوعة'];
       return `
       <div class="card">
         <div style="display:flex;align-items:center;gap:12px;">
           <span class="blogo blogo-txt" style="width:50px;height:50px;border-radius:15px;background:${emp.grad};font-size:22px;">${emp.avatar}</span>
           <div style="flex:1;min-width:0;"><div style="font-weight:900;font-size:17px;">${emp.name}</div><div style="font-size:12.5px;color:var(--sub);">${emp.role}</div></div>
-          <span class="sx-tag ${paidThis?'paid':dueThis?'debt':''}">${paidThis?'✓ مصروف '+monthTitle(thisM):dueThis?'لم يُصرف '+monthTitle(thisM):'غير مستحق هذا الشهر'}</span>
+          <span class="sx-tag ${tag[0]}">${tag[1]}</span>
         </div>
-        <div class="sub-row"><span>الحالة</span><span>${activeNow?'<span class="green">● يعمل</span>':'<span class="orange">⏸ موقوف مؤقتًا منذ '+String(pausedAt).slice(0,10)+'</span>'}</span></div>
-        ${dues.length?`<div class="sub-row"><span>المستحقات</span><span class="red">${dues.length} شهر · ${dues.map(monthTitle).join('، ')}</span></div>`:`<div class="sub-row"><span>المستحقات</span><span class="green">لا يوجد ✓</span></div>`}
+        ${!started?`
+        <div class="help" style="margin:12px 0 8px;">حدد يوم تفعيل الاشتراك — الدورة الشهرية والمستحقات تنحسب منه.</div>
+        <button class="primary" data-ev="resume" data-emp="${emp.id}">تفعيل الاشتراك</button>`:`
+        <div class="sub-row"><span>الحالة</span><span>${activeNow?'<span class="green">● يعمل</span>':'<span class="orange">⏸ موقوف منذ '+dayTitleAr(String(pausedAt).slice(0,10))+'</span>'}</span></div>
+        ${cur?`<div class="sub-row"><span>الدورة الحالية</span><span>${dayTitleAr(cur.start)} ← ${dayTitleAr(cur.end)}</span></div>
+        <div class="sub-row"><span>التجديد القادم</span><span>${dayTitleAr(cur.end)} (بعد ${daysBetween(today, cur.end)} يوم)</span></div>`:''}
+        ${dues.length?`<div class="sub-row"><span>المستحقات</span><span class="red">${dues.length===1?'دورة واحدة':dues.length+' دورات'} · ${dues.map(d=>dayTitleAr(d.start)).join('، ')}</span></div>`
+                     :`<div class="sub-row"><span>المستحقات</span><span class="green">لا يوجد ✓</span></div>`}
         <div class="sub-row"><span>الراتب الشهري</span><span>${emp.salaryText}</span></div>
         <div class="sub-row"><span>تكلفته الحالية تقريبًا</span><span>${prod?fmtLYD(est):'<span class="orange">منتج iTunes تركيا غير موجود</span>'}</span></div>
         <div class="grid2" style="margin-top:10px;">
-          <button class="${dues.length?'primary':'secondary'}" data-pay="${emp.id}" style="padding:11px;font-size:13.5px;">${dues.length?'صرف راتب '+monthTitle(dues[0]):'صرف راتب'}</button>
-          <button class="secondary" data-toggle="${emp.id}" style="padding:11px;font-size:13.5px;">${activeNow?'⏸ إيقاف مؤقت':'▶ استئناف العمل'}</button>
-        </div>
+          <button class="${dues.length?'primary':'secondary'}" data-pay="${emp.id}" style="padding:11px;font-size:13.5px;">${dues.length?'صرف راتب دورة '+dayTitleAr(dues[0].start):'صرف راتب'}</button>
+          <button class="secondary" data-ev="${activeNow?'pause':'resume'}" data-emp="${emp.id}" style="padding:11px;font-size:13.5px;">${activeNow?'⏸ إيقاف مؤقت':'▶ استئناف العمل'}</button>
+        </div>`}
         ${list.length?`<div class="section-title" style="margin:14px 0 4px;">السجل</div>
-        ${list.map(e=>`<div class="list-item tap" data-exp="${e.id}" style="padding:9px 0;">
-          <div class="l"><div class="name" style="font-size:13.5px;">${monthTitle(salaryMonthOf(e))}</div><div class="meta">${e.expense_date}${e.product_id?' · من المنتجات':e.account?' · '+ACCOUNTS[e.account]:''}</div></div>
-          <div class="amt orange" style="font-size:13.5px;">-${fmtLYD(e.amount)}</div></div>`).join('')}`:''}
+        ${list.map(e=>{ const k = salaryCycleOf(e); return `<div class="list-item tap" data-exp="${e.id}" style="padding:9px 0;">
+          <div class="l"><div class="name" style="font-size:13.5px;">${k.length===10?'دورة '+dayTitleAr(k):monthTitle(k)}</div><div class="meta">صُرف ${e.expense_date}${e.product_id?' · من المنتجات':e.account?' · '+ACCOUNTS[e.account]:''}</div></div>
+          <div class="amt orange" style="font-size:13.5px;">-${fmtLYD(e.amount)}</div></div>`; }).join('')}`:''}
       </div>`;}).join('')}
     <div class="help" style="margin:0 4px;">الرواتب تنحسب ضمن المصروفات، وتنخصم من صافي الربح في التقارير.</div>
   `;
   c.querySelectorAll('[data-pay]').forEach(b=> b.onclick = () => openPaySalaryForm(EMPLOYEES.find(e=>e.id===b.dataset.pay)));
-  c.querySelectorAll('[data-toggle]').forEach(b=> b.onclick = () => { const emp = EMPLOYEES.find(e=>e.id===b.dataset.toggle); setEmpActive(emp, !empActiveNow(emp)); });
+  c.querySelectorAll('[data-ev]').forEach(b=> b.onclick = () => openEmpEventForm(EMPLOYEES.find(e=>e.id===b.dataset.emp), b.dataset.ev));
   c.querySelectorAll('[data-exp]').forEach(el=> el.onclick = () => openExpenseDetail(S.expenses.find(e=>e.id===el.dataset.exp)));
-  showFab(()=> openPaySalaryForm(EMPLOYEES[0]));
+  showFab(()=> empStarted(EMPLOYEES[0]) ? openPaySalaryForm(EMPLOYEES[0]) : openEmpEventForm(EMPLOYEES[0], 'resume'));
 }
 
 function openPaySalaryForm(emp){
   const prodDefault = salaryProductFor(emp);
   const active = sortProducts(S.products.filter(p=>p.active));
-  const thisM = empDueMonths(emp)[0] || monthKey(todayISO());
+  const dues = empDueCycles(emp);
+  const cycles = dues.length ? dues : (empCurrentCycle(emp) ? [empCurrentCycle(emp)] : [{start:todayISO(), end:addMonthsDay(todayISO(),1)}]);
   let mode = 'product';
   openModal('صرف راتب — '+emp.name, `
-    <label class="field">الشهر</label>
-    <input id="sp-month" type="month" value="${thisM}">
+    <label class="field">الدورة</label>
+    <select id="sp-cycle">${cycles.map(c=>`<option value="${c.start}">${dayTitleAr(c.start)} ← ${dayTitleAr(c.end)}${cyclePaid(emp,c)?' (مدفوعة)':''}</option>`).join('')}</select>
     <label class="field">طريقة الدفع</label>
     <div class="seg" id="sp-mode"><button data-v="product" class="active">من المنتجات</button><button data-v="direct">مبلغ مباشر</button></div>
     <div id="sp-prod-wrap">
@@ -2722,9 +2768,9 @@ function openPaySalaryForm(emp){
     ['sp-prod','sp-qty','sp-amt'].forEach(id=> { $(id).oninput = upd; $(id).onchange = upd; });
     upd();
     $('sp-save').onclick = async () => {
-      const m = $('sp-month').value || thisM;
-      const note = 'راتب '+emp.name+' — '+m;
-      if(salaryExpenses(emp).some(e=>salaryMonthOf(e)===m) && !confirm('راتب '+monthTitle(m)+' مصروف قبل. تصرف مرة ثانية؟')) return;
+      const cs = $('sp-cycle').value;
+      const note = 'راتب '+emp.name+' — دورة '+cs;
+      if(cyclePaid(emp, {start:cs}) && !confirm('دورة '+dayTitleAr(cs)+' مدفوعة قبل. تصرف مرة ثانية؟')) return;
       const btn = $('sp-save'); btn.disabled = true; btn.textContent = 'جاري الصرف...';
       let error;
       if(mode==='product'){
@@ -2738,7 +2784,7 @@ function openPaySalaryForm(emp){
         ({ error } = await supa.rpc('fn_add_expense', {p_amount:a, p_account:$('sp-acc').value, p_category:SALARY_CAT, p_expense_date:$('sp-date').value, p_note:note}));
       }
       if(error){ btn.disabled=false; btn.textContent='صرف الراتب'; modalErr(error.message); return; }
-      closeModal(); await refresh(); toast('✓ انصرف راتب '+emp.name+' — '+monthTitle(m));
+      closeModal(); await refresh(); toast('✓ انصرف راتب '+emp.name+' — دورة '+dayTitleAr(cs));
     };
   });
 }
