@@ -344,7 +344,7 @@ function openSetupGuide(){
 }
 
 /* ================= BOOTSTRAP ================= */
-const APP_BUILD = 'SOLIX_FINANCE_BUILD_35';
+const APP_BUILD = 'SOLIX_FINANCE_BUILD_36';
 console.log(APP_BUILD);
 
 function cleanStr(s){ return (s||'').replace(/[^\x20-\x7E]/g, '').trim().replace(/\/+$/,''); }
@@ -497,7 +497,9 @@ async function loadAll(){
     const rs = await supa.from('audit_logs').select('created_at,old_value').eq('action','balance_reset').order('created_at',{ascending:false}).limit(1);
     S.balanceReset = (!rs.error && rs.data && rs.data[0]) ? {at: rs.data[0].created_at, units: (rs.data[0].old_value||{}).phone||0} : null;
     const vl = await supa.from('visa_loads').select('*').eq('deleted', false).order('load_date',{ascending:false}).order('created_at',{ascending:false});
-    S.visaLoads = vl.error ? null : (vl.data || []); }
+    S.visaLoads = vl.error ? null : (vl.data || []);
+    const em = await supa.from('audit_logs').select('created_at,action,new_value').eq('entity_type','employee').order('created_at',{ascending:true});
+    S.empEvents = em.error ? [] : (em.data||[]).map(r=>({at:r.created_at, action:r.action, emp:(r.new_value||{}).employee})); }
   S.loading = false;
 
   // Surface any per-query errors into the in-app debug log (queries don't throw,
@@ -2605,6 +2607,37 @@ function productExpenseCost(prod, qty){
   if(isBalanceProduct(prod)) return Number(prod.balance_units)*qty*avgUnitCost();
   return prod.cost_currency==='LYD' ? Number(prod.cost_lyd||0)*qty : Number(prod.cost_usd||0)*qty*currentCostRate();
 }
+/* ===== إيقاف مؤقت / استئناف (يُحفظ في سجل التعديلات) ===== */
+function empEvents(emp){ return (S.empEvents||[]).filter(e=>e.emp===emp.id).sort((a,b)=>String(a.at).localeCompare(String(b.at))); }
+function empActiveNow(emp){ const ev = empEvents(emp); return !ev.length || ev[ev.length-1].action==='resume'; }
+function empPausedSince(emp){ const ev = empEvents(emp); const l = ev[ev.length-1]; return l && l.action==='pause' ? l.at : null; }
+function addMonths(m, n){ const [y,mm] = m.split('-').map(Number); const d = new Date(y, mm-1+n, 1); return d.getFullYear()+'-'+String(d.getMonth()+1).padStart(2,'0'); }
+/* الشهر مستحق لو الموظف كان يعمل ولو يوم واحد فيه */
+function empActiveInMonth(emp, m){
+  const ev = empEvents(emp);
+  const start = m+'-01', end = addMonths(m,1)+'-01';
+  let active = true;
+  ev.forEach(e=>{ if(String(e.at).slice(0,10) < start) active = e.action==='resume'; });
+  if(active) return true;
+  return ev.some(e=> e.action==='resume' && String(e.at).slice(0,10) >= start && String(e.at).slice(0,10) < end);
+}
+function empStartMonth(emp){
+  const months = salaryExpenses(emp).map(salaryMonthOf).concat(empEvents(emp).map(e=>String(e.at).slice(0,7)));
+  return months.length ? months.sort()[0] : monthKey(todayISO());
+}
+function empDueMonths(emp){
+  const paid = new Set(salaryExpenses(emp).map(salaryMonthOf));
+  const out = [], last = monthKey(todayISO());
+  for(let m = empStartMonth(emp); m <= last; m = addMonths(m,1)){ if(empActiveInMonth(emp, m) && !paid.has(m)) out.push(m); if(out.length>36) break; }
+  return out;
+}
+async function setEmpActive(emp, active){
+  const msg = active ? 'استئناف عمل '+emp.name+'؟\nهذا الشهر راح يُحسب مستحق.' : 'إيقاف '+emp.name+' مؤقتًا؟\nالأشهر اللي ما يشتغل فيها ما تنحسبش مستحقات.';
+  if(!confirm(msg)) return;
+  const { error } = await supa.from('audit_logs').insert({entity_type:'employee', action: active?'resume':'pause', new_value:{employee:emp.id, name:emp.name}});
+  if(error){ alert('ما تحفظش: '+error.message); return; }
+  await refresh(); toast(active ? '▶ '+emp.name+' رجع للعمل' : '⏸ تم إيقاف '+emp.name+' مؤقتًا');
+}
 function totalSalaries(from){ return S.expenses.filter(e=>e.category===SALARY_CAT && (!from || e.expense_date>=from)).reduce((a,e)=>a+Number(e.amount),0); }
 
 function viewSalaries(){
@@ -2619,6 +2652,9 @@ function viewSalaries(){
     ${EMPLOYEES.map(emp=>{
       const list = salaryExpenses(emp);
       const paidThis = list.some(e=> salaryMonthOf(e)===thisM);
+      const activeNow = empActiveNow(emp), pausedAt = empPausedSince(emp);
+      const dueThis = empActiveInMonth(emp, thisM);
+      const dues = empDueMonths(emp);
       const prod = salaryProductFor(emp);
       const est = productExpenseCost(prod, emp.pay.qty);
       return `
@@ -2626,11 +2662,16 @@ function viewSalaries(){
         <div style="display:flex;align-items:center;gap:12px;">
           <span class="blogo blogo-txt" style="width:50px;height:50px;border-radius:15px;background:${emp.grad};font-size:22px;">${emp.avatar}</span>
           <div style="flex:1;min-width:0;"><div style="font-weight:900;font-size:17px;">${emp.name}</div><div style="font-size:12.5px;color:var(--sub);">${emp.role}</div></div>
-          <span class="sx-tag ${paidThis?'paid':'debt'}">${paidThis?'✓ مصروف '+monthTitle(thisM):'لم يُصرف '+monthTitle(thisM)}</span>
+          <span class="sx-tag ${paidThis?'paid':dueThis?'debt':''}">${paidThis?'✓ مصروف '+monthTitle(thisM):dueThis?'لم يُصرف '+monthTitle(thisM):'غير مستحق هذا الشهر'}</span>
         </div>
+        <div class="sub-row"><span>الحالة</span><span>${activeNow?'<span class="green">● يعمل</span>':'<span class="orange">⏸ موقوف مؤقتًا منذ '+String(pausedAt).slice(0,10)+'</span>'}</span></div>
+        ${dues.length?`<div class="sub-row"><span>المستحقات</span><span class="red">${dues.length} شهر · ${dues.map(monthTitle).join('، ')}</span></div>`:`<div class="sub-row"><span>المستحقات</span><span class="green">لا يوجد ✓</span></div>`}
         <div class="sub-row"><span>الراتب الشهري</span><span>${emp.salaryText}</span></div>
         <div class="sub-row"><span>تكلفته الحالية تقريبًا</span><span>${prod?fmtLYD(est):'<span class="orange">منتج iTunes تركيا غير موجود</span>'}</span></div>
-        <button class="${paidThis?'secondary':'primary'}" data-pay="${emp.id}" style="margin-top:10px;">${paidThis?'صرف راتب إضافي':'صرف راتب '+monthTitle(thisM)}</button>
+        <div class="grid2" style="margin-top:10px;">
+          <button class="${dues.length?'primary':'secondary'}" data-pay="${emp.id}" style="padding:11px;font-size:13.5px;">${dues.length?'صرف راتب '+monthTitle(dues[0]):'صرف راتب'}</button>
+          <button class="secondary" data-toggle="${emp.id}" style="padding:11px;font-size:13.5px;">${activeNow?'⏸ إيقاف مؤقت':'▶ استئناف العمل'}</button>
+        </div>
         ${list.length?`<div class="section-title" style="margin:14px 0 4px;">السجل</div>
         ${list.map(e=>`<div class="list-item tap" data-exp="${e.id}" style="padding:9px 0;">
           <div class="l"><div class="name" style="font-size:13.5px;">${monthTitle(salaryMonthOf(e))}</div><div class="meta">${e.expense_date}${e.product_id?' · من المنتجات':e.account?' · '+ACCOUNTS[e.account]:''}</div></div>
@@ -2639,6 +2680,7 @@ function viewSalaries(){
     <div class="help" style="margin:0 4px;">الرواتب تنحسب ضمن المصروفات، وتنخصم من صافي الربح في التقارير.</div>
   `;
   c.querySelectorAll('[data-pay]').forEach(b=> b.onclick = () => openPaySalaryForm(EMPLOYEES.find(e=>e.id===b.dataset.pay)));
+  c.querySelectorAll('[data-toggle]').forEach(b=> b.onclick = () => { const emp = EMPLOYEES.find(e=>e.id===b.dataset.toggle); setEmpActive(emp, !empActiveNow(emp)); });
   c.querySelectorAll('[data-exp]').forEach(el=> el.onclick = () => openExpenseDetail(S.expenses.find(e=>e.id===el.dataset.exp)));
   showFab(()=> openPaySalaryForm(EMPLOYEES[0]));
 }
@@ -2646,7 +2688,7 @@ function viewSalaries(){
 function openPaySalaryForm(emp){
   const prodDefault = salaryProductFor(emp);
   const active = sortProducts(S.products.filter(p=>p.active));
-  const thisM = monthKey(todayISO());
+  const thisM = empDueMonths(emp)[0] || monthKey(todayISO());
   let mode = 'product';
   openModal('صرف راتب — '+emp.name, `
     <label class="field">الشهر</label>
