@@ -344,7 +344,7 @@ function openSetupGuide(){
 }
 
 /* ================= BOOTSTRAP ================= */
-const APP_BUILD = 'SOLIX_FINANCE_BUILD_39';
+const APP_BUILD = 'SOLIX_FINANCE_BUILD_40';
 console.log(APP_BUILD);
 
 function cleanStr(s){ return (s||'').replace(/[^\x20-\x7E]/g, '').trim().replace(/\/+$/,''); }
@@ -2614,27 +2614,37 @@ function productExpenseCost(prod, qty){
   return prod.cost_currency==='LYD' ? Number(prod.cost_lyd||0)*qty : Number(prod.cost_usd||0)*qty*currentCostRate();
 }
 
-/* ===== التفعيل / الإيقاف / الاستئناف ===== */
+/* ===== التفعيل / إيقاف التجديد التلقائي =====
+   إيقاف التجديد = الدورة الحالية تكمل لين نهايتها، وما يدخلش في الدورة اللي بعدها.
+   إعادة التفعيل قبل نهاية الدورة = يكمل على نفس يوم التجديد. بعد انتهاء الاشتراك = اشتراك جديد من يومه. */
 function empEvents(emp){ return (S.empEvents||[]).filter(e=>e.emp===emp.id).sort((a,b)=>String(a.at).localeCompare(String(b.at))); }
 function empStarted(emp){ return empEvents(emp).some(e=>e.action==='resume'); }
-function empActiveNow(emp){ const ev = empEvents(emp); return ev.length>0 && ev[ev.length-1].action==='resume'; }
-function empPausedSince(emp){ const ev = empEvents(emp); const l = ev[ev.length-1]; return l && l.action==='pause' ? l.at : null; }
-/* فترات العمل: [تفعيل/استئناف → إيقاف) */
+/* نهاية الاشتراك لو انوقف التجديد يوم d: أول يوم تجديد بعد d (أو نفس اليوم لو d هو يوم تجديد) */
+function subEndAfter(anchor, d){ let k = 1; while(addMonthsDay(anchor, k) < d && k < 240) k++; return addMonthsDay(anchor, k); }
 function empSegments(emp){
   const segs = []; let cur = null;
   empEvents(emp).forEach(e=>{
     const d = String(e.at).slice(0,10);
-    if(e.action==='resume' && !cur) cur = {start:d, end:null};
-    else if(e.action==='pause' && cur){ cur.end = d; segs.push(cur); cur = null; }
+    if(e.action==='resume'){
+      if(cur && cur.stopAt){
+        const end = subEndAfter(cur.start, cur.stopAt);
+        if(d < end){ cur.stopAt = null; return; }          // رجّع التجديد قبل ما يخلص → نفس الدورة
+        cur.end = end; segs.push(cur); cur = null;
+      }
+      if(!cur) cur = {start:d, stopAt:null, end:null};
+    } else if(e.action==='pause' && cur && !cur.stopAt){ cur.stopAt = d; }
   });
-  if(cur) segs.push(cur);
+  if(cur){ if(cur.stopAt) cur.end = subEndAfter(cur.start, cur.stopAt); segs.push(cur); }
   return segs;
 }
-/* كل الدورات المستحقة لين اليوم: كل دورة تبدأ قبل الإيقاف تُحسب (الاشتراك يُدفع أول الدورة) */
+function empLastSeg(emp){ const s = empSegments(emp); return s[s.length-1] || null; }
+function empRenewOn(emp){ const sg = empLastSeg(emp); return !!sg && !sg.end; }
+function empRunning(emp){ const sg = empLastSeg(emp); return !!sg && (!sg.end || todayISO() < sg.end); }
+function empActiveNow(emp){ return empRunning(emp); }
 function empCycles(emp){
   const today = todayISO(), out = [];
   empSegments(emp).forEach(sg=>{
-    for(let k=0; k<120; k++){
+    for(let k=0; k<240; k++){
       const st = addMonthsDay(sg.start, k);
       if(st > today) break;
       if(sg.end && st >= sg.end) break;
@@ -2647,25 +2657,30 @@ function cyclePaid(emp, c){
   return salaryExpenses(emp).some(e=>{ const k = salaryCycleOf(e); return k===c.start || (k.length===7 && k===monthKey(c.start)); });
 }
 function empDueCycles(emp){ return empCycles(emp).filter(c=>!cyclePaid(emp, c)); }
-function empCurrentCycle(emp){ if(!empActiveNow(emp)) return null; const cs = empCycles(emp); return cs[cs.length-1] || null; }
+function empCurrentCycle(emp){ if(!empRunning(emp)) return null; const cs = empCycles(emp); return cs[cs.length-1] || null; }
 
-function openEmpEventForm(emp, action){
-  const titles = {resume: empStarted(emp)?'استئناف العمل':'تفعيل الاشتراك', pause:'إيقاف مؤقت'};
-  const help = action==='resume'
-    ? 'الدورة الشهرية تبدأ من هذا اليوم (مثلاً 5 ديسمبر → 5 يناير)، والراتب يُستحق أول كل دورة.'
-    : 'من هذا اليوم ما تنحسبش دورات جديدة لين تستأنف. الدورة الحالية تبقى كما هي لأنها مدفوعة مقدّمًا.';
-  openModal(titles[action]+' — '+emp.name, `
-    <div class="help" style="margin-top:0;">${help}</div>
-    <label class="field">التاريخ</label>
+async function empSetRenew(emp, on){
+  const sg = empLastSeg(emp);
+  if(!on){
+    const cur = empCurrentCycle(emp);
+    if(!confirm('إيقاف التجديد التلقائي لـ'+emp.name+'؟\n\nالدورة الحالية تكمل'+(cur?' لين '+dayTitleAr(cur.end):'')+'، وبعدها ما تنحسبش دورة جديدة.')) return;
+  } else if(!confirm('إعادة تفعيل التجديد التلقائي؟ يكمل على نفس يوم التجديد'+(sg&&sg.end?' ('+dayTitleAr(sg.end)+')':'')+'.')) return;
+  const { error } = await supa.from('audit_logs').insert({entity_type:'employee', action: on?'resume':'pause', new_value:{employee:emp.id, name:emp.name, date:todayISO()}});
+  if(error){ alert('ما تحفظش: '+error.message); return; }
+  await refresh(); toast(on ? '▶ رجع التجديد التلقائي' : '⏹ توقف التجديد التلقائي');
+}
+function openEmpStartForm(emp){
+  openModal((empStarted(emp)?'اشتراك جديد':'تفعيل الاشتراك')+' — '+emp.name, `
+    <div class="help" style="margin-top:0;">الدورة الشهرية تبدأ من هذا اليوم (مثلاً 5 ديسمبر ← 5 يناير)، والراتب يُستحق أول كل دورة، ويتجدد تلقائيًا كل شهر لين توقف التجديد.</div>
+    <label class="field">يوم التفعيل</label>
     <input id="ev-date" type="date" value="${todayISO()}">
-    <button class="primary" id="ev-save">${titles[action]}</button>
+    <button class="primary" id="ev-save">تفعيل</button>
   `, ()=>{
     document.getElementById('ev-save').onclick = async () => {
       const d = document.getElementById('ev-date').value || todayISO();
-      const { error } = await supa.from('audit_logs').insert({entity_type:'employee', action, new_value:{employee:emp.id, name:emp.name, date:d}});
+      const { error } = await supa.from('audit_logs').insert({entity_type:'employee', action:'resume', new_value:{employee:emp.id, name:emp.name, date:d}});
       if(error){ modalErr('ما تحفظش: '+error.message); return; }
-      closeModal(); await refresh();
-      toast(action==='resume' ? '▶ '+emp.name+' — '+titles[action]+' من '+dayTitleAr(d) : '⏸ تم إيقاف '+emp.name+' من '+dayTitleAr(d));
+      closeModal(); await refresh(); toast('▶ تم تفعيل اشتراك '+emp.name+' من '+dayTitleAr(d));
     };
   });
 }
@@ -2682,13 +2697,16 @@ function viewSalaries(){
     </div>
     ${EMPLOYEES.map(emp=>{
       const list = salaryExpenses(emp);
-      const started = empStarted(emp), activeNow = empActiveNow(emp), pausedAt = empPausedSince(emp);
+      const started = empStarted(emp), running = empRunning(emp), renewOn = empRenewOn(emp), sg = empLastSeg(emp);
       const cur = empCurrentCycle(emp);
       const dues = empDueCycles(emp);
       const curPaid = cur ? cyclePaid(emp, cur) : false;
       const prod = salaryProductFor(emp);
       const est = productExpenseCost(prod, emp.pay.qty);
-      const tag = !started ? ['','لم يُفعّل بعد'] : !activeNow ? ['','⏸ موقوف'] : curPaid ? ['paid','✓ الدورة مدفوعة'] : ['debt','الدورة غير مدفوعة'];
+      const tag = !started ? ['','لم يُفعّل بعد'] : !running ? ['','⏹ منتهي'] : curPaid ? ['paid','✓ الدورة مدفوعة'] : ['debt','الدورة غير مدفوعة'];
+      const status = !running ? '<span class="orange">⏹ الاشتراك انتهى '+(sg&&sg.end?dayTitleAr(sg.end):'')+'</span>'
+                   : renewOn ? '<span class="green">● يعمل — يتجدد تلقائيًا</span>'
+                   : '<span class="orange">● يعمل لين '+dayTitleAr(sg.end)+' — التجديد متوقف</span>';
       return `
       <div class="card">
         <div style="display:flex;align-items:center;gap:12px;">
@@ -2698,17 +2716,19 @@ function viewSalaries(){
         </div>
         ${!started?`
         <div class="help" style="margin:12px 0 8px;">حدد يوم تفعيل الاشتراك — الدورة الشهرية والمستحقات تنحسب منه.</div>
-        <button class="primary" data-ev="resume" data-emp="${emp.id}">تفعيل الاشتراك</button>`:`
-        <div class="sub-row"><span>الحالة</span><span>${activeNow?'<span class="green">● يعمل</span>':'<span class="orange">⏸ موقوف منذ '+dayTitleAr(String(pausedAt).slice(0,10))+'</span>'}</span></div>
+        <button class="primary" data-start="${emp.id}">تفعيل الاشتراك</button>`:`
+        <div class="sub-row"><span>الحالة</span><span>${status}</span></div>
         ${cur?`<div class="sub-row"><span>الدورة الحالية</span><span>${dayTitleAr(cur.start)} ← ${dayTitleAr(cur.end)}</span></div>
-        <div class="sub-row"><span>التجديد القادم</span><span>${dayTitleAr(cur.end)} (بعد ${daysBetween(today, cur.end)} يوم)</span></div>`:''}
+        <div class="sub-row"><span>${renewOn?'التجديد القادم':'ينتهي الاشتراك'}</span><span>${dayTitleAr(cur.end)} (بعد ${daysBetween(todayISO(), cur.end)} يوم)</span></div>`:''}
         ${dues.length?`<div class="sub-row"><span>المستحقات</span><span class="red">${dues.length===1?'دورة واحدة':dues.length+' دورات'} · ${dues.map(d=>dayTitleAr(d.start)).join('، ')}</span></div>`
                      :`<div class="sub-row"><span>المستحقات</span><span class="green">لا يوجد ✓</span></div>`}
         <div class="sub-row"><span>الراتب الشهري</span><span>${emp.salaryText}</span></div>
         <div class="sub-row"><span>تكلفته الحالية تقريبًا</span><span>${prod?fmtLYD(est):'<span class="orange">منتج iTunes تركيا غير موجود</span>'}</span></div>
         <div class="grid2" style="margin-top:10px;">
           <button class="${dues.length?'primary':'secondary'}" data-pay="${emp.id}" style="padding:11px;font-size:13.5px;">${dues.length?'صرف راتب دورة '+dayTitleAr(dues[0].start):'صرف راتب'}</button>
-          <button class="secondary" data-ev="${activeNow?'pause':'resume'}" data-emp="${emp.id}" style="padding:11px;font-size:13.5px;">${activeNow?'⏸ إيقاف مؤقت':'▶ استئناف العمل'}</button>
+          ${renewOn?`<button class="secondary" data-renew="off" data-emp="${emp.id}" style="padding:11px;font-size:13.5px;">⏹ إيقاف التجديد</button>`
+            : running?`<button class="secondary" data-renew="on" data-emp="${emp.id}" style="padding:11px;font-size:13.5px;">▶ إعادة التجديد</button>`
+            : `<button class="secondary" data-start="${emp.id}" style="padding:11px;font-size:13.5px;">▶ اشتراك جديد</button>`}
         </div>`}
         ${list.length?`<div class="section-title" style="margin:14px 0 4px;">السجل</div>
         ${list.map(e=>{ const k = salaryCycleOf(e); return `<div class="list-item tap" data-exp="${e.id}" style="padding:9px 0;">
@@ -2718,9 +2738,10 @@ function viewSalaries(){
     <div class="help" style="margin:0 4px;">الرواتب تنحسب ضمن المصروفات، وتنخصم من صافي الربح في التقارير.</div>
   `;
   c.querySelectorAll('[data-pay]').forEach(b=> b.onclick = () => openPaySalaryForm(EMPLOYEES.find(e=>e.id===b.dataset.pay)));
-  c.querySelectorAll('[data-ev]').forEach(b=> b.onclick = () => openEmpEventForm(EMPLOYEES.find(e=>e.id===b.dataset.emp), b.dataset.ev));
+  c.querySelectorAll('[data-start]').forEach(b=> b.onclick = () => openEmpStartForm(EMPLOYEES.find(e=>e.id===b.dataset.start)));
+  c.querySelectorAll('[data-renew]').forEach(b=> b.onclick = () => empSetRenew(EMPLOYEES.find(e=>e.id===b.dataset.emp), b.dataset.renew==='on'));
   c.querySelectorAll('[data-exp]').forEach(el=> el.onclick = () => openExpenseDetail(S.expenses.find(e=>e.id===el.dataset.exp)));
-  showFab(()=> empStarted(EMPLOYEES[0]) ? openPaySalaryForm(EMPLOYEES[0]) : openEmpEventForm(EMPLOYEES[0], 'resume'));
+  showFab(()=> empStarted(EMPLOYEES[0]) ? openPaySalaryForm(EMPLOYEES[0]) : openEmpStartForm(EMPLOYEES[0]));
 }
 
 function openPaySalaryForm(emp){
