@@ -245,6 +245,28 @@ input:focus,select:focus,textarea:focus{border-color:#00D4FF;box-shadow:0 0 0 3p
 .sx-tag.debt{background:rgba(255,45,85,.1);color:#FF5C7A;border-color:rgba(255,45,85,.22);}
 .sx-tag.partial{background:rgba(255,179,0,.1);color:#FFB300;border-color:rgba(255,179,0,.22);}
 .sx-time{font-size:10.5px;color:var(--sub);opacity:.7;margin-inline-start:auto;}
+/* ===== قائمة المزيد ===== */
+.dt-drawer{max-height:86vh;overflow-y:auto;padding-bottom:calc(24px + env(safe-area-inset-bottom));}
+.dt-head{font-size:18px;margin:2px 6px 6px;}
+.dt-sec{font-size:12.5px;font-weight:800;color:#8FB0CC;margin:14px 6px 8px;letter-spacing:.3px;}
+.dt-grid{display:grid;grid-template-columns:repeat(3,1fr);gap:10px;}
+.dt-grid.two{grid-template-columns:repeat(2,1fr);}
+.dt-grid.two .dt-s{font-size:13px;font-weight:800;color:#CFE6FF;}
+.dt-tile{position:relative;background:linear-gradient(180deg,rgba(16,36,60,.85),rgba(7,18,31,.9));border:1px solid var(--border);border-radius:18px;
+  padding:13px 8px 11px;text-align:center;cursor:pointer;overflow:hidden;animation:sxUp .3s ease both;transition:transform .12s,border-color .2s;}
+.dt-tile::before{content:"";position:absolute;inset:-40% -40% auto auto;width:90px;height:90px;border-radius:50%;background:radial-gradient(circle,rgba(0,212,255,.12),transparent 70%);pointer-events:none;}
+.dt-tile:active{transform:scale(.95);border-color:rgba(0,212,255,.45);}
+.dt-tile.active{border-color:rgba(0,212,255,.55);box-shadow:0 0 0 1px rgba(0,212,255,.25),0 8px 22px rgba(0,153,204,.18);}
+.dt-tile .blogo,.dt-ic{margin:0 auto 8px;}
+.dt-ic{display:flex;align-items:center;justify-content:center;width:44px;height:44px;border-radius:13px;font-size:22px;line-height:1;
+  box-shadow:0 6px 16px rgba(0,0,0,.45),inset 0 1px 0 rgba(255,255,255,.18);}
+.dt-t{font-size:13px;font-weight:800;color:var(--text);white-space:nowrap;overflow:hidden;text-overflow:ellipsis;}
+.dt-s{font-size:10.5px;color:var(--sub);margin-top:2px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;}
+.dt-s.red{color:#FF5C7A;}
+/* ليبيانا في الشريط السفلي */
+.bottomnav .bn-logo{display:block;width:23px;height:23px;margin:0 auto 1px;border-radius:7px;overflow:hidden;opacity:.75;transition:opacity .2s,box-shadow .2s;}
+.bottomnav .bn-logo img{width:100%;height:100%;object-fit:cover;display:block;}
+.bottomnav button.active .bn-logo{opacity:1;box-shadow:0 0 0 2px rgba(0,212,255,.6),0 0 12px rgba(160,90,230,.6);}
 </style>
 </head>
 <body>
@@ -344,7 +366,7 @@ function openSetupGuide(){
 }
 
 /* ================= BOOTSTRAP ================= */
-const APP_BUILD = 'SOLIX_FINANCE_BUILD_40';
+const APP_BUILD = 'SOLIX_FINANCE_BUILD_41';
 console.log(APP_BUILD);
 
 function cleanStr(s){ return (s||'').replace(/[^\x20-\x7E]/g, '').trim().replace(/\/+$/,''); }
@@ -625,6 +647,7 @@ function render(){
     <div class="content" id="content"></div>
     <button class="fab hide" id="fab">+</button>
     <div class="bottomnav">
+      <button data-v="balanceSales"><span class="bn-logo"><img src="${BRAND_ART['ليبيانا']}" alt=""></span><span>ليبيانا</span></button>
       <button data-v="dashboard">${ICONS.home}<span>الرئيسية</span></button>
       <button data-v="sales">${ICONS.sales}<span>المبيعات</span></button>
       <button data-v="ledger">${ICONS.ledger}<span>السجل</span></button>
@@ -657,7 +680,7 @@ function goToView(v){
   render();
 }
 
-function openDrawer(){
+function openDrawerLegacy(){
   const items = [
     ['products','products','المنتجات'],['usd','usd','رأس المال بالدولار'],['cashUsd','usd','الدولار الكاش'],['balances','balances','أرصدة الدينار'],
     ['balanceSales','balances','محفظة رصيد ليبيانا'],['visa','usd','محفظة الفيزا'],['salaries','expenses','الرواتب'],['usdtSales','usd','بيع USDT'],
@@ -2839,6 +2862,59 @@ async function checkForUpdate(force){
 document.addEventListener('visibilitychange', ()=>{ if(document.visibilityState==='visible') checkForUpdate(); });
 setInterval(()=>{ if(document.visibilityState==='visible') checkForUpdate(); }, 120000);
 setTimeout(()=> checkForUpdate(true), 2500);
+
+/* ================= BUILD 41: قائمة "المزيد" — بطاقات حيّة + ليبيانا في الشريط السفلي ================= */
+function drawerSections(){
+  const m = startOfMonth();
+  const monthExp = S.expenses.filter(e=>e.expense_date>=m && e.category!==SALARY_CAT).reduce((a,e)=>a+Number(e.amount),0);
+  const monthWd = S.withdrawals.filter(w=>(w.withdrawal_date||w.created_at||'')>=m).reduce((a,w)=>a+Number(w.amount),0);
+  const emp = EMPLOYEES[0];
+  const empDue = empStarted(emp) ? empDueCycles(emp).length : 0;
+  const ic = (emoji, g) => `<span class="dt-ic" style="background:${g};">${emoji}</span>`;
+  return [
+    {t:'المال والمحافظ', two:true, items:[
+      {v:'usd', icon:brandLogo('USDT',44), t:'رأس المال', s:fmtUSD(usdBalance()), cls: usdBalance()<0?'red':''},
+      {v:'cashUsd', icon:ic('💵','linear-gradient(140deg,#2E7D32,#0B3D12)'), t:'الدولار الكاش', s:fmtUSD(cashUsdBalance())},
+      {v:'balances', icon:ic('🏦','linear-gradient(140deg,#0099CC,#003A5C)'), t:'أرصدة الدينار', s:fmtLYD(lydTotal())},
+      {v:'visa', icon:`<span class="dt-ic" style="background:linear-gradient(140deg,#1A1F71,#3B44C4);font-size:12px;font-weight:900;color:#fff;letter-spacing:.5px;">VISA</span>`, t:'الفيزا', s: hasV32()?fmtUSD(visaBalance()):'—'},
+    ]},
+    {t:'البيع', items:[
+      {v:'products', icon:ic('📦','linear-gradient(140deg,#00D4FF,#006C99)'), t:'المنتجات', s:S.products.filter(p=>p.active).length+' فئة'},
+      {v:'usdtSales', icon:ic('💱','linear-gradient(140deg,#26A17B,#0D5C3E)'), t:'بيع USDT', s:S.usdtSales.filter(u=>u.sale_date>=m).length+' هذا الشهر'},
+      {v:'debts', icon:ic('🧾','linear-gradient(140deg,#FF2D55,#7A0A22)'), t:'الديون', s:fmtLYD(totalDebtRemaining()), cls: totalDebtRemaining()>0?'red':''},
+    ]},
+    {t:'المصاريف', items:[
+      {v:'expenses', icon:ic('🛍️','linear-gradient(140deg,#FFB300,#7A4A00)'), t:'المصروفات', s:fmtLYD(monthExp)+' هذا الشهر'},
+      {v:'salaries', icon:`<span class="dt-ic" style="background:${emp.grad};font-size:20px;font-weight:900;color:#fff;">${emp.avatar}</span>`, t:'الرواتب', s: empDue?empDue+' مستحق':'✓ لا مستحقات', cls: empDue?'red':''},
+      {v:'withdrawals', icon:ic('👛','linear-gradient(140deg,#8E44AD,#3C1053)'), t:'السحوبات', s:fmtLYD(monthWd)+' هذا الشهر'},
+    ]},
+    {t:'التحليل والإعدادات', items:[
+      {v:'reports', icon:ic('📊','linear-gradient(140deg,#00E676,#00643A)'), t:'التقارير', s:'ربح الشهر '+fmtLYD(combinedProfitInRange(m))},
+      {v:'charts', icon:ic('📈','linear-gradient(140deg,#7B61FF,#2E1F8A)'), t:'الرسوم', s:'اليوم والشهر'},
+      {v:'settings', icon:ic('⚙️','linear-gradient(140deg,#5A7A99,#1E3550)'), t:'الإعدادات', s: siteConnected()?'🔗 مربوطة بالموقع':'الحساب والربط'},
+    ]},
+  ];
+}
+function openDrawer(){
+  let secs;
+  try{ secs = drawerSections(); }catch(e){ debugLog('error','drawer: '+e.message); secs = []; }
+  const wrap = document.createElement('div');
+  wrap.innerHTML = `<div class="drawer-overlay" id="dr-ov"></div>
+  <div class="drawer dt-drawer"><div class="handle"></div>
+    <div class="dt-head"><span class="brand-word">SOLI<span class="brand-x">X</span></span> <span style="color:var(--sub);font-weight:700;font-size:13px;">· كل الأقسام</span></div>
+    ${secs.map((sec,si)=>`
+      <div class="dt-sec">${sec.t}</div>
+      <div class="dt-grid ${sec.two?'two':''}">${sec.items.map((it,ii)=>`
+        <div class="dt-tile ${S.view===it.v?'active':''}" data-v="${it.v}" style="animation-delay:${(si*3+ii)*22}ms;">
+          ${it.icon}
+          <div class="dt-t">${it.t}</div>
+          <div class="dt-s ${it.cls||''}">${it.s}</div>
+        </div>`).join('')}</div>`).join('')}
+  </div>`;
+  document.body.appendChild(wrap);
+  wrap.querySelector('#dr-ov').onclick = () => wrap.remove();
+  wrap.querySelectorAll('.dt-tile').forEach(el=> el.onclick = () => { wrap.remove(); goToView(el.dataset.v); });
+}
 
 async function moveCategory(name, dir){
   const cats = productCategories().filter(c=>c.name!==UNCATEGORIZED).map(c=>c.name);
