@@ -344,7 +344,7 @@ function openSetupGuide(){
 }
 
 /* ================= BOOTSTRAP ================= */
-const APP_BUILD = 'SOLIX_FINANCE_BUILD_37';
+const APP_BUILD = 'SOLIX_FINANCE_BUILD_38';
 console.log(APP_BUILD);
 
 function cleanStr(s){ return (s||'').replace(/[^\x20-\x7E]/g, '').trim().replace(/\/+$/,''); }
@@ -2742,6 +2742,36 @@ function openPaySalaryForm(emp){
     };
   });
 }
+
+/* ================= BUILD 38: تحديث تلقائي ================= */
+/* GitHub Pages يخزّن الصفحة مؤقتًا (~10 دقائق). نطلب الصفحة برابط فريد كل مرة (يتخطى الكاش)،
+   ولو فيه رقم نسخة أحدث نعيد التحميل تلقائيًا — أو نعرض زر تحديث لو فيه نافذة مفتوحة. */
+let _updChecking = false, _updLast = 0;
+async function checkForUpdate(force){
+  if(_updChecking || (!force && Date.now()-_updLast < 45000)) return;
+  _updChecking = true; _updLast = Date.now();
+  try{
+    const r = await fetch(location.pathname + '?_v=' + Date.now(), {cache:'no-store'});
+    if(!r.ok) return;
+    const m = /SOLIX_FINANCE_BUILD_(\d+)/.exec(await r.text());
+    const mine = Number(String(APP_BUILD).split('_').pop());
+    if(!m || !(Number(m[1]) > mine)) return;
+    const go = () => location.replace(location.pathname + '?v=' + m[1]);
+    if(!document.getElementById('modal-wrap')){ toast('⬆️ نسخة جديدة (Build '+m[1]+') — جاري التحديث...'); setTimeout(go, 900); return; }
+    let bar = document.getElementById('upd-bar');
+    if(!bar){
+      bar = document.createElement('button'); bar.id = 'upd-bar';
+      bar.style.cssText = 'position:fixed;top:calc(10px + env(safe-area-inset-top));left:50%;transform:translateX(-50%);z-index:200;background:linear-gradient(135deg,#00D4FF,#0099CC);color:#02050B;border:none;border-radius:999px;padding:10px 18px;font-family:inherit;font-weight:800;font-size:13px;box-shadow:0 8px 24px rgba(0,212,255,.4);';
+      document.body.appendChild(bar);
+    }
+    bar.textContent = '⬆️ نسخة جديدة (Build '+m[1]+') — اضغط للتحديث';
+    bar.onclick = go;
+  }catch(e){ /* بدون إنترنت — نحاول بعدين */ }
+  finally{ _updChecking = false; }
+}
+document.addEventListener('visibilitychange', ()=>{ if(document.visibilityState==='visible') checkForUpdate(); });
+setInterval(()=>{ if(document.visibilityState==='visible') checkForUpdate(); }, 120000);
+setTimeout(()=> checkForUpdate(true), 2500);
 
 async function moveCategory(name, dir){
   const cats = productCategories().filter(c=>c.name!==UNCATEGORIZED).map(c=>c.name);
