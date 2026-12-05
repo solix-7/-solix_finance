@@ -344,7 +344,7 @@ function openSetupGuide(){
 }
 
 /* ================= BOOTSTRAP ================= */
-const APP_BUILD = 'SOLIX_FINANCE_BUILD_36';
+const APP_BUILD = 'SOLIX_FINANCE_BUILD_37';
 console.log(APP_BUILD);
 
 function cleanStr(s){ return (s||'').replace(/[^\x20-\x7E]/g, '').trim().replace(/\/+$/,''); }
@@ -1169,15 +1169,9 @@ function renderSaleStepForm(existing, productId, fromCategory, fromRegion){
     const altUnits = hasAlt ? Number($('f-alt-units').value||0) : 0, altUsd = hasAlt ? Number($('f-alt-usd').value||0) : 0;
     if(hasAlt && costSrc==='libyana' && !(altUnits>0)){ modalErr('أدخل الرصيد المستخدم للوحدة.'); return; }
     if(hasAlt && costSrc==='visa' && !(altUsd>0)){ modalErr('أدخل المبلغ بالدولار.'); return; }
-    if(hasAlt && costSrc==='libyana' && altUnits*qty - (existing && existing.cost_source==='libyana' ? Number(existing.balance_units||0) : 0) > Number(S.balances.phone||0)+1e-9 &&
-       !confirm('رصيد ليبيانا في المحفظة ('+fmtUnits(S.balances.phone)+') أقل من المطلوب ('+fmtUnits(altUnits*qty)+'). تكمّل؟')) return;
-    if(hasAlt && costSrc==='visa' && altUsd*qty - (existing && existing.cost_source==='visa' ? Number(existing.visa_usd||0) : 0) > visaBalance()+1e-9 &&
-       !confirm('رصيد الفيزا ('+fmtUSD(visaBalance())+') أقل من المطلوب ('+fmtUSD(altUsd*qty)+'). تكمّل؟')) return;
     if(hasAlt && costSrc==='visa' && !(visaR>0)){ modalErr('سجّل شحن الفيزا أولاً باش ينعرف سعر دولارها.'); return; }
     const unitCost = (hasAlt && costSrc!=='usd') ? 1 : isBal ? balPer*balCost : isLyd ? Number(costLydDirect||0) : Number(costUsd||0);
     const needUnits = isBal ? balPer*qty : 0;
-    if(isBal && needUnits - (existing ? Number(existing.balance_units||0) : 0) > Number(S.balances.phone||0) + 1e-9 &&
-       !confirm('رصيد ليبيانا في المحفظة ('+fmtUnits(S.balances.phone)+') أقل من المطلوب ('+fmtUnits(needUnits)+').\nسجّل شراء الرصيد أولاً لو نسيته. تكمّل؟')) return;
     if(!existing && !isBal && !(unitCost>0) && !confirm('تكلفة هذا المنتج غير محددة (0) — الربح راح يتسجل غلط.\nالأفضل تضغط "تعديل السعر" وتحدد التكلفة. تكمّل على أي حال؟')) return;
     const orderId = v27 ? normalizeOrderId($('f-order').value) : null;
     if(orderId && !/^SX-[A-Z0-9]{4,}$/.test(orderId)){ modalErr('رقم الطلب لازم يكون بالشكل SX-XXXXXX.'); return; }
@@ -2176,7 +2170,6 @@ function openBuyBalanceForm(){
       const u = Number($('bb-units').value), p = Number($('bb-paid').value);
       if(!(u>0)){ modalErr('أدخل كمية الرصيد.'); return; }
       if(!(p>=0) || $('bb-paid').value===''){ modalErr('أدخل المبلغ المدفوع.'); return; }
-      if(p > Number(S.balances[acc]||0) && !confirm('رصيد '+ACCOUNTS[acc]+' ('+fmtLYD(S.balances[acc])+') أقل من المبلغ. تكمّل؟')) return;
       const btn = $('bb-save'); btn.disabled = true; btn.textContent = 'جاري الحفظ...';
       const { error } = await supa.rpc('fn_buy_balance', { p_units:u, p_paid_lyd:p, p_source_account:acc,
         p_seller: $('bb-seller').value.trim()||null, p_date: $('bb-date').value, p_note: $('bb-note').value.trim()||null });
@@ -3377,7 +3370,6 @@ function openConvertCashUsdForm(){
       const usd = r2(num('cv-usd')), ratio = num('cv-ratio');
       if(!usd || usd<=0){ modalErr('أدخل مبلغ صحيح.'); return; }
       if(!(ratio>0)){ modalErr('أدخل النسبة.'); return; }
-      if(usd > bal){ modalErr('الدولار الكاش المتوفر غير كافي.'); return; }
       const { error } = await supa.rpc('fn_convert_cash_usd', {
         p_usd_spent:usd, p_ratio:ratio,
         p_date:document.getElementById('cv-date').value,
@@ -3455,7 +3447,6 @@ function openTransferForm(){
       const notes = document.getElementById('t-notes').value.trim() || null;
       if(from===to){ modalErr('اختار حسابين مختلفين.'); return; }
       if(!amt || amt<=0){ modalErr('دخّل مبلغ صحيح.'); return; }
-      if(S.balances[from] < amt){ modalErr('الرصيد غير كافي في '+ACCOUNTS[from]+'.'); return; }
       const { error } = await supa.rpc('fn_transfer', {p_from_account:from, p_to_account:to, p_amount:amt, p_transfer_date:date, p_note:notes});
       if(error){ modalErr(error.message); return; }
       closeModal(); await refresh();
@@ -3609,7 +3600,6 @@ function openBalanceSaleForm(){
       const agentPhone = document.getElementById('bs-agent-phone').value.trim() || null;
       let paid = status==='paid'? received : status==='partial'? Number(document.getElementById('bs-paid').value||0) : 0;
       if(!phone || phone<=0){ modalErr('أدخل كمية رصيد صحيحة.'); return; }
-      if(phone > S.balances.phone){ modalErr('رصيد الهاتف غير كافي.'); return; }
       if(!received || received<0){ modalErr('أدخل المبلغ المستلم.'); return; }
       if(status==='partial' && (paid<=0 || paid>=received)){ modalErr('المبلغ الجزئي لازم يكون بين 0 و'+received+'.'); return; }
       if(status!=='paid' && !agentName){ modalErr('اسم الوسيط مطلوب للدين أو الاستلام الجزئي.'); return; }
@@ -3864,7 +3854,6 @@ function openUsdtSaleForm(){
       const notes = document.getElementById('us-notes').value.trim() || null;
       const date = document.getElementById('us-date').value;
       if(!qty || qty<=0){ modalErr('أدخل كمية صحيحة.'); return; }
-      if(qty > usdBalance() + 1e-9 && !confirm('رأس المال (USDT) المسجّل '+fmtUSD(usdBalance())+' أقل من الكمية ('+qty+' USDT).\nلو الـ USDT مستلف أو مش مسجّل، تقدر تكمّل وراس المال راح يصير '+fmtUSD(usdBalance()-qty)+'.\n\nتكمّل البيع؟')) return;
       if(usd<0 || lydPart<0){ modalErr('المبالغ لازم تكون موجبة.'); return; }
       if(usd>0 && !(usdRate>0)){ modalErr('لا يوجد متوسط تكلفة للدولار — سجّل شراء دولار أو حدد سعر الصرف الاحتياطي في الإعدادات.'); return; }
       const usdVal = usd>0 ? r2(usd*usdRate) : 0;
@@ -4067,7 +4056,6 @@ function openExpenseForm(){
         const acc = document.getElementById('e-acc').value;
         const cat = document.getElementById('e-cat').value.trim() || null;
         if(!amt || amt<=0){ modalErr('دخّل مبلغ صحيح.'); return; }
-        if(S.balances[acc] < amt){ modalErr('الرصيد غير كافي.'); return; }
         const { error } = await supa.rpc('fn_add_expense', {p_amount:amt, p_account:acc, p_category:cat, p_expense_date:date, p_note:notes});
         if(error){ modalErr(error.message); return; }
       } else {
@@ -4135,7 +4123,6 @@ function openWithdrawalForm(){
       const date = document.getElementById('w-date').value;
       const notes = document.getElementById('w-notes').value.trim() || null;
       if(!amt || amt<=0){ modalErr('دخّل مبلغ صحيح.'); return; }
-      if(S.balances[acc] < amt){ modalErr('الرصيد غير كافي.'); return; }
       const { error } = await supa.rpc('fn_add_withdrawal', {p_amount:amt, p_source_account:acc, p_withdrawal_date:date, p_note:notes});
       if(error){ modalErr(error.message); return; }
       closeModal(); await refresh();
