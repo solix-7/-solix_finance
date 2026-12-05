@@ -344,7 +344,7 @@ function openSetupGuide(){
 }
 
 /* ================= BOOTSTRAP ================= */
-const APP_BUILD = 'SOLIX_FINANCE_BUILD_34';
+const APP_BUILD = 'SOLIX_FINANCE_BUILD_35';
 console.log(APP_BUILD);
 
 function cleanStr(s){ return (s||'').replace(/[^\x20-\x7E]/g, '').trim().replace(/\/+$/,''); }
@@ -606,12 +606,12 @@ function render(){
   const views = {
     dashboard: viewDashboard, sales: viewSales, products: viewProducts, usd: viewUsd,
     balances: viewBalances, debts: viewDebts, expenses: viewExpenses, withdrawals: viewWithdrawals,
-    reports: viewReports, ledger: viewLedger, settings: viewSettings, balanceSales: viewBalanceSales, visa: viewVisa,
+    reports: viewReports, ledger: viewLedger, settings: viewSettings, balanceSales: viewBalanceSales, visa: viewVisa, salaries: viewSalaries,
     usdtSales: viewUsdtSales, charts: viewCharts, cashUsd: viewCashUsd,
   };
   const titleMap = {dashboard:'SOLIX Finance', sales:'المبيعات', products:'المنتجات', usd:'رأس المال بالدولار',
     balances:'أرصدة الدينار', debts:'الديون', expenses:'مصروفات المتجر', withdrawals:'السحوبات الشخصية',
-    reports:'التقارير', ledger:'سجل العمليات', settings:'الإعدادات', balanceSales:'محفظة رصيد ليبيانا', visa:'محفظة الفيزا',
+    reports:'التقارير', ledger:'سجل العمليات', settings:'الإعدادات', balanceSales:'محفظة رصيد ليبيانا', visa:'محفظة الفيزا', salaries:'الرواتب',
     usdtSales:'بيع USDT', charts:'الرسوم البيانية', cashUsd:'الدولار الكاش'};
   const showBack = S.view !== 'dashboard';
   app.innerHTML = `
@@ -658,7 +658,7 @@ function goToView(v){
 function openDrawer(){
   const items = [
     ['products','products','المنتجات'],['usd','usd','رأس المال بالدولار'],['cashUsd','usd','الدولار الكاش'],['balances','balances','أرصدة الدينار'],
-    ['balanceSales','balances','محفظة رصيد ليبيانا'],['visa','usd','محفظة الفيزا'],['usdtSales','usd','بيع USDT'],
+    ['balanceSales','balances','محفظة رصيد ليبيانا'],['visa','usd','محفظة الفيزا'],['salaries','expenses','الرواتب'],['usdtSales','usd','بيع USDT'],
     ['debts','debts','الديون'],['expenses','expenses','مصروفات المتجر'],['withdrawals','withdraw','السحوبات الشخصية'],
     ['reports','reports','التقارير'],['charts','reports','الرسوم البيانية'],['settings','settings','الإعدادات'],
   ];
@@ -2580,6 +2580,134 @@ function salesListHtml(list){
   }).join('');
 }
 
+/* ================= BUILD 35: الرواتب ================= */
+/* الراتب = مصروف بتصنيف "رواتب". يُدفع من منتج (مثل iTunes تركيا) بتكلفته، أو مبلغ مباشر من حساب. */
+const SALARY_CAT = 'رواتب';
+const EMPLOYEES = [
+  { id:'claude', name:'Claude', role:'مطوّر المنظومة ومساعد التشغيل', avatar:'C', grad:'linear-gradient(140deg,#D97757,#8A3B1F)',
+    salaryText:'999.99 ليرة تركية — iTunes تركيا', pay:{ category:'iTunes', region:'تركيا', qty:999.99 } },
+];
+const monthKey = d => String(d||'').slice(0,7);
+const AR_MONTHS = ['يناير','فبراير','مارس','أبريل','مايو','يونيو','يوليو','أغسطس','سبتمبر','أكتوبر','نوفمبر','ديسمبر'];
+const monthTitle = m => { const [y,mm] = String(m).split('-'); return (AR_MONTHS[Number(mm)-1]||mm)+' '+y; };
+function salaryExpenses(emp){
+  return S.expenses.filter(e=> e.category===SALARY_CAT && (!emp || String(e.note||'').includes(emp.name)))
+    .sort((a,b)=> String(b.expense_date).localeCompare(String(a.expense_date)));
+}
+function salaryMonthOf(e){ const m = /(\d{4}-\d{2})/.exec(e.note||''); return m ? m[1] : monthKey(e.expense_date); }
+function salaryProductFor(emp){
+  const p = emp.pay;
+  return S.products.find(x=> x.active && normTxt(x.category)===p.category && normTxt(x.region)===p.region && x.pricing_mode==='counter')
+      || S.products.find(x=> x.active && normTxt(x.category)===p.category && normTxt(x.region)===p.region);
+}
+function productExpenseCost(prod, qty){
+  if(!prod) return 0;
+  if(isBalanceProduct(prod)) return Number(prod.balance_units)*qty*avgUnitCost();
+  return prod.cost_currency==='LYD' ? Number(prod.cost_lyd||0)*qty : Number(prod.cost_usd||0)*qty*currentCostRate();
+}
+function totalSalaries(from){ return S.expenses.filter(e=>e.category===SALARY_CAT && (!from || e.expense_date>=from)).reduce((a,e)=>a+Number(e.amount),0); }
+
+function viewSalaries(){
+  const c = document.getElementById('content');
+  const thisM = monthKey(todayISO());
+  c.innerHTML = `
+    <div class="card hero">
+      <div class="label">إجمالي الرواتب هذا الشهر</div>
+      <div class="big">${fmtLYD(totalSalaries(startOfMonth()))}</div>
+      <div class="sub-row"><span>الإجمالي من البداية</span><span>${fmtLYD(totalSalaries(null))}</span></div>
+    </div>
+    ${EMPLOYEES.map(emp=>{
+      const list = salaryExpenses(emp);
+      const paidThis = list.some(e=> salaryMonthOf(e)===thisM);
+      const prod = salaryProductFor(emp);
+      const est = productExpenseCost(prod, emp.pay.qty);
+      return `
+      <div class="card">
+        <div style="display:flex;align-items:center;gap:12px;">
+          <span class="blogo blogo-txt" style="width:50px;height:50px;border-radius:15px;background:${emp.grad};font-size:22px;">${emp.avatar}</span>
+          <div style="flex:1;min-width:0;"><div style="font-weight:900;font-size:17px;">${emp.name}</div><div style="font-size:12.5px;color:var(--sub);">${emp.role}</div></div>
+          <span class="sx-tag ${paidThis?'paid':'debt'}">${paidThis?'✓ مصروف '+monthTitle(thisM):'لم يُصرف '+monthTitle(thisM)}</span>
+        </div>
+        <div class="sub-row"><span>الراتب الشهري</span><span>${emp.salaryText}</span></div>
+        <div class="sub-row"><span>تكلفته الحالية تقريبًا</span><span>${prod?fmtLYD(est):'<span class="orange">منتج iTunes تركيا غير موجود</span>'}</span></div>
+        <button class="${paidThis?'secondary':'primary'}" data-pay="${emp.id}" style="margin-top:10px;">${paidThis?'صرف راتب إضافي':'صرف راتب '+monthTitle(thisM)}</button>
+        ${list.length?`<div class="section-title" style="margin:14px 0 4px;">السجل</div>
+        ${list.map(e=>`<div class="list-item tap" data-exp="${e.id}" style="padding:9px 0;">
+          <div class="l"><div class="name" style="font-size:13.5px;">${monthTitle(salaryMonthOf(e))}</div><div class="meta">${e.expense_date}${e.product_id?' · من المنتجات':e.account?' · '+ACCOUNTS[e.account]:''}</div></div>
+          <div class="amt orange" style="font-size:13.5px;">-${fmtLYD(e.amount)}</div></div>`).join('')}`:''}
+      </div>`;}).join('')}
+    <div class="help" style="margin:0 4px;">الرواتب تنحسب ضمن المصروفات، وتنخصم من صافي الربح في التقارير.</div>
+  `;
+  c.querySelectorAll('[data-pay]').forEach(b=> b.onclick = () => openPaySalaryForm(EMPLOYEES.find(e=>e.id===b.dataset.pay)));
+  c.querySelectorAll('[data-exp]').forEach(el=> el.onclick = () => openExpenseDetail(S.expenses.find(e=>e.id===el.dataset.exp)));
+  showFab(()=> openPaySalaryForm(EMPLOYEES[0]));
+}
+
+function openPaySalaryForm(emp){
+  const prodDefault = salaryProductFor(emp);
+  const active = sortProducts(S.products.filter(p=>p.active));
+  const thisM = monthKey(todayISO());
+  let mode = 'product';
+  openModal('صرف راتب — '+emp.name, `
+    <label class="field">الشهر</label>
+    <input id="sp-month" type="month" value="${thisM}">
+    <label class="field">طريقة الدفع</label>
+    <div class="seg" id="sp-mode"><button data-v="product" class="active">من المنتجات</button><button data-v="direct">مبلغ مباشر</button></div>
+    <div id="sp-prod-wrap">
+      <label class="field">المنتج</label>
+      <select id="sp-prod">${active.map(p=>`<option value="${p.id}" ${prodDefault&&p.id===prodDefault.id?'selected':''}>${productLabel(p)}</option>`).join('')}</select>
+      <label class="field">الكمية / القيمة</label>
+      <input id="sp-qty" type="number" step="0.01" value="${emp.pay.qty}">
+    </div>
+    <div id="sp-direct-wrap" class="hide">
+      <label class="field">المبلغ (د.ل)</label>
+      <input id="sp-amt" type="number" step="0.01">
+      <label class="field">من حساب</label>
+      <select id="sp-acc"><option value="bank">بنك</option><option value="cash">كاش</option></select>
+    </div>
+    <div class="card" style="margin:12px 0;">
+      <div class="sub-row" style="margin-top:0;"><span>تكلفة الراتب</span><span id="sp-cost" class="orange">—</span></div>
+      <div class="help" id="sp-note" style="margin:4px 0 0;"></div>
+    </div>
+    <label class="field">تاريخ الصرف</label>
+    <input id="sp-date" type="date" value="${todayISO()}">
+    <button class="primary" id="sp-save">صرف الراتب</button>
+  `, ()=>{
+    const $ = id => document.getElementById(id);
+    const prod = () => S.products.find(p=>p.id===$('sp-prod').value);
+    const upd = () => {
+      if(mode==='product'){
+        const p = prod(), q = Number($('sp-qty').value||0);
+        $('sp-cost').textContent = p ? fmtLYD(productExpenseCost(p, q)) : '—';
+        $('sp-note').textContent = !p ? '' : isBalanceProduct(p) ? 'ينخصم من محفظة رصيد ليبيانا.' : p.cost_currency==='LYD' ? 'تكلفة بالدينار.' : 'ينخصم من رأس مال USDT بتكلفة المنتج.';
+      } else { $('sp-cost').textContent = fmtLYD(Number($('sp-amt').value||0)); $('sp-note').textContent = ''; }
+    };
+    document.querySelectorAll('#sp-mode button').forEach(b=> b.onclick = () => { mode=b.dataset.v; document.querySelectorAll('#sp-mode button').forEach(x=>x.classList.remove('active')); b.classList.add('active');
+      $('sp-prod-wrap').classList.toggle('hide', mode!=='product'); $('sp-direct-wrap').classList.toggle('hide', mode!=='direct'); upd(); });
+    ['sp-prod','sp-qty','sp-amt'].forEach(id=> { $(id).oninput = upd; $(id).onchange = upd; });
+    upd();
+    $('sp-save').onclick = async () => {
+      const m = $('sp-month').value || thisM;
+      const note = 'راتب '+emp.name+' — '+m;
+      if(salaryExpenses(emp).some(e=>salaryMonthOf(e)===m) && !confirm('راتب '+monthTitle(m)+' مصروف قبل. تصرف مرة ثانية؟')) return;
+      const btn = $('sp-save'); btn.disabled = true; btn.textContent = 'جاري الصرف...';
+      let error;
+      if(mode==='product'){
+        const p = prod(), q = Number($('sp-qty').value);
+        if(!p || !(q>0)){ btn.disabled=false; btn.textContent='صرف الراتب'; modalErr('اختر المنتج والكمية.'); return; }
+        ({ error } = await supa.rpc('fn_add_product_expense', {p_product_id:p.id, p_quantity:q, p_account: p.cost_currency==='LYD' && !isBalanceProduct(p) ? 'bank' : null,
+          p_category:SALARY_CAT, p_expense_date:$('sp-date').value, p_note:note}));
+      } else {
+        const a = Number($('sp-amt').value);
+        if(!(a>0)){ btn.disabled=false; btn.textContent='صرف الراتب'; modalErr('أدخل المبلغ.'); return; }
+        ({ error } = await supa.rpc('fn_add_expense', {p_amount:a, p_account:$('sp-acc').value, p_category:SALARY_CAT, p_expense_date:$('sp-date').value, p_note:note}));
+      }
+      if(error){ btn.disabled=false; btn.textContent='صرف الراتب'; modalErr(error.message); return; }
+      closeModal(); await refresh(); toast('✓ انصرف راتب '+emp.name+' — '+monthTitle(m));
+    };
+  });
+}
+
 async function moveCategory(name, dir){
   const cats = productCategories().filter(c=>c.name!==UNCATEGORIZED).map(c=>c.name);
   const i = cats.indexOf(name);
@@ -4279,7 +4407,8 @@ function viewReports(){
     <div class="section-title">المصروفات والسحوبات</div>
     <div class="card">
       <div class="sub-row" style="margin-top:0;"><span>إجمالي الربح (كل المصادر)</span><span class="green">${fmtLYD(combinedProfitInRange(null))}</span></div>
-      <div class="sub-row"><span>مصروفات المتجر</span><span class="orange">-${fmtLYD(totalStoreExpenses())}</span></div>
+      <div class="sub-row"><span>مصروفات المتجر (بدون الرواتب)</span><span class="orange">-${fmtLYD(totalStoreExpenses()-totalSalaries(null))}</span></div>
+      <div class="sub-row tap" data-go="salaries"><span>الرواتب (هذا الشهر ${fmtLYD(totalSalaries(startOfMonth()))})</span><span class="orange">-${fmtLYD(totalSalaries(null))}</span></div>
       <div class="sub-row" style="font-weight:700;color:var(--text);"><span>صافي الربح (بعد مصروفات المتجر)</span><span class="green">${fmtLYD(combinedProfitInRange(null)-totalStoreExpenses())}</span></div>
       <div class="sub-row"><span>السحوبات الشخصية (ما تنقصش من الربح)</span><span>${fmtLYD(totalWithdrawals())}</span></div>
     </div>
