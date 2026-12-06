@@ -366,7 +366,7 @@ function openSetupGuide(){
 }
 
 /* ================= BOOTSTRAP ================= */
-const APP_BUILD = 'SOLIX_FINANCE_BUILD_41';
+const APP_BUILD = 'SOLIX_FINANCE_BUILD_42';
 console.log(APP_BUILD);
 
 function cleanStr(s){ return (s||'').replace(/[^\x20-\x7E]/g, '').trim().replace(/\/+$/,''); }
@@ -556,7 +556,7 @@ function usdBalance(){
   },0);
   return cap + purchased - outflow - usdtSold + converted - productExpenseUsd;
 }
-function avgUsdCost(){
+function avgUsdCostLegacy(){
   const totalUsd = S.usdPurchases.reduce((a,p)=>a+Number(p.amount_usd),0)
                  + S.usdConversions.reduce((a,c)=>a+Number(c.usdt_received),0);
   if(totalUsd<=0) return null;
@@ -2914,6 +2914,42 @@ function openDrawer(){
   document.body.appendChild(wrap);
   wrap.querySelector('#dr-ov').onclick = () => wrap.remove();
   wrap.querySelectorAll('.dt-tile').forEach(el=> el.onclick = () => { wrap.remove(); goToView(el.dataset.v); });
+}
+
+/* ================= BUILD 42: متوسط تكلفة USDT — متوسط مرجّح على الرصيد الفعلي ================= */
+/* كل خروج يسحب بالمتوسط الحالي، ولما الرصيد يوصل صفر (أو أقل) تبدأ الدفعة الجديدة بسعرها هي. */
+function usdWacState(){
+  const ev = [];
+  const k = (d,c) => String(d||'')+'|'+String(c||'');
+  S.usdPurchases.forEach(p=> ev.push({key:k(p.purchase_date,p.created_at), q:+p.amount_usd, lyd:+p.amount_usd*+p.rate}));
+  S.usdConversions.forEach(c=> ev.push({key:k(c.conversion_date,c.created_at), q:+c.usdt_received, lyd:+c.cost_lyd}));
+  S.sales.forEach(s=>{ if(s.cost_currency!=='LYD'){ const q=+(s.cost_usd||0)*+s.quantity; if(q>0) ev.push({key:k(s.sale_date,s.created_at), q:-q}); } });
+  S.usdtSales.forEach(u=> ev.push({key:k(u.sale_date,u.created_at), q:-(+u.quantity_usdt)}));
+  S.expenses.forEach(e=>{
+    if(!e.product_id || !e.quantity) return;
+    const p = S.products.find(x=>x.id===e.product_id);
+    if(p && p.cost_currency==='USD') ev.push({key:k(e.expense_date,e.created_at), q:-(+p.cost_usd||0)*+e.quantity});
+  });
+  ev.sort((a,b)=> a.key<b.key?-1:a.key>b.key?1:(b.q-a.q)); // في نفس اللحظة: الدخول قبل الخروج
+  let qty = Number(S.settings?.initial_capital_usd||0), val = null, last = null; // رأس المال الأولي بلا تكلفة معروفة → يأخذ سعر أول دفعة
+  for(const e of ev){
+    if(e.q>0){
+      if(qty<=1e-9){ qty=0; val=0; }
+      if(val===null){ val = qty*(e.lyd/e.q); }
+      qty += e.q; val += e.lyd; last = e.lyd/e.q;
+    }else{
+      const avg = (val!==null && qty>0) ? val/qty : null;
+      qty += e.q;
+      if(qty<=1e-9){ val = (val===null?null:0); }
+      else if(avg!==null){ val = qty*avg; }
+    }
+  }
+  return { qty, last, avg: (val!==null && qty>1e-9) ? val/qty : null };
+}
+function avgUsdCost(){
+  const st = usdWacState();
+  if(st.avg) return st.avg;
+  return st.last || avgUsdCostLegacy(); // الرصيد صفر أو سالب: سعر آخر دفعة
 }
 
 async function moveCategory(name, dir){
