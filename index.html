@@ -267,6 +267,16 @@ input:focus,select:focus,textarea:focus{border-color:#00D4FF;box-shadow:0 0 0 3p
 .bottomnav .bn-logo{display:block;width:23px;height:23px;margin:0 auto 1px;border-radius:7px;overflow:hidden;opacity:.75;transition:opacity .2s,box-shadow .2s;}
 .bottomnav .bn-logo img{width:100%;height:100%;object-fit:cover;display:block;}
 .bottomnav button.active .bn-logo{opacity:1;box-shadow:0 0 0 2px rgba(0,212,255,.6),0 0 12px rgba(160,90,230,.6);}
+
+/* تقرير الأرباح: داخل / خارج / ربح */
+.rp-flow{display:grid;grid-template-columns:repeat(3,1fr);gap:8px;margin:8px 0 10px;}
+.rp-box{border-radius:14px;padding:10px 6px;text-align:center;border:1px solid var(--border);}
+.rp-box.in{background:linear-gradient(160deg,rgba(0,212,255,.16),rgba(0,212,255,.03));border-color:rgba(0,212,255,.3);}
+.rp-box.out{background:linear-gradient(160deg,rgba(255,92,122,.16),rgba(255,92,122,.03));border-color:rgba(255,92,122,.3);}
+.rp-box.pf{background:linear-gradient(160deg,rgba(0,230,118,.16),rgba(0,230,118,.03));border-color:rgba(0,230,118,.3);}
+.rp-k{font-size:11px;color:var(--sub);font-weight:700;}
+.rp-v{font-size:14px;font-weight:900;margin-top:3px;white-space:nowrap;}
+.rp-box.in .rp-v{color:#5FE3FF;} .rp-box.out .rp-v{color:#FF7A93;} .rp-box.pf .rp-v{color:#3BF08F;}
 </style>
 </head>
 <body>
@@ -366,7 +376,7 @@ function openSetupGuide(){
 }
 
 /* ================= BOOTSTRAP ================= */
-const APP_BUILD = 'SOLIX_FINANCE_BUILD_42';
+const APP_BUILD = 'SOLIX_FINANCE_BUILD_43';
 console.log(APP_BUILD);
 
 function cleanStr(s){ return (s||'').replace(/[^\x20-\x7E]/g, '').trim().replace(/\/+$/,''); }
@@ -4565,15 +4575,27 @@ function viewReports(){
       const usdtList = from? S.usdtSales.filter(u=>u.sale_date>=from) : S.usdtSales;
       const usdtProfit = usdtList.reduce((a,u)=>a+Number(u.profit_lyd),0);
       const commission = balanceCommissionOn(b=> from? b.sale_date>=from : true);
+      const bsList = from? S.balanceSales.filter(b=>b.sale_date>=from) : S.balanceSales;
+      const totalProfit = combinedProfitInRange(from);
+      const revenue = list.reduce((a,s)=>a+Number(s.total_sales_lyd),0)
+                    + usdtList.reduce((a,u)=>a+Number(u.total_sales_lyd||0),0)
+                    + bsList.reduce((a,b)=>a+Number(b.amount_received||0),0);
+      const outCost = revenue - totalProfit;
       return `
       <div class="card">
         <div class="label">${label}</div>
+        <div class="rp-flow">
+          <div class="rp-box in"><div class="rp-k">⬇️ العائدات</div><div class="rp-v">${fmtLYD(revenue)}</div></div>
+          <div class="rp-box out"><div class="rp-k">⬆️ التكلفة</div><div class="rp-v">${fmtLYD(outCost)}</div></div>
+          <div class="rp-box pf"><div class="rp-k">✨ الربح</div><div class="rp-v">${fmtLYD(totalProfit)}</div></div>
+        </div>
         <div class="sub-row" style="margin-top:0;"><span>مبيعات المنتجات</span><span>${fmtLYD(list.reduce((a,s)=>a+Number(s.total_sales_lyd),0))} · ${list.length} عملية</span></div>
-        <div class="sub-row"><span>التكلفة</span><span>${fmtLYD(costSum(list))}</span></div>
+        <div class="sub-row"><span>تكلفة المنتجات</span><span>${fmtLYD(costSum(list))}</span></div>
         <div class="sub-row"><span>ربح المنتجات</span><span class="green">${fmtLYD(profitSum(list))} (${fmtPct(margin(list))})</span></div>
+        ${usdtList.length?`<div class="sub-row"><span>مبيعات USDT</span><span>${fmtLYD(usdtList.reduce((a,u)=>a+Number(u.total_sales_lyd||0),0))} · تكلفة ${fmtLYD(usdtList.reduce((a,u)=>a+Number(u.cost_lyd||0),0))}</span></div>`:''}
         ${usdtList.length?`<div class="sub-row"><span>ربح USDT</span><span class="green">${fmtLYD(usdtProfit)}</span></div>`:''}
         ${Math.abs(commission)>0.005?`<div class="sub-row"><span>بيع رصيد لوسطاء</span><span class="${commission>0?'orange':'green'}">${commission>0?'-':'+'}${fmtLYD(Math.abs(commission))}</span></div>`:''}
-        <div class="sub-row" style="font-weight:700;color:var(--text);"><span>إجمالي الربح</span><span class="green">${fmtLYD(combinedProfitInRange(from))}</span></div>
+        <div class="sub-row" style="font-weight:700;color:var(--text);"><span>إجمالي الربح</span><span class="green">${fmtLYD(totalProfit)}</span></div>
       </div>`;}).join('')}
 
     <div class="section-title">الربح حسب المنتج</div>
