@@ -277,6 +277,17 @@ input:focus,select:focus,textarea:focus{border-color:#00D4FF;box-shadow:0 0 0 3p
 .rp-k{font-size:11px;color:var(--sub);font-weight:700;}
 .rp-v{font-size:14px;font-weight:900;margin-top:3px;white-space:nowrap;}
 .rp-box.in .rp-v{color:#5FE3FF;} .rp-box.out .rp-v{color:#FF7A93;} .rp-box.pf .rp-v{color:#3BF08F;}
+/* العائدات حسب الحساب */
+.rs-wrap{background:rgba(0,212,255,.05);border:1px solid rgba(0,212,255,.18);border-radius:14px;padding:4px 10px;margin:-2px 0 10px;}
+.rs-row{display:flex;align-items:center;gap:10px;padding:7px 0;border-bottom:1px dashed rgba(143,176,204,.14);}
+.rs-row:last-child{border-bottom:0;}
+.rs-ic{width:30px;height:30px;border-radius:9px;display:flex;align-items:center;justify-content:center;font-size:15px;flex-shrink:0;overflow:hidden;box-shadow:0 4px 10px rgba(0,0,0,.4);}
+.rs-ic img{width:100%;height:100%;object-fit:cover;}
+.rs-n{flex:1;font-size:13px;font-weight:700;color:var(--text);display:flex;flex-direction:column;line-height:1.25;}
+.rs-face{font-size:11px;font-weight:600;color:var(--sub);filter:blur(2.2px);opacity:.75;cursor:pointer;transition:filter .2s,opacity .2s;width:max-content;}
+.rs-face.show{filter:none;opacity:1;}
+.rs-v{font-size:13.5px;font-weight:800;color:#5FE3FF;white-space:nowrap;}
+.rs-v.red{color:#FF7A93;}
 </style>
 </head>
 <body>
@@ -376,7 +387,7 @@ function openSetupGuide(){
 }
 
 /* ================= BOOTSTRAP ================= */
-const APP_BUILD = 'SOLIX_FINANCE_BUILD_43';
+const APP_BUILD = 'SOLIX_FINANCE_BUILD_44';
 console.log(APP_BUILD);
 
 function cleanStr(s){ return (s||'').replace(/[^\x20-\x7E]/g, '').trim().replace(/\/+$/,''); }
@@ -2962,6 +2973,54 @@ function avgUsdCost(){
   return st.last || avgUsdCostLegacy(); // الرصيد صفر أو سالب: سعر آخر دفعة
 }
 
+/* ================= BUILD 44: العائدات حسب الحساب ================= */
+function revenueSplit(from){
+  const lr = libyanaRate(), inR = d => !from || String(d||'')>=from;
+  const B = {bank:0, cash:0, phoneU:0, phoneV:0, usd:0, debt:0};
+  const add = (acc, amt) => { amt = Number(amt)||0; if(!amt) return;
+    if(acc==='phone'){ B.phoneU += amt; B.phoneV += amt/lr; } else if(acc==='bank'||acc==='cash'){ B[acc] += amt; } else { B.cash += amt; } };
+  const linkOf = p => p.sale_id || p.usdt_sale_id || p.balance_sale_id;
+  // المنتجات
+  S.sales.filter(s=>!s.deleted && inR(s.sale_date)).forEach(s=>{
+    const dps = S.debtPayments.filter(d=>d.sale_id===s.id);
+    const later = dps.reduce((a,d)=>a+Number(d.amount),0);
+    add(s.payment_account, Math.max(0, Number(s.paid_amount||0) - later));
+    dps.forEach(d=> add(d.account, d.amount));
+    B.debt += Number(s.remaining_amount||0);
+  });
+  // USDT
+  (S.usdtSales||[]).filter(u=>inR(u.sale_date)).forEach(u=>{
+    const ps = (S.usdtSalePayments||[]).filter(p=>linkOf(p)===u.id);
+    const later = ps.reduce((a,p)=>a+Number(p.amount),0);
+    add(u.payment_account, Math.max(0, Number(u.paid_amount||0) - later));
+    ps.forEach(p=> add(p.account, p.amount));
+    B.usd += Number(u.usd_received||0)*Number(u.usd_rate||0);
+    B.debt += Number(u.remaining_amount||0);
+  });
+  // بيع رصيد لوسطاء
+  (S.balanceSales||[]).filter(b=>inR(b.sale_date)).forEach(b=>{
+    const ps = (S.balanceSalePayments||[]).filter(p=>linkOf(p)===b.id);
+    const later = ps.reduce((a,p)=>a+Number(p.amount),0);
+    add(b.destination_account, Math.max(0, Number(b.paid_amount||0) - later));
+    ps.forEach(p=> add(p.account, p.amount));
+    B.debt += Number(b.remaining_amount||0);
+  });
+  B.total = B.bank + B.cash + B.phoneV + B.usd + B.debt;
+  return B;
+}
+function revenueSplitHtml(B){
+  const ic = (e,g) => `<span class="rs-ic" style="background:${g};">${e}</span>`;
+  const lib = (typeof BRAND_ART!=='undefined' && BRAND_ART['ليبيانا']) ? `<span class="rs-ic"><img src="${BRAND_ART['ليبيانا']}" alt=""></span>` : ic('📱','linear-gradient(140deg,#8E2DE2,#4A00E0)');
+  const rows = [
+    B.bank>0.005 && `<div class="rs-row">${ic('🏦','linear-gradient(140deg,#0099CC,#003A5C)')}<span class="rs-n">مصرف</span><span class="rs-v">${fmtLYD(B.bank)}</span></div>`,
+    B.cash>0.005 && `<div class="rs-row">${ic('💵','linear-gradient(140deg,#2E7D32,#0B3D12)')}<span class="rs-n">كاش</span><span class="rs-v">${fmtLYD(B.cash)}</span></div>`,
+    B.phoneU>0.005 && `<div class="rs-row">${lib}<span class="rs-n">رصيد ليبيانا<small class="rs-face" title="القيمة الاسمية">${fmtUnits(B.phoneU)} رصيد</small></span><span class="rs-v">${fmtLYD(B.phoneV)}</span></div>`,
+    B.usd>0.005 && `<div class="rs-row">${ic('💲','linear-gradient(140deg,#26A17B,#0D5C3E)')}<span class="rs-n">دولار كاش</span><span class="rs-v">${fmtLYD(B.usd)}</span></div>`,
+    B.debt>0.005 && `<div class="rs-row">${ic('🧾','linear-gradient(140deg,#FF2D55,#7A0A22)')}<span class="rs-n">ديون لسه ما تسددت</span><span class="rs-v red">${fmtLYD(B.debt)}</span></div>`,
+  ].filter(Boolean);
+  return rows.length ? `<div class="rs-wrap">${rows.join('')}</div>` : '';
+}
+
 async function moveCategory(name, dir){
   const cats = productCategories().filter(c=>c.name!==UNCATEGORIZED).map(c=>c.name);
   const i = cats.indexOf(name);
@@ -4577,9 +4636,8 @@ function viewReports(){
       const commission = balanceCommissionOn(b=> from? b.sale_date>=from : true);
       const bsList = from? S.balanceSales.filter(b=>b.sale_date>=from) : S.balanceSales;
       const totalProfit = combinedProfitInRange(from);
-      const revenue = list.reduce((a,s)=>a+Number(s.total_sales_lyd),0)
-                    + usdtList.reduce((a,u)=>a+Number(u.total_sales_lyd||0),0)
-                    + bsList.reduce((a,b)=>a+Number(b.amount_received||0),0);
+      const split = revenueSplit(from);
+      const revenue = split.total;
       const outCost = revenue - totalProfit;
       return `
       <div class="card">
@@ -4589,6 +4647,7 @@ function viewReports(){
           <div class="rp-box out"><div class="rp-k">⬆️ التكلفة</div><div class="rp-v">${fmtLYD(outCost)}</div></div>
           <div class="rp-box pf"><div class="rp-k">✨ الربح</div><div class="rp-v">${fmtLYD(totalProfit)}</div></div>
         </div>
+        ${revenueSplitHtml(split)}
         <div class="sub-row" style="margin-top:0;"><span>مبيعات المنتجات</span><span>${fmtLYD(list.reduce((a,s)=>a+Number(s.total_sales_lyd),0))} · ${list.length} عملية</span></div>
         <div class="sub-row"><span>تكلفة المنتجات</span><span>${fmtLYD(costSum(list))}</span></div>
         <div class="sub-row"><span>ربح المنتجات</span><span class="green">${fmtLYD(profitSum(list))} (${fmtPct(margin(list))})</span></div>
@@ -4674,6 +4733,7 @@ function viewReports(){
     </div>
   `;
   c.querySelectorAll('[data-go]').forEach(el=> el.onclick = () => goToView(el.dataset.go));
+  c.querySelectorAll('.rs-face').forEach(el=> el.onclick = () => el.classList.toggle('show'));
   c.querySelectorAll('#rep-range button').forEach(b=> b.onclick = () => { S.reportRange = b.dataset.r; viewReports(); });
 }
 
