@@ -337,6 +337,15 @@ input:focus,select:focus,textarea:focus{border-color:#00D4FF;box-shadow:0 0 0 3p
 .qb-accs{display:grid;grid-template-columns:repeat(3,1fr);gap:8px;}
 .qb-acc{padding:10px 4px;border-radius:12px;border:1px solid var(--border);background:rgba(16,36,60,.7);color:var(--sub);font-weight:800;font-family:inherit;font-size:13px;}
 .qb-acc.on{border-color:#00D4FF;color:#fff;background:rgba(0,212,255,.16);box-shadow:0 0 0 1px rgba(0,212,255,.3);}
+
+.cv-card{border-color:rgba(0,212,255,.35);background:linear-gradient(140deg,rgba(0,212,255,.10),rgba(123,97,255,.08));}
+.cv-head{display:flex;gap:12px;align-items:center;}
+.cv-gem{width:42px;height:42px;border-radius:13px;display:flex;align-items:center;justify-content:center;font-size:22px;background:linear-gradient(140deg,#00D4FF,#7B61FF);box-shadow:0 6px 16px rgba(0,153,204,.35);flex-shrink:0;}
+.cv-t{font-weight:900;font-size:14.5px;color:var(--text);} .cv-s{font-size:11.5px;color:var(--sub);margin-top:2px;}
+.cv-grid{display:grid;grid-template-columns:repeat(3,1fr);gap:8px;margin-top:12px;}
+.cv-grid>div{background:rgba(7,18,31,.6);border:1px solid var(--border);border-radius:12px;padding:9px 6px;text-align:center;display:flex;flex-direction:column;gap:2px;}
+.cv-grid small{font-size:10.5px;color:var(--sub);font-weight:700;} .cv-grid b{font-size:14.5px;color:#5FE3FF;font-weight:900;} .cv-grid i{font-style:normal;font-size:10.5px;color:var(--sub);}
+.cv-grid .all{border-color:rgba(0,212,255,.45);box-shadow:0 0 14px rgba(0,212,255,.15);} .cv-grid .all b{color:#fff;}
 </style>
 </head>
 <body>
@@ -436,7 +445,7 @@ function openSetupGuide(){
 }
 
 /* ================= BOOTSTRAP ================= */
-const APP_BUILD = 'SOLIX_FINANCE_BUILD_45';
+const APP_BUILD = 'SOLIX_FINANCE_BUILD_46';
 console.log(APP_BUILD);
 
 function cleanStr(s){ return (s||'').replace(/[^\x20-\x7E]/g, '').trim().replace(/\/+$/,''); }
@@ -3168,6 +3177,7 @@ function viewDayClose(){
       <div class="dc-hero-r">
         <div class="dc-k">انصرف من USDT</div><div class="dc-v">${fmtUSD(x.consumed)}</div>
         <div class="dc-k">اشتريت</div><div class="dc-v cy">${fmtUSD(x.bought)}${x.buyRate?` <small>@ ${(+x.buyRate.toFixed(3))}</small>`:''}</div>
+        ${x.bought-x.consumed>0.005?`<div class="dc-k">💎 ربح محوّل</div><div class="dc-v gr"><span dir="ltr">+${fmtUSD((convertedByDay()[D]||{usd:0}).usd)}</span></div>`:''}
         <div class="dc-k">${x.missing>=0.01?'باقي':'الحالة'}</div><div class="dc-v ${x.missing>=0.01?'red':'gr'}">${x.missing>=0.01?fmtUSD(x.missing):'✓ مكتمل'}</div>
       </div>
     </div>
@@ -3188,6 +3198,8 @@ function viewDayClose(){
       <div class="sub-row"><span>⬆️ ثمن إرجاع الدولار</span><span class="red">${fmtLYD(x.buybackCost)}</span></div>
       ${x.lydCost>0.005?`<div class="sub-row"><span>⬆️ تكاليف بالدينار (ليبيانا/فيزا)</span><span class="red">${fmtLYD(x.lydCost)}</span></div>`:''}
     </div>
+
+    ${convertedCardHtml(D)}
 
     <div class="section-title">💸 وين راح الدولار</div>
     <div class="card">
@@ -3211,7 +3223,7 @@ function viewDayClose(){
         <div class="l"><div class="name">${dcDayName(h.D)} <span style="color:var(--sub);font-weight:600;font-size:12px;">${h.D}</span></div>
           <div class="meta">انصرف ${fmtUSD(h.consumed)} · اشتريت ${fmtUSD(h.bought)}</div></div>
         <div style="text-align:left;"><div class="amt ${h.realProfit<0?'red':'green'}">${fmtLYD(h.bought>0?h.realProfit:h.recorded)}</div>
-          <div class="dc-chip ${h.closed?'ok':''}">${h.closed?'✓ مقفل':'باقي '+fmtUSD(h.missing)}</div></div>
+          <div class="dc-chip ${h.closed?'ok':''}">${h.closed?'✓ مقفل':'باقي '+fmtUSD(h.missing)}${convertedByDay()[h.D]?' · 💎 <span dir="ltr">+'+fmtUSD(convertedByDay()[h.D].usd)+'</span>':''}</div></div>
       </div>`).join('')}</div>`:''}
   `;
   const go = d => { S.dcDate = d; viewDayClose(); window.scrollTo(0,0); };
@@ -3274,6 +3286,43 @@ function openQuickBuyUsdt(o){
   });
 }
 function numVal(id){ const v = String(document.getElementById(id).value||'').replace(/[٠-٩]/g,d=>'٠١٢٣٤٥٦٧٨٩'.indexOf(d)).replace(/[٫,]/g,'.'); return Number(v)||0; }
+
+/* ================= BUILD 46: الربح المحوّل لدولار ================= */
+/* يوم فيه شراء أكثر من اللي انصرف → الزيادة ربح تحوّل لدولار (بحد أقصى ربح ذاك اليوم الفعلي) */
+function convertedByDay(){
+  const key = [S.sales, S.usdPurchases, S.usdtSales, S.expenses, S.balanceSales];
+  if(S._cvKey && S._cvKey.every((k,i)=>k===key[i])) return S._cvVal;
+  const dates = new Set(S.usdPurchases.map(p=>p.purchase_date));
+  const out = {};
+  dates.forEach(d=>{
+    const x = dayCloseData(d);
+    const extra = x.bought - x.consumed;
+    if(extra<=0.005 || !x.buyRate) return;
+    const capUsd = Math.max(0, x.realProfit)/x.buyRate;
+    const usd = Math.min(extra, capUsd);
+    if(usd>0.005) out[d] = {usd, lyd: usd*x.buyRate, rate:x.buyRate, extra};
+  });
+  S._cvKey = key; S._cvVal = out;
+  return out;
+}
+function convertedInRange(from, to){
+  const m = convertedByDay(); let usd = 0, lyd = 0, days = 0;
+  Object.keys(m).forEach(d=>{ if((!from||d>=from) && (!to||d<=to)){ usd += m[d].usd; lyd += m[d].lyd; days++; } });
+  return {usd, lyd, days};
+}
+function convertedCardHtml(D){
+  const day = convertedInRange(D, D), mon = convertedInRange(startOfMonth(), null), all = convertedInRange(null, null);
+  if(all.usd<0.005 && day.usd<0.005) return `<div class="card cv-card"><div class="cv-head"><span class="cv-gem">💎</span><div><div class="cv-t">أرباح محوّلة لدولار</div>
+    <div class="cv-s">لما تشتري أكثر من اللي انصرف، الزيادة تنحسب هنا ربح تحوّل لرأس مالك.</div></div></div></div>`;
+  return `<div class="card cv-card">
+    <div class="cv-head"><span class="cv-gem">💎</span><div><div class="cv-t">أرباح محوّلة لدولار</div><div class="cv-s">الجزء من رأس مالك اللي أصله أرباح</div></div></div>
+    <div class="cv-grid">
+      <div><small>${dcDayName(D)}</small><b dir="ltr">${day.usd>0.005?'+'+fmtUSD(day.usd):'—'}</b></div>
+      <div><small>هذا الشهر</small><b>${fmtUSD(mon.usd)}</b><i>${fmtLYD(mon.lyd)}</i></div>
+      <div class="all"><small>الإجمالي</small><b>${fmtUSD(all.usd)}</b><i>${fmtLYD(all.lyd)}</i></div>
+    </div>
+  </div>`;
+}
 
 async function moveCategory(name, dir){
   const cats = productCategories().filter(c=>c.name!==UNCATEGORIZED).map(c=>c.name);
@@ -3690,6 +3739,7 @@ function viewUsd(){
       <div class="big gold-text">${fmtUSD(usdBalance())}</div>
       <div class="sub-row"><span>رأس المال الابتدائي</span><span>${fmtUSD(S.settings.initial_capital_usd)}</span></div>
       <div class="sub-row"><span>متوسط تكلفة الدولار</span><span>${avgCost?fmtLYD(avgCost)+'/$':'—'}</span></div>
+      ${(()=>{ const cv = convertedInRange(null,null); return cv.usd>0.005?`<div class="sub-row"><span>💎 منها أرباح محوّلة</span><span style="color:#5FE3FF;font-weight:800;">${fmtUSD(cv.usd)}</span></div>`:''; })()}
       <div class="sub-row"><span>سعر الصرف الاحتياطي</span><span>${S.settings.current_exchange_rate} د.ل</span></div>
       ${!avgCost?`<div class="help" style="margin-top:8px;">لا توجد مشتريات دولار مسجلة بعد — تكلفة المبيعات حاليًا تُحسب بالسعر الاحتياطي أعلاه.</div>`:''}
     </div>
@@ -4912,6 +4962,7 @@ function viewReports(){
         ${Math.abs(commission)>0.005?`<div class="sub-row"><span>بيع رصيد لوسطاء</span><span class="${commission>0?'orange':'green'}">${commission>0?'-':'+'}${fmtLYD(Math.abs(commission))}</span></div>`:''}
         <div class="sub-row" style="font-weight:700;color:var(--text);"><span>إجمالي الربح ${realP===null?'':'(على المتوسط)'}</span><span class="green">${fmtLYD(totalProfit)}</span></div>
         ${realP===null?'':`<div class="sub-row" style="font-weight:800;color:var(--text);"><span>✨ الربح الفعلي (بسعر الإرجاع)</span><span class="${realP<0?'red':'green'}">${fmtLYD(realP)}</span></div>`}
+        ${(()=>{ const cv = convertedInRange(from, null); return cv.usd>0.005?`<div class="sub-row"><span>💎 منها ربح محوّل لدولار</span><span class="cy">${fmtUSD(cv.usd)} · ${fmtLYD(cv.lyd)}</span></div>`:''; })()}
         ${from===todayISO()?`<button class="dc-link" data-go="dayClose">⟲ إقفال اليوم وإرجاع USDT</button>`:''}
       </div>`;}).join('')}
 
