@@ -288,6 +288,55 @@ input:focus,select:focus,textarea:focus{border-color:#00D4FF;box-shadow:0 0 0 3p
 .rs-face.show{filter:none;opacity:1;}
 .rs-v{font-size:13.5px;font-weight:800;color:#5FE3FF;white-space:nowrap;}
 .rs-v.red{color:#FF7A93;}
+/* ===== إقفال اليوم ===== */
+.dc-card{border-color:rgba(0,212,255,.35);background:linear-gradient(135deg,rgba(0,153,204,.16),rgba(123,97,255,.10));}
+.dc-card-top{display:flex;align-items:center;gap:12px;}
+.dc-orb{width:42px;height:42px;border-radius:50%;display:flex;align-items:center;justify-content:center;font-size:20px;font-weight:900;color:#fff;
+  background:conic-gradient(from 0deg,#00D4FF,#7B61FF,#00D4FF);box-shadow:0 0 18px rgba(0,212,255,.45);animation:dcSpin 6s linear infinite;}
+.dc-orb.ok{background:linear-gradient(140deg,#00E676,#00643A);box-shadow:0 0 18px rgba(0,230,118,.45);animation:none;}
+@keyframes dcSpin{to{filter:hue-rotate(360deg);}}
+.dc-card-t{font-weight:900;font-size:15px;color:var(--text);}
+.dc-card-s{font-size:12px;color:var(--sub);margin-top:2px;} .dc-card-s b{color:#FFB84D;}
+.dc-card-p{font-weight:900;font-size:16px;color:#3BF08F;text-align:left;display:flex;flex-direction:column;}
+.dc-card-p small{font-size:10px;color:var(--sub);font-weight:700;} .dc-card-p.red{color:#FF7A93;}
+.dc-bar{height:6px;border-radius:6px;background:rgba(255,255,255,.07);margin-top:12px;overflow:hidden;}
+.dc-bar i{display:block;height:100%;border-radius:6px;background:linear-gradient(90deg,#00D4FF,#00E676);transition:width .4s;}
+.dc-nav{display:flex;align-items:center;justify-content:space-between;margin:2px 0 12px;text-align:center;}
+.dc-nav button{width:42px;height:42px;border-radius:14px;border:1px solid var(--border);background:rgba(16,36,60,.8);color:var(--text);font-size:24px;line-height:1;}
+.dc-nav button:disabled{opacity:.3;}
+.dc-day{font-weight:900;font-size:18px;color:var(--text);} .dc-date{font-size:12px;color:var(--sub);}
+.dc-hero{display:flex;align-items:center;gap:18px;border-color:rgba(255,184,77,.35);}
+.dc-hero.ok{border-color:rgba(0,230,118,.4);}
+.dc-ring{--p:0;width:112px;height:112px;border-radius:50%;flex-shrink:0;display:flex;align-items:center;justify-content:center;
+  background:conic-gradient(#00E676 calc(var(--p)*1%), rgba(255,255,255,.07) 0);box-shadow:0 0 24px rgba(0,212,255,.18);}
+.dc-ring>div{width:88px;height:88px;border-radius:50%;background:#07121F;display:flex;flex-direction:column;align-items:center;justify-content:center;}
+.dc-ring b{font-size:22px;color:var(--text);} .dc-ring small{font-size:10.5px;color:var(--sub);}
+.dc-hero-r{flex:1;display:grid;grid-template-columns:auto 1fr;gap:6px 10px;align-items:baseline;}
+.dc-k{font-size:12px;color:var(--sub);font-weight:700;}
+.dc-v{font-size:15px;font-weight:900;color:var(--text);text-align:left;} .dc-v small{font-size:11px;color:var(--sub);font-weight:700;}
+.dc-v.cy,.cy{color:#5FE3FF;} .dc-v.red{color:#FFB84D;} .dc-v.gr{color:#3BF08F;}
+.dc-actions{display:grid;grid-template-columns:repeat(3,1fr);gap:8px;margin:0 0 12px;}
+.dc-btn{border-radius:16px;padding:12px 6px;border:1px solid var(--border);color:var(--text);display:flex;flex-direction:column;align-items:center;gap:3px;font-family:inherit;}
+.dc-btn span{font-size:20px;line-height:1;} .dc-btn b{font-size:12.5px;} .dc-btn small{font-size:11px;color:var(--sub);font-weight:700;}
+.dc-btn.buy{background:linear-gradient(160deg,rgba(0,230,118,.22),rgba(0,230,118,.04));border-color:rgba(0,230,118,.4);}
+.dc-btn.all{background:linear-gradient(160deg,rgba(0,212,255,.22),rgba(0,212,255,.04));border-color:rgba(0,212,255,.4);}
+.dc-btn.sell{background:linear-gradient(160deg,rgba(123,97,255,.24),rgba(123,97,255,.05));border-color:rgba(123,97,255,.45);}
+.dc-btn:disabled{opacity:.4;} .dc-btn:active{transform:scale(.96);}
+.dc-profit{border-color:rgba(0,230,118,.3);}
+.dc-pl{display:flex;justify-content:space-between;align-items:flex-end;margin-bottom:6px;}
+.dc-big{font-size:26px;font-weight:900;color:#3BF08F;} .dc-big.red{color:#FF7A93;}
+.dc-mid{font-size:14px;font-weight:800;color:var(--sub);}
+.dc-tag{font-size:10px;background:rgba(255,184,77,.15);color:#FFB84D;padding:2px 6px;border-radius:6px;margin-inline-start:4px;}
+.dc-chip{font-size:10.5px;font-weight:800;color:#FFB84D;margin-top:2px;} .dc-chip.ok{color:#3BF08F;}
+.dc-link{width:100%;margin-top:10px;padding:11px;border-radius:12px;border:1px solid rgba(0,212,255,.4);background:rgba(0,212,255,.08);color:#5FE3FF;font-weight:800;font-family:inherit;}
+.qb-rate{display:flex;align-items:center;gap:10px;background:rgba(0,212,255,.07);border:1px solid rgba(0,212,255,.3);border-radius:14px;padding:10px 12px;margin-bottom:6px;}
+.qb-rate label{font-weight:800;color:var(--text);} .qb-rate span{font-size:11px;color:var(--sub);white-space:nowrap;}
+.qb-rate input{flex:1;font-size:20px;font-weight:900;text-align:center;margin:0;}
+.qb-pair,.qb-row2{display:grid;grid-template-columns:1fr 1fr;gap:10px;}
+.qb-pair input{font-size:17px;font-weight:800;}
+.qb-accs{display:grid;grid-template-columns:repeat(3,1fr);gap:8px;}
+.qb-acc{padding:10px 4px;border-radius:12px;border:1px solid var(--border);background:rgba(16,36,60,.7);color:var(--sub);font-weight:800;font-family:inherit;font-size:13px;}
+.qb-acc.on{border-color:#00D4FF;color:#fff;background:rgba(0,212,255,.16);box-shadow:0 0 0 1px rgba(0,212,255,.3);}
 </style>
 </head>
 <body>
@@ -387,7 +436,7 @@ function openSetupGuide(){
 }
 
 /* ================= BOOTSTRAP ================= */
-const APP_BUILD = 'SOLIX_FINANCE_BUILD_44';
+const APP_BUILD = 'SOLIX_FINANCE_BUILD_45';
 console.log(APP_BUILD);
 
 function cleanStr(s){ return (s||'').replace(/[^\x20-\x7E]/g, '').trim().replace(/\/+$/,''); }
@@ -651,12 +700,12 @@ function render(){
   const views = {
     dashboard: viewDashboard, sales: viewSales, products: viewProducts, usd: viewUsd,
     balances: viewBalances, debts: viewDebts, expenses: viewExpenses, withdrawals: viewWithdrawals,
-    reports: viewReports, ledger: viewLedger, settings: viewSettings, balanceSales: viewBalanceSales, visa: viewVisa, salaries: viewSalaries,
+    reports: viewReports, ledger: viewLedger, settings: viewSettings, balanceSales: viewBalanceSales, visa: viewVisa, salaries: viewSalaries, dayClose: viewDayClose,
     usdtSales: viewUsdtSales, charts: viewCharts, cashUsd: viewCashUsd,
   };
   const titleMap = {dashboard:'SOLIX Finance', sales:'المبيعات', products:'المنتجات', usd:'رأس المال بالدولار',
     balances:'أرصدة الدينار', debts:'الديون', expenses:'مصروفات المتجر', withdrawals:'السحوبات الشخصية',
-    reports:'التقارير', ledger:'سجل العمليات', settings:'الإعدادات', balanceSales:'محفظة رصيد ليبيانا', visa:'محفظة الفيزا', salaries:'الرواتب',
+    reports:'التقارير', ledger:'سجل العمليات', settings:'الإعدادات', balanceSales:'محفظة رصيد ليبيانا', visa:'محفظة الفيزا', salaries:'الرواتب', dayClose:'إقفال اليوم',
     usdtSales:'بيع USDT', charts:'الرسوم البيانية', cashUsd:'الدولار الكاش'};
   const showBack = S.view !== 'dashboard';
   app.innerHTML = `
@@ -771,6 +820,7 @@ function viewDashboard(){
 
   c.innerHTML = `
     ${hasV27()?'':migrationBannerHtml()}
+    ${dayCloseCardHtml()}
     <div class="card tap hero" data-go="usd">
       <div class="label">رأس المال بالدولار (USDT)</div>
       <div class="big gold-text">${fmtUSD(usdBalance())}</div>
@@ -2899,8 +2949,9 @@ function drawerSections(){
       {v:'balances', icon:ic('🏦','linear-gradient(140deg,#0099CC,#003A5C)'), t:'أرصدة الدينار', s:fmtLYD(lydTotal())},
       {v:'visa', icon:`<span class="dt-ic" style="background:linear-gradient(140deg,#1A1F71,#3B44C4);font-size:12px;font-weight:900;color:#fff;letter-spacing:.5px;">VISA</span>`, t:'الفيزا', s: hasV32()?fmtUSD(visaBalance()):'—'},
     ]},
-    {t:'البيع', items:[
+    {t:'البيع', two:true, items:[
       {v:'products', icon:ic('📦','linear-gradient(140deg,#00D4FF,#006C99)'), t:'المنتجات', s:S.products.filter(p=>p.active).length+' فئة'},
+      {v:'dayClose', icon:ic('⟲','linear-gradient(140deg,#00D4FF,#7B61FF)'), t:'إقفال اليوم', s:(()=>{ const x=dayCloseData(todayISO()); return x.missing>=0.01?'باقي '+fmtUSD(x.missing):'✓ مقفل'; })(), cls:''},
       {v:'usdtSales', icon:ic('💱','linear-gradient(140deg,#26A17B,#0D5C3E)'), t:'بيع USDT', s:S.usdtSales.filter(u=>u.sale_date>=m).length+' هذا الشهر'},
       {v:'debts', icon:ic('🧾','linear-gradient(140deg,#FF2D55,#7A0A22)'), t:'الديون', s:fmtLYD(totalDebtRemaining()), cls: totalDebtRemaining()>0?'red':''},
     ]},
@@ -2974,8 +3025,8 @@ function avgUsdCost(){
 }
 
 /* ================= BUILD 44: العائدات حسب الحساب ================= */
-function revenueSplit(from){
-  const lr = libyanaRate(), inR = d => !from || String(d||'')>=from;
+function revenueSplit(from, to){
+  const lr = libyanaRate(), inR = d => (!from || String(d||'')>=from) && (!to || String(d||'')<=to);
   const B = {bank:0, cash:0, phoneU:0, phoneV:0, usd:0, debt:0};
   const add = (acc, amt) => { amt = Number(amt)||0; if(!amt) return;
     if(acc==='phone'){ B.phoneU += amt; B.phoneV += amt/lr; } else if(acc==='bank'||acc==='cash'){ B[acc] += amt; } else { B.cash += amt; } };
@@ -3020,6 +3071,209 @@ function revenueSplitHtml(B){
   ].filter(Boolean);
   return rows.length ? `<div class="rs-wrap">${rows.join('')}</div>` : '';
 }
+
+/* ================= BUILD 45: إقفال اليوم — إرجاع USDT والربح الفعلي ================= */
+function dcShift(d, n){ const x = new Date(d+'T12:00:00Z'); x.setUTCDate(x.getUTCDate()+n); return x.toISOString().slice(0,10); }
+const DC_DAYS_AR = ['الأحد','الاثنين','الثلاثاء','الأربعاء','الخميس','الجمعة','السبت'];
+function dcDayName(d){ const t = todayISO(); if(d===t) return 'اليوم'; if(d===dcShift(t,-1)) return 'أمس'; return DC_DAYS_AR[new Date(d+'T12:00:00Z').getUTCDay()]; }
+function dcLastRate(){
+  try{ const r = Number(localStorage.getItem('sx_p2p_rate')); if(r>0) return r; }catch(e){}
+  const last = S.usdPurchases.slice().sort((a,b)=> String(b.purchase_date+b.created_at).localeCompare(String(a.purchase_date+a.created_at)))[0];
+  return last ? Number(last.rate) : Number(S.settings?.current_exchange_rate||0);
+}
+
+/* كل أرقام يوم واحد */
+function dayCloseData(D){
+  const onD = d => String(d||'')===D;
+  // اللي انصرف من USDT
+  let prodUsd = 0, prodCount = 0;
+  S.sales.forEach(s=>{ if(!s.deleted && onD(s.sale_date) && s.cost_currency!=='LYD'){ const q = Number(s.cost_usd||0)*Number(s.quantity); if(q>0){ prodUsd += q; prodCount++; } } });
+  S.expenses.forEach(e=>{
+    if(!onD(e.expense_date) || !e.product_id || !e.quantity) return;
+    const p = S.products.find(x=>x.id===e.product_id);
+    if(p && p.cost_currency==='USD') prodUsd += Number(p.cost_usd||0)*Number(e.quantity);
+  });
+  const usdtSold = (S.usdtSales||[]).filter(u=>onD(u.sale_date)).reduce((a,u)=>a+Number(u.quantity_usdt),0);
+  const consumed = prodUsd + usdtSold;
+  // تكاليف بالدينار (منتجات تكلفتها ليبيانا/فيزا/دينار + رصيد بعته لوسطاء)
+  let lydCost = 0;
+  S.sales.forEach(s=>{ if(!s.deleted && onD(s.sale_date) && s.cost_currency==='LYD') lydCost += Number(s.cost_lyd||0); });
+  (S.balanceSales||[]).forEach(b=>{ if(onD(b.sale_date)) lydCost += Number(b.amount_phone)*brokerUnitCost(b); });
+  // اللي دخل
+  const split = revenueSplit(D, D);
+  // الإرجاع: مشتريات USDT في نفس اليوم
+  const buys = S.usdPurchases.filter(p=>onD(p.purchase_date));
+  const bought = buys.reduce((a,p)=>a+Number(p.amount_usd),0);
+  const paidLyd = buys.reduce((a,p)=>a+Number(p.total_paid_lyd || Number(p.amount_usd)*Number(p.rate)),0);
+  const buyRate = bought>0 ? paidLyd/bought : null;
+  const missing = Math.max(0, consumed - bought);
+  const estRate = buyRate || dcLastRate();
+  // تكلفة إرجاع اللي انصرف: المشترى بسعره الفعلي، والباقي تقديري بآخر سعر
+  const coveredQty = Math.min(consumed, bought);
+  const buybackCost = coveredQty*(buyRate||0) + missing*estRate;
+  const realProfit = split.total - lydCost - buybackCost;
+  const recorded = combinedProfitInRange(D) - combinedProfitInRange(dcShift(D,1));
+  return { D, prodUsd, prodCount, usdtSold, consumed, lydCost, split, buys, bought, paidLyd, buyRate, missing, estRate,
+           buybackCost, realProfit, recorded, closed: consumed>0 ? missing<0.01 : bought>0, estimated: missing>=0.01,
+           active: consumed>0 || bought>0 || split.total>0 };
+}
+/* الربح الفعلي لفترة: الأيام اللي فيها إرجاع بسعر الإرجاع، والباقي بالمسجّل */
+function realProfitInRange(from){
+  const t = todayISO();
+  if(!from) return null;
+  let sum = 0, d = from, guard = 0;
+  while(d<=t && guard++<400){
+    const x = dayCloseData(d);
+    sum += (x.bought>0 || d===t) ? x.realProfit : x.recorded;
+    d = dcShift(d,1);
+  }
+  return sum;
+}
+
+function dayCloseCardHtml(){
+  const x = dayCloseData(todayISO());
+  if(!x.active) return '';
+  const pct = x.consumed>0 ? Math.min(100, x.bought/x.consumed*100) : 100;
+  return `<div class="card tap dc-card" data-go="dayClose">
+    <div class="dc-card-top">
+      <span class="dc-orb ${x.closed?'ok':''}">${x.closed?'✓':'⟳'}</span>
+      <div style="flex:1;">
+        <div class="dc-card-t">إقفال اليوم</div>
+        <div class="dc-card-s">${x.closed ? 'رأس المال رجع كامل' : 'باقي تشتري <b>'+fmtUSD(x.missing)+'</b>'}</div>
+      </div>
+      <div class="dc-card-p ${x.realProfit<0?'red':''}">${fmtLYD(x.realProfit)}<small>${x.estimated?'ربح تقديري':'ربح فعلي'}</small></div>
+    </div>
+    <div class="dc-bar"><i style="width:${pct}%;"></i></div>
+  </div>`;
+}
+
+function viewDayClose(){
+  const c = document.getElementById('content');
+  const D = S.dcDate || todayISO();
+  const x = dayCloseData(D);
+  const pct = x.consumed>0 ? Math.min(100, x.bought/x.consumed*100) : (x.bought>0?100:0);
+  const lr = libyanaRate();
+  const cashIn = x.split.bank + x.split.cash;
+  const allLyd = Math.max(0, cashIn - x.paidLyd);
+  const hist = []; for(let i=1;i<=7;i++){ const d = dcShift(D,-i); const h = dayCloseData(d); if(h.active) hist.push(h); }
+  c.innerHTML = `
+    <div class="dc-nav">
+      <button id="dc-prev">‹</button>
+      <div><div class="dc-day">${dcDayName(D)}</div><div class="dc-date">${D}</div></div>
+      <button id="dc-next" ${D>=todayISO()?'disabled':''}>›</button>
+    </div>
+
+    <div class="card dc-hero ${x.closed?'ok':''}">
+      <div class="dc-ring" style="--p:${pct};"><div><b>${Math.round(pct)}%</b><small>تم الإرجاع</small></div></div>
+      <div class="dc-hero-r">
+        <div class="dc-k">انصرف من USDT</div><div class="dc-v">${fmtUSD(x.consumed)}</div>
+        <div class="dc-k">اشتريت</div><div class="dc-v cy">${fmtUSD(x.bought)}${x.buyRate?` <small>@ ${(+x.buyRate.toFixed(3))}</small>`:''}</div>
+        <div class="dc-k">${x.missing>=0.01?'باقي':'الحالة'}</div><div class="dc-v ${x.missing>=0.01?'red':'gr'}">${x.missing>=0.01?fmtUSD(x.missing):'✓ مكتمل'}</div>
+      </div>
+    </div>
+
+    <div class="dc-actions">
+      <button class="dc-btn buy" id="dc-buy-back" ${x.missing<0.01?'disabled':''}><span>⟲</span><b>رجّع المصروف</b><small>${fmtUSD(x.missing)}</small></button>
+      <button class="dc-btn all" id="dc-buy-all"><span>⇄</span><b>حوّل كل العائدات</b><small>${fmtLYD(allLyd)}</small></button>
+      <button class="dc-btn sell" id="dc-sell"><span>↗</span><b>بيع USDT</b><small>سريع</small></button>
+    </div>
+
+    <div class="card dc-profit">
+      <div class="dc-pl">
+        <div><div class="dc-k">الربح الفعلي ${x.estimated && x.consumed>0?'<span class="dc-tag">تقديري بسعر '+(+x.estRate.toFixed(3))+'</span>':''}</div>
+          <div class="dc-big ${x.realProfit<0?'red':''}">${fmtLYD(x.realProfit)}</div></div>
+        <div style="text-align:left;"><div class="dc-k">على المتوسط</div><div class="dc-mid">${fmtLYD(x.recorded)}</div></div>
+      </div>
+      <div class="sub-row"><span>⬇️ دخل اليوم</span><span class="cy">${fmtLYD(x.split.total)}</span></div>
+      <div class="sub-row"><span>⬆️ ثمن إرجاع الدولار</span><span class="red">${fmtLYD(x.buybackCost)}</span></div>
+      ${x.lydCost>0.005?`<div class="sub-row"><span>⬆️ تكاليف بالدينار (ليبيانا/فيزا)</span><span class="red">${fmtLYD(x.lydCost)}</span></div>`:''}
+    </div>
+
+    <div class="section-title">💸 وين راح الدولار</div>
+    <div class="card">
+      <div class="sub-row" style="margin-top:0;"><span>📦 تكلفة المنتجات ${x.prodCount?'· '+x.prodCount+' عملية':''}</span><span>${fmtUSD(x.prodUsd)}</span></div>
+      <div class="sub-row"><span>💱 USDT مبيوع</span><span>${fmtUSD(x.usdtSold)}</span></div>
+    </div>
+
+    <div class="section-title">💰 وين دخلت الفلوس</div>
+    ${revenueSplitHtml(x.split) || '<div class="card"><div class="empty">ما فيه دخل في هذا اليوم.</div></div>'}
+    ${x.split.phoneU>0.005?`<div class="help" style="margin:-4px 4px 10px;">رصيد ليبيانا محسوب بتكلفته الفعلية: كل 100 = ${(+(100/lr).toFixed(2))} د.ل</div>`:''}
+
+    <div class="section-title">🧾 مشتريات الإرجاع</div>
+    <div class="card">
+      ${x.buys.length ? x.buys.map(p=>`<div class="list-item tap" data-up="${p.id}">
+          <div class="l"><div class="name">${fmtUSD(p.amount_usd)} @ ${p.rate}</div><div class="meta">من ${ACCOUNTS[p.source_account]||p.source_account}${p.note?' · '+p.note:''}</div></div>
+          <div class="amt">${fmtLYD(p.total_paid_lyd)}</div></div>`).join('') : '<div class="empty">لسه ما اشتريت USDT في هذا اليوم.</div>'}
+    </div>
+
+    ${hist.length?`<div class="section-title">📅 الأيام السابقة</div>
+    <div class="card">${hist.map(h=>`<div class="list-item tap" data-day="${h.D}">
+        <div class="l"><div class="name">${dcDayName(h.D)} <span style="color:var(--sub);font-weight:600;font-size:12px;">${h.D}</span></div>
+          <div class="meta">انصرف ${fmtUSD(h.consumed)} · اشتريت ${fmtUSD(h.bought)}</div></div>
+        <div style="text-align:left;"><div class="amt ${h.realProfit<0?'red':'green'}">${fmtLYD(h.bought>0?h.realProfit:h.recorded)}</div>
+          <div class="dc-chip ${h.closed?'ok':''}">${h.closed?'✓ مقفل':'باقي '+fmtUSD(h.missing)}</div></div>
+      </div>`).join('')}</div>`:''}
+  `;
+  const go = d => { S.dcDate = d; viewDayClose(); window.scrollTo(0,0); };
+  document.getElementById('dc-prev').onclick = () => go(dcShift(D,-1));
+  document.getElementById('dc-next').onclick = () => { if(D<todayISO()) go(dcShift(D,1)); };
+  document.getElementById('dc-buy-back').onclick = () => openQuickBuyUsdt({date:D, usd:x.missing, title:'رجّع المصروف'});
+  document.getElementById('dc-buy-all').onclick = () => openQuickBuyUsdt({date:D, lyd:allLyd, title:'حوّل كل العائدات'});
+  document.getElementById('dc-sell').onclick = () => openUsdtSaleForm();
+  c.querySelectorAll('[data-up]').forEach(el=> el.onclick = () => openUsdPurchaseDetail(S.usdPurchases.find(p=>p.id===el.dataset.up)));
+  c.querySelectorAll('[data-day]').forEach(el=> el.onclick = () => go(el.dataset.day));
+  showFab(()=> openQuickBuyUsdt({date:D, usd:x.missing||null, title:'شراء USDT'}));
+}
+
+/* شراء سريع: السعر محفوظ، الكمية والإجمالي مربوطين ببعض */
+function openQuickBuyUsdt(o){
+  o = o || {};
+  const rate0 = dcLastRate();
+  let acc = 'bank';
+  try{ acc = localStorage.getItem('sx_p2p_acc') || 'bank'; }catch(e){}
+  const usd0 = o.usd>0 ? Math.round(o.usd*100)/100 : '';
+  const lyd0 = o.lyd>0 ? Math.round(o.lyd*100)/100 : (usd0 && rate0 ? Math.round(usd0*rate0*100)/100 : '');
+  const usdFromLyd = o.lyd>0 && rate0 ? Math.floor(o.lyd/rate0*100)/100 : usd0;
+  openModal(o.title || 'شراء USDT', `
+    <div class="qb-rate"><label>السعر</label><input id="qb-rate" type="number" step="0.001" value="${rate0||''}"><span>د.ل / USDT</span></div>
+    <div class="qb-pair">
+      <div><label class="field">الكمية USDT</label><input id="qb-usd" type="number" step="0.01" value="${usdFromLyd||''}"></div>
+      <div><label class="field">المدفوع د.ل</label><input id="qb-lyd" type="number" step="0.01" value="${lyd0||''}"></div>
+    </div>
+    <label class="field">دفعت من</label>
+    <div class="qb-accs">
+      ${[['bank','🏦','مصرف'],['cash','💵','كاش'],['phone','📱','رصيد هاتف']].map(a=>`<button class="qb-acc ${a[0]===acc?'on':''}" data-a="${a[0]}">${a[1]} ${a[2]}</button>`).join('')}
+    </div>
+    <div class="qb-row2">
+      <div><label class="field">التاريخ</label><input id="qb-date" type="date" value="${o.date||todayISO()}"></div>
+      <div><label class="field">ملاحظة</label><input id="qb-note" type="text" placeholder="اسم البائع (اختياري)"></div>
+    </div>
+    <button class="primary" id="qb-save" style="margin-top:12px;">تسجيل الشراء</button>
+  `, ()=>{
+    const $ = id => document.getElementById(id);
+    let last = o.lyd>0 ? 'lyd' : 'usd';
+    const sync = () => {
+      const r = numVal('qb-rate');
+      if(!(r>0)) return;
+      if(last==='usd'){ const u = numVal('qb-usd'); $('qb-lyd').value = u>0 ? (Math.round(u*r*100)/100) : ''; }
+      else { const l = numVal('qb-lyd'); $('qb-usd').value = l>0 ? (Math.round(l/r*100)/100) : ''; }
+    };
+    $('qb-usd').oninput = () => { last='usd'; sync(); };
+    $('qb-lyd').oninput = () => { last='lyd'; sync(); };
+    $('qb-rate').oninput = sync;
+    document.querySelectorAll('.qb-acc').forEach(b=> b.onclick = () => { acc = b.dataset.a; document.querySelectorAll('.qb-acc').forEach(x=>x.classList.toggle('on', x===b)); });
+    $('qb-save').onclick = async () => {
+      const r = numVal('qb-rate'), u = numVal('qb-usd'), l = numVal('qb-lyd');
+      if(!(r>0) || !(u>0) || !(l>0)){ modalErr('أدخل السعر والكمية.'); return; }
+      $('qb-save').disabled = true;
+      const { error } = await supa.rpc('fn_buy_usd', {p_amount_usd:u, p_rate:r, p_total_paid_lyd:l, p_source_account:acc, p_purchase_date:$('qb-date').value, p_note:$('qb-note').value.trim()||null});
+      if(error){ $('qb-save').disabled = false; modalErr(error.message); return; }
+      try{ localStorage.setItem('sx_p2p_rate', String(r)); localStorage.setItem('sx_p2p_acc', acc); }catch(e){}
+      closeModal(); await refresh();
+    };
+  });
+}
+function numVal(id){ const v = String(document.getElementById(id).value||'').replace(/[٠-٩]/g,d=>'٠١٢٣٤٥٦٧٨٩'.indexOf(d)).replace(/[٫,]/g,'.'); return Number(v)||0; }
 
 async function moveCategory(name, dir){
   const cats = productCategories().filter(c=>c.name!==UNCATEGORIZED).map(c=>c.name);
@@ -4638,14 +4892,16 @@ function viewReports(){
       const totalProfit = combinedProfitInRange(from);
       const split = revenueSplit(from);
       const revenue = split.total;
-      const outCost = revenue - totalProfit;
+      const realP = from ? realProfitInRange(from) : null;
+      const shownProfit = realP===null ? totalProfit : realP;
+      const outCost = revenue - shownProfit;
       return `
       <div class="card">
         <div class="label">${label}</div>
         <div class="rp-flow">
           <div class="rp-box in"><div class="rp-k">⬇️ العائدات</div><div class="rp-v">${fmtLYD(revenue)}</div></div>
           <div class="rp-box out"><div class="rp-k">⬆️ التكلفة</div><div class="rp-v">${fmtLYD(outCost)}</div></div>
-          <div class="rp-box pf"><div class="rp-k">✨ الربح</div><div class="rp-v">${fmtLYD(totalProfit)}</div></div>
+          <div class="rp-box pf"><div class="rp-k">✨ ${realP===null?'الربح':'الربح الفعلي'}</div><div class="rp-v">${fmtLYD(shownProfit)}</div></div>
         </div>
         ${revenueSplitHtml(split)}
         <div class="sub-row" style="margin-top:0;"><span>مبيعات المنتجات</span><span>${fmtLYD(list.reduce((a,s)=>a+Number(s.total_sales_lyd),0))} · ${list.length} عملية</span></div>
@@ -4654,7 +4910,9 @@ function viewReports(){
         ${usdtList.length?`<div class="sub-row"><span>مبيعات USDT</span><span>${fmtLYD(usdtList.reduce((a,u)=>a+Number(u.total_sales_lyd||0),0))} · تكلفة ${fmtLYD(usdtList.reduce((a,u)=>a+Number(u.cost_lyd||0),0))}</span></div>`:''}
         ${usdtList.length?`<div class="sub-row"><span>ربح USDT</span><span class="green">${fmtLYD(usdtProfit)}</span></div>`:''}
         ${Math.abs(commission)>0.005?`<div class="sub-row"><span>بيع رصيد لوسطاء</span><span class="${commission>0?'orange':'green'}">${commission>0?'-':'+'}${fmtLYD(Math.abs(commission))}</span></div>`:''}
-        <div class="sub-row" style="font-weight:700;color:var(--text);"><span>إجمالي الربح</span><span class="green">${fmtLYD(totalProfit)}</span></div>
+        <div class="sub-row" style="font-weight:700;color:var(--text);"><span>إجمالي الربح ${realP===null?'':'(على المتوسط)'}</span><span class="green">${fmtLYD(totalProfit)}</span></div>
+        ${realP===null?'':`<div class="sub-row" style="font-weight:800;color:var(--text);"><span>✨ الربح الفعلي (بسعر الإرجاع)</span><span class="${realP<0?'red':'green'}">${fmtLYD(realP)}</span></div>`}
+        ${from===todayISO()?`<button class="dc-link" data-go="dayClose">⟲ إقفال اليوم وإرجاع USDT</button>`:''}
       </div>`;}).join('')}
 
     <div class="section-title">الربح حسب المنتج</div>
@@ -4733,6 +4991,7 @@ function viewReports(){
     </div>
   `;
   c.querySelectorAll('[data-go]').forEach(el=> el.onclick = () => goToView(el.dataset.go));
+  c.querySelectorAll('.dc-link').forEach(el=> el.onclick = () => goToView('dayClose'));
   c.querySelectorAll('.rs-face').forEach(el=> el.onclick = () => el.classList.toggle('show'));
   c.querySelectorAll('#rep-range button').forEach(b=> b.onclick = () => { S.reportRange = b.dataset.r; viewReports(); });
 }
