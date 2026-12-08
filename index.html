@@ -346,6 +346,18 @@ input:focus,select:focus,textarea:focus{border-color:#00D4FF;box-shadow:0 0 0 3p
 .cv-grid>div{background:rgba(7,18,31,.6);border:1px solid var(--border);border-radius:12px;padding:9px 6px;text-align:center;display:flex;flex-direction:column;gap:2px;}
 .cv-grid small{font-size:10.5px;color:var(--sub);font-weight:700;} .cv-grid b{font-size:14.5px;color:#5FE3FF;font-weight:900;} .cv-grid i{font-style:normal;font-size:10.5px;color:var(--sub);}
 .cv-grid .all{border-color:rgba(0,212,255,.45);box-shadow:0 0 14px rgba(0,212,255,.15);} .cv-grid .all b{color:#fff;}
+.lp-card{border-color:rgba(160,90,230,.35);}
+.lp-warn{background:rgba(255,184,77,.12);color:#FFB84D;border-radius:10px;padding:8px 10px;font-weight:800;font-size:12.5px;margin-bottom:6px;}
+.lp-ok{background:rgba(0,230,118,.10);color:#3BF08F;border-radius:10px;padding:8px 10px;font-weight:800;font-size:12.5px;margin-bottom:6px;}
+.lp-row,.lp-edit-row{display:flex;align-items:center;justify-content:space-between;gap:10px;padding:8px 0;border-bottom:1px dashed rgba(143,176,204,.14);}
+.lp-row:last-of-type,.lp-edit-row:last-of-type{border-bottom:0;}
+.lp-n{font-size:13px;font-weight:700;color:var(--text);display:flex;flex-direction:column;}
+.lp-n small{font-size:10.5px;color:var(--sub);font-weight:600;}
+.lp-v{text-align:left;display:flex;flex-direction:column;white-space:nowrap;}
+.lp-v b{font-size:13px;color:#C9A0FF;} .lp-v small{font-size:10.5px;color:var(--sub);}
+.lp-bad{font-size:11px;font-weight:800;color:#FFB84D;background:rgba(255,184,77,.12);padding:3px 8px;border-radius:7px;}
+.lp-in{display:flex;align-items:center;gap:6px;flex-shrink:0;}
+.lp-in input{width:90px;margin:0;text-align:center;font-weight:800;} .lp-in span{font-size:11px;color:var(--sub);white-space:nowrap;}
 </style>
 </head>
 <body>
@@ -445,7 +457,7 @@ function openSetupGuide(){
 }
 
 /* ================= BOOTSTRAP ================= */
-const APP_BUILD = 'SOLIX_FINANCE_BUILD_46';
+const APP_BUILD = 'SOLIX_FINANCE_BUILD_47';
 console.log(APP_BUILD);
 
 function cleanStr(s){ return (s||'').replace(/[^\x20-\x7E]/g, '').trim().replace(/\/+$/,''); }
@@ -2352,6 +2364,7 @@ function viewBalanceSales(){
       <button class="primary" id="bal-buy" style="padding:12px;font-size:14px;" ${v31?'':'disabled'}>+ شراء بالجملة</button>
       <button class="secondary" id="bal-broker" style="padding:12px;font-size:14px;">بيع لوسيط</button>
     </div>
+    ${v31?libPkgCardHtml():''}
     <div class="section-title">هذا الشهر</div>
     <div class="card">
       <div class="sub-row" style="margin-top:0;"><span>🧾 من المبيعات (دفع الزبائن)</span><span>${fmtUnits(sum(cust,x=>x.units))} <span style="color:var(--sub)">≈ ${fmtLYD(sum(cust,x=>x.value))}</span></span></div>
@@ -2378,6 +2391,7 @@ function viewBalanceSales(){
     document.getElementById('m31-done').onclick = async () => { await refresh(); if(!hasV31()) alert('التحديث لسه ما وصلش. تأكد إنك شغّلت الكود كامل وظهر Success.'); };
   } else document.getElementById('bal-buy').onclick = openBuyBalanceForm;
   document.getElementById('bal-broker').onclick = openBalanceSaleForm;
+  { const e = document.getElementById('lp-edit'); if(e) e.onclick = openLibPkgForm; }
   const bd = document.getElementById('bal-debts'); if(bd) bd.onclick = openBrokerDebts;
   c.querySelectorAll('[data-mv]').forEach(el=>{ const m = mv[Number(el.dataset.mv)]; el.onclick = () => m.go && m.go(); });
   const more = document.getElementById('mv-more'); if(more) more.onclick = () => { S.balanceMvLimit += 30; viewBalanceSales(); };
@@ -3322,6 +3336,63 @@ function convertedCardHtml(D){
       <div class="all"><small>الإجمالي</small><b>${fmtUSD(all.usd)}</b><i>${fmtLYD(all.lyd)}</i></div>
     </div>
   </div>`;
+}
+
+/* ================= BUILD 47: باقات ليبيانا تُدفع تكلفتها برصيد ليبيانا ================= */
+function libyanaPkgProducts(){
+  return S.products.filter(p=> p.active!==false && (/ليبيانا/.test(p.category||'') || /ليبيانا/.test(p.name||'')));
+}
+function libPkgGuess(p){
+  if(Number(p.balance_units)>0) return Number(p.balance_units);
+  const m = String(p.name||'').replace(/[٠-٩]/g,d=>'٠١٢٣٤٥٦٧٨٩'.indexOf(d)).match(/\d+(\.\d+)?/);
+  if(m && Number(m[0])>0) return Number(m[0]);
+  if(Number(p.sell_price_lyd)>0) return Math.round(Number(p.sell_price_lyd)/balanceSellRate()*100)/100;
+  return '';
+}
+function libPkgCardHtml(){
+  const list = libyanaPkgProducts();
+  if(!list.length) return '';
+  const avg = avgUnitCost();
+  const bad = list.filter(p=>!isBalanceProduct(p));
+  return `<div class="section-title">📶 الباقات (تكلفتها من الرصيد)</div>
+  <div class="card lp-card">
+    ${bad.length?`<div class="lp-warn">⚠ ${bad.length} من ${list.length} باقة تكلفتها لسه من USDT</div>`:`<div class="lp-ok">✓ كل الباقات تُدفع من رصيد ليبيانا</div>`}
+    ${list.slice(0,12).map(p=>{ const u = Number(p.balance_units)||0; const ok = u>0;
+      return `<div class="lp-row">
+        <div class="lp-n">${p.name}${p.region?` <small>${p.region}</small>`:''}</div>
+        <div class="lp-v">${ok?`<b>${fmtLYD(u).replace(' د.ل','')} د.ل رصيد</b><small>≈ ${fmtLYD(u*avg)} تكلفة</small>`:`<span class="lp-bad">USDT</span>`}</div>
+      </div>`;}).join('')}
+    ${list.length>12?`<div class="help" style="text-align:center;margin-top:6px;">+${list.length-12} باقة أخرى</div>`:''}
+    <button class="primary" id="lp-edit" style="margin-top:10px;">${bad.length?'خلّي كل الباقات تُدفع برصيد ليبيانا':'تعديل قيمة الباقات'}</button>
+  </div>`;
+}
+function openLibPkgForm(){
+  const list = libyanaPkgProducts();
+  const avg = avgUnitCost();
+  openModal('تكلفة الباقات برصيد ليبيانا', `
+    <div class="help" style="margin-bottom:10px;">لكل باقة: كم دينار رصيد تخصم من المحفظة لما تبيعها. التكلفة تنحسب تلقائياً بمتوسط تكلفة الرصيد (${fmtLYD(avg*100)} لكل 100).</div>
+    ${list.map(p=>`<div class="lp-edit-row">
+      <div class="lp-n">${p.name}${p.region?` <small>${p.region}</small>`:''}${Number(p.sell_price_lyd)>0?`<small>بيع ${fmtLYD(p.sell_price_lyd)}</small>`:''}</div>
+      <div class="lp-in"><input type="number" step="0.01" data-id="${p.id}" value="${libPkgGuess(p)}"><span>د.ل رصيد</span></div>
+    </div>`).join('')}
+    <button class="primary" id="lp-save" style="margin-top:12px;">حفظ</button>
+  `, ()=>{
+    document.getElementById('lp-save').onclick = async () => {
+      const btn = document.getElementById('lp-save'); btn.disabled = true;
+      const inputs = [...document.querySelectorAll('.lp-in input')];
+      let changed = 0;
+      for(const inp of inputs){
+        const p = S.products.find(x=>x.id===inp.dataset.id);
+        const v = Number(String(inp.value).replace(/[٫,]/g,'.'));
+        if(!p || !(v>0)) continue;
+        if(isBalanceProduct(p) && Math.abs(Number(p.balance_units)-v)<1e-6) continue;
+        const { error } = await supa.from('products').update({balance_units:v, cost_currency:'LYD', cost_usd:null, cost_lyd:0, cost_source_account:null, updated_at:new Date().toISOString()}).eq('id', p.id);
+        if(error){ btn.disabled = false; modalErr(error.message); return; }
+        changed++;
+      }
+      closeModal(); toast(changed?'تم تحديث '+changed+' باقة':'ما فيه تغيير'); await refresh();
+    };
+  });
 }
 
 async function moveCategory(name, dir){
