@@ -376,6 +376,24 @@ input:focus,select:focus,textarea:focus{border-color:#00D4FF;box-shadow:0 0 0 3p
 .dc-tl-bot>span:last-child{font-weight:800;white-space:nowrap;} .dc-tl-bot b.red,.dc-tl-bot .red{color:#FF5C7A;}
 .dc-tl-bot small{font-size:10.5px;color:#5FE3FF;}
 .dc-card-warn{margin-top:10px;font-size:12px;font-weight:800;color:#FF5C7A;background:rgba(255,59,92,.12);border-right:4px solid #FF3B5C;border-radius:8px;padding:7px 10px;}
+/* ===== الجرد السنوي ===== */
+.yc-hero{display:flex;align-items:center;gap:14px;border-color:rgba(255,179,0,.35);background:linear-gradient(135deg,rgba(255,179,0,.14),rgba(7,18,31,.9));}
+.yc-badge{width:52px;height:52px;border-radius:16px;display:flex;align-items:center;justify-content:center;font-size:26px;background:linear-gradient(140deg,#FFB300,#8A4B00);box-shadow:0 8px 20px rgba(255,179,0,.3);}
+.yc-t{font-weight:900;font-size:18px;color:var(--text);} .yc-s{font-size:12px;color:var(--sub);margin-top:2px;}
+.yc-open{border-color:rgba(255,92,122,.5);background:linear-gradient(160deg,rgba(255,59,92,.10),rgba(7,18,31,.9));}
+.yc-open.ok{border-color:rgba(0,230,118,.35);background:linear-gradient(160deg,rgba(0,230,118,.07),rgba(7,18,31,.9));}
+.yc-open-h{display:flex;gap:12px;align-items:center;margin-bottom:6px;}
+.yc-open-h>span{width:34px;height:34px;border-radius:50%;display:flex;align-items:center;justify-content:center;font-weight:900;color:#fff;background:#FF3B5C;}
+.yc-open.ok .yc-open-h>span{background:#00C46A;}
+.yc-open-h b{display:block;color:var(--text);font-size:14.5px;} .yc-open-h small{color:var(--sub);font-size:11.5px;}
+.yc-close{border-color:rgba(255,179,0,.4);}
+.yc-close-t{font-weight:900;font-size:15px;color:#FFC94D;}
+.yc-danger{background:linear-gradient(135deg,#FFB300,#E07B00)!important;color:#1a0f00!important;}
+.yc-sub{font-weight:800;color:#8FB0CC;font-size:12.5px;margin:14px 0 4px;}
+.yc-arch-h{display:flex;justify-content:space-between;align-items:center;cursor:pointer;}
+.yc-arch-h b{display:block;color:var(--text);} .yc-arch-h small{color:var(--sub);font-size:11.5px;} .yc-arch-h>span{font-weight:900;}
+.yc-fs{border:1px solid var(--border);border-radius:14px;padding:10px 12px;margin-bottom:10px;background:rgba(16,36,60,.4);}
+.yc-fs-h{display:flex;align-items:center;gap:8px;font-weight:800;color:var(--text);margin-bottom:4px;}
 </style>
 </head>
 <body>
@@ -475,7 +493,7 @@ function openSetupGuide(){
 }
 
 /* ================= BOOTSTRAP ================= */
-const APP_BUILD = 'SOLIX_FINANCE_BUILD_48';
+const APP_BUILD = 'SOLIX_FINANCE_BUILD_49';
 console.log(APP_BUILD);
 
 function cleanStr(s){ return (s||'').replace(/[^\x20-\x7E]/g, '').trim().replace(/\/+$/,''); }
@@ -631,6 +649,7 @@ async function loadAll(){
     S.visaLoads = vl.error ? null : (vl.data || []);
     const em = await supa.from('audit_logs').select('created_at,action,new_value').eq('entity_type','employee').order('created_at',{ascending:true});
     S.empEvents = em.error ? [] : (em.data||[]).map(r=>({at:(r.new_value||{}).date || r.created_at, action:r.action, emp:(r.new_value||{}).employee})); }
+  try{ await yearLoadHook(); }catch(e){ debugLog('error','year: '+e.message); }
   S.loading = false;
 
   // Surface any per-query errors into the in-app debug log (queries don't throw,
@@ -739,12 +758,12 @@ function render(){
   const views = {
     dashboard: viewDashboard, sales: viewSales, products: viewProducts, usd: viewUsd,
     balances: viewBalances, debts: viewDebts, expenses: viewExpenses, withdrawals: viewWithdrawals,
-    reports: viewReports, ledger: viewLedger, settings: viewSettings, balanceSales: viewBalanceSales, visa: viewVisa, salaries: viewSalaries, dayClose: viewDayClose,
+    reports: viewReports, ledger: viewLedger, settings: viewSettings, balanceSales: viewBalanceSales, visa: viewVisa, salaries: viewSalaries, dayClose: viewDayClose, yearClose: viewYearClose,
     usdtSales: viewUsdtSales, charts: viewCharts, cashUsd: viewCashUsd,
   };
   const titleMap = {dashboard:'SOLIX Finance', sales:'المبيعات', products:'المنتجات', usd:'رأس المال بالدولار',
     balances:'أرصدة الدينار', debts:'الديون', expenses:'مصروفات المتجر', withdrawals:'السحوبات الشخصية',
-    reports:'التقارير', ledger:'سجل العمليات', settings:'الإعدادات', balanceSales:'محفظة رصيد ليبيانا', visa:'محفظة الفيزا', salaries:'الرواتب', dayClose:'إقفال اليوم',
+    reports:'التقارير', ledger:'سجل العمليات', settings:'الإعدادات', balanceSales:'محفظة رصيد ليبيانا', visa:'محفظة الفيزا', salaries:'الرواتب', dayClose:'إقفال اليوم', yearClose:'الجرد السنوي',
     usdtSales:'بيع USDT', charts:'الرسوم البيانية', cashUsd:'الدولار الكاش'};
   const showBack = S.view !== 'dashboard';
   app.innerHTML = `
@@ -3001,9 +3020,10 @@ function drawerSections(){
       {v:'salaries', icon:`<span class="dt-ic" style="background:${emp.grad};font-size:20px;font-weight:900;color:#fff;">${emp.avatar}</span>`, t:'الرواتب', s: empDue?empDue+' مستحق':'✓ لا مستحقات', cls: empDue?'red':''},
       {v:'withdrawals', icon:ic('👛','linear-gradient(140deg,#8E44AD,#3C1053)'), t:'السحوبات', s:fmtLYD(monthWd)+' هذا الشهر'},
     ]},
-    {t:'التحليل والإعدادات', items:[
+    {t:'التحليل والإعدادات', two:true, items:[
       {v:'reports', icon:ic('📊','linear-gradient(140deg,#00E676,#00643A)'), t:'التقارير', s:'ربح الشهر '+fmtLYD(combinedProfitInRange(m))},
       {v:'charts', icon:ic('📈','linear-gradient(140deg,#7B61FF,#2E1F8A)'), t:'الرسوم', s:'اليوم والشهر'},
+      {v:'yearClose', icon:ic('📒','linear-gradient(140deg,#FFB300,#8A4B00)'), t:'الجرد السنوي', s: S.YS ? (S.opening?'سنة من '+S.YS:'⚠ سجّل الأرصدة') : 'إقفال السنة'},
       {v:'settings', icon:ic('⚙️','linear-gradient(140deg,#5A7A99,#1E3550)'), t:'الإعدادات', s: siteConnected()?'🔗 مربوطة بالموقع':'الحساب والربط'},
     ]},
   ];
@@ -3044,7 +3064,8 @@ function usdWacState(){
     if(p && p.cost_currency==='USD') ev.push({key:k(e.expense_date,e.created_at), q:-(+p.cost_usd||0)*+e.quantity});
   });
   ev.sort((a,b)=> a.key<b.key?-1:a.key>b.key?1:(b.q-a.q)); // في نفس اللحظة: الدخول قبل الخروج
-  let qty = Number(S.settings?.initial_capital_usd||0), val = null, last = null; // رأس المال الأولي بلا تكلفة معروفة → يأخذ سعر أول دفعة
+  let qty = Number(S.settings?.initial_capital_usd||0), last = null;
+  let val = (Number(S.settings?._opening_rate)>0 && qty>0) ? qty*Number(S.settings._opening_rate) : null; // رأس المال الأولي بلا تكلفة معروفة → يأخذ سعر أول دفعة
   for(const e of ev){
     if(e.q>0){
       if(qty<=1e-9){ qty=0; val=0; }
@@ -3418,6 +3439,269 @@ function openLibPkgForm(){
         changed++;
       }
       closeModal(); toast(changed?'تم تحديث '+changed+' باقة':'ما فيه تغيير'); await refresh();
+    };
+  });
+}
+
+/* ================= BUILD 49: الجرد السنوي — إقفال السنة وبداية سنة جديدة ================= */
+/* لا شيء يُحذف: السجلات القديمة تبقى في قاعدة البيانات، والمنظومة تشتغل على السنة الحالية فقط.
+   مستثنى من الإقفال: محفظة رصيد ليبيانا (تشتغل على كل التاريخ) والديون (تنتقل للسنة الجديدة). */
+const YC_KEYS = ['sales','debtPayments','usdPurchases','transfers','expenses','withdrawals','balanceSales','balanceSalePayments','usdtSales','usdtSalePayments','cashUsdPurchases','usdConversions','visaLoads','settings'];
+const YC_DATE = {sales:'sale_date', usdPurchases:'purchase_date', transfers:'transfer_date', expenses:'expense_date', withdrawals:'withdrawal_date',
+  balanceSales:'sale_date', usdtSales:'sale_date', cashUsdPurchases:'purchase_date', usdConversions:'conversion_date', visaLoads:'load_date',
+  debtPayments:'payment_date', usdtSalePayments:'payment_date', balanceSalePayments:'payment_date'};
+function ycDateOf(k, r){ return String(r[YC_DATE[k]] || r.created_at || '').slice(0,10); }
+function yClamp(f){ return !S.YS ? f : (!f || f < S.YS ? S.YS : f); }
+
+async function yearLoadHook(){
+  const r = await supa.from('audit_logs').select('created_at,action,new_value').eq('entity_type','year_close').order('created_at',{ascending:true});
+  const closes = []; let opening = {};
+  if(!r.error) (r.data||[]).forEach(e=>{
+    const v = e.new_value || {};
+    if(e.action==='close') closes.push(Object.assign({at:e.created_at}, v));
+    else if(e.action==='cancel'){ const i = closes.map(c=>c.start).lastIndexOf(v.start); if(i>=0) closes.splice(i,1); }
+    else if(e.action==='opening') opening[v.start] = v;
+  });
+  S.yearCloses = closes;
+  S.YS = closes.length ? closes[closes.length-1].start : null;
+  S.opening = S.YS ? (opening[S.YS] || null) : null;
+  applyYearSplit();
+}
+function applyYearSplit(){
+  S.full = null;
+  if(!S.YS) return;
+  const full = {}; YC_KEYS.forEach(k=> full[k] = S[k]);
+  S.full = full;
+  const YS = S.YS;
+  const carry = {
+    sales: s => Object.assign({}, s, {_carried:true, cost_usd:0, cost_lyd:0, profit_lyd:0, total_sales_lyd:Number(s.remaining_amount), paid_amount:0, balance_units:0, visa_usd:0, payment_account:null}),
+    usdtSales: u => Object.assign({}, u, {_carried:true, quantity_usdt:0, cost_lyd:0, profit_lyd:0, usd_received:0, total_sales_lyd:Number(u.remaining_amount), paid_amount:0}),
+    balanceSales: b => Object.assign({}, b, {_carried:true, amount_phone:0, unit_cost:0, amount_received:Number(b.remaining_amount), paid_amount:0}),
+  };
+  YC_KEYS.forEach(k=>{
+    if(k==='settings' || !Array.isArray(full[k])) return;
+    const out = [];
+    full[k].forEach(r=>{
+      if(ycDateOf(k, r) >= YS) out.push(r);
+      else if(carry[k] && Number(r.remaining_amount)>0) out.push(carry[k](r));
+    });
+    S[k] = out;
+  });
+  const op = S.opening || {};
+  S.settings = Object.assign({}, full.settings, {initial_capital_usd: Number(op.usdt)||0, _opening_rate: Number(op.usdt_rate)||0});
+  const at = YS+'T00:00:00+00:00';
+  if(Number(op.cash_usd)>0) S.cashUsdPurchases = S.cashUsdPurchases.concat([{id:'_open_cash', _opening:true, amount_usd:Number(op.cash_usd), rate:Number(op.cash_usd_rate)||0, purchase_date:YS, created_at:at, note:'رصيد افتتاحي'}]);
+  if(Number(op.visa_usd)>0 && Array.isArray(S.visaLoads)) S.visaLoads = S.visaLoads.concat([{id:'_open_visa', _opening:true, usd:Number(op.visa_usd), paid_lyd:Number(op.visa_usd)*(Number(op.visa_rate)||0), load_date:YS, created_at:at, note:'رصيد افتتاحي'}]);
+}
+function withFull(fn){
+  return function(){
+    if(!S.full || S._inFull) return fn.apply(this, arguments);
+    const keep = {}; YC_KEYS.forEach(k=>{ keep[k] = S[k]; S[k] = S.full[k]; });
+    S._inFull = true;
+    try{ return fn.apply(this, arguments); }
+    finally{ YC_KEYS.forEach(k=> S[k] = keep[k]); S._inFull = false; }
+  };
+}
+/* محفظة ليبيانا تشتغل على كل التاريخ */
+balanceInflows = withFull(balanceInflows);
+balanceEvents = withFull(balanceEvents);
+avgUnitCost = withFull(avgUnitCost);
+balanceMovements = withFull(balanceMovements);
+viewBalanceSales = withFull(viewBalanceSales);
+{ const _osd = openSaleDetail;
+  openSaleDetail = function(id){ const s = S.sales.find(x=>x.id===id); return (S.full && (!s || s._carried)) ? withFull(_osd)(id) : _osd(id); }; }
+/* كل الفترات تبدأ من بداية السنة */
+{ const _cp = combinedProfitInRange; combinedProfitInRange = f => _cp(yClamp(f)); }
+{ const _sir = salesInRange; salesInRange = f => _sir(yClamp(f)).filter(s=>!s._carried); }
+{ const _rs = revenueSplit; revenueSplit = (f,t) => _rs(yClamp(f), t); }
+{ const _rp = realProfitInRange; realProfitInRange = f => _rp(yClamp(f)); }
+{ const _cv = convertedInRange; convertedInRange = (f,t) => _cv(yClamp(f), t); }
+
+/* ---------- تقرير السنة ---------- */
+function yearFirstDate(){
+  let d = todayISO();
+  [[S.sales,'sale_date'],[S.usdPurchases,'purchase_date'],[S.expenses,'expense_date'],[S.usdtSales,'sale_date']].forEach(([l,f])=> (l||[]).forEach(r=>{ if(r[f] && r[f]<d) d = r[f]; }));
+  return d;
+}
+function yearReportNow(){
+  const from = S.YS || yearFirstDate(), to = todayISO();
+  const split = revenueSplit(from);
+  const profit = combinedProfitInRange(from);
+  const real = realProfitInRange(from);
+  const exp = S.expenses.filter(e=>e.expense_date>=from);
+  const salaries = exp.filter(e=>e.category===SALARY_CAT).reduce((a,e)=>a+Number(e.amount),0);
+  const storeExp = exp.filter(e=>e.category!==SALARY_CAT).reduce((a,e)=>a+Number(e.amount),0);
+  const wd = S.withdrawals.filter(w=>(w.withdrawal_date||'')>=from).reduce((a,w)=>a+Number(w.amount),0);
+  const cv = convertedInRange(from, null);
+  const realP = real===null ? profit : real;
+  return {
+    from, to,
+    revenue: split.total, cost: split.total - realP, profit_avg: profit, profit_real: realP,
+    store_expenses: storeExp, salaries, withdrawals: wd, net: realP - storeExp - salaries,
+    converted_usd: cv.usd, converted_lyd: cv.lyd,
+    sales_count: S.sales.filter(s=>!s._carried && s.sale_date>=from).length,
+    usdt_sold: S.usdtSales.filter(u=>!u._carried && u.sale_date>=from).reduce((a,u)=>a+Number(u.quantity_usdt),0),
+  };
+}
+function yearSnapshotNow(){
+  return {
+    usdt: usdBalance(), usdt_avg: avgUsdCost(), cash_usd: cashUsdBalance(),
+    visa_usd: (typeof hasV32==='function' && hasV32()) ? visaBalance() : 0,
+    lyd_cash: Number(S.balances?.cash||0), lyd_bank: Number(S.balances?.bank||0),
+    phone: Number(S.balances?.phone||0), phone_avg: avgUnitCost(),
+    debts: totalDebtRemaining() + (typeof totalUsdtRemaining==='function'?totalUsdtRemaining():0) + totalBalanceSaleRemaining(),
+  };
+}
+function ycFmtDate(d){ try{ const x = new Date(d+'T12:00:00Z'); return x.getUTCDate()+' '+['يناير','فبراير','مارس','أبريل','مايو','يونيو','يوليو','أغسطس','سبتمبر','أكتوبر','نوفمبر','ديسمبر'][x.getUTCMonth()]+' '+x.getUTCFullYear(); }catch(e){ return d; } }
+
+function ycReportHtml(R, SN){
+  const row = (k,v,cls) => `<div class="sub-row"><span>${k}</span><span class="${cls||''}">${v}</span></div>`;
+  return `
+    <div class="rp-flow">
+      <div class="rp-box in"><div class="rp-k">⬇️ العائدات</div><div class="rp-v">${fmtLYD(R.revenue)}</div></div>
+      <div class="rp-box out"><div class="rp-k">⬆️ التكلفة</div><div class="rp-v">${fmtLYD(R.cost)}</div></div>
+      <div class="rp-box pf"><div class="rp-k">✨ الربح</div><div class="rp-v">${fmtLYD(R.profit_real)}</div></div>
+    </div>
+    ${row('الربح على المتوسط', fmtLYD(R.profit_avg))}
+    ${row('🛍️ مصروفات المتجر', fmtLYD(R.store_expenses), 'red')}
+    ${row('👤 الرواتب', fmtLYD(R.salaries), 'red')}
+    <div class="sub-row" style="font-weight:900;color:var(--text);"><span>💰 صافي الربح</span><span class="${R.net<0?'red':'green'}">${fmtLYD(R.net)}</span></div>
+    ${row('👛 السحوبات الشخصية', fmtLYD(R.withdrawals))}
+    ${R.converted_usd>0.005?row('💎 أرباح محوّلة لدولار', fmtUSD(R.converted_usd)+' · '+fmtLYD(R.converted_lyd), 'cy'):''}
+    ${row('📦 عمليات البيع', R.sales_count)}
+    ${R.usdt_sold>0?row('💱 USDT مبيوع', fmtUSD(R.usdt_sold)):''}
+    ${SN?`<div class="yc-sub">📋 الأرصدة يوم الإقفال</div>
+      ${row('رأس المال USDT', fmtUSD(SN.usdt)+(SN.usdt_avg?' @ '+(+Number(SN.usdt_avg).toFixed(3)):''))}
+      ${row('الدولار الكاش', fmtUSD(SN.cash_usd))}
+      ${SN.visa_usd?row('الفيزا', fmtUSD(SN.visa_usd)):''}
+      ${row('🏦 مصرف', fmtLYD(SN.lyd_bank))}
+      ${row('💵 كاش', fmtLYD(SN.lyd_cash))}
+      ${row('📶 رصيد ليبيانا (منقول)', fmtUnits(SN.phone))}
+      ${row('🧾 ديون (منقولة)', fmtLYD(SN.debts), 'red')}`:''}`;
+}
+
+function viewYearClose(){
+  const c = document.getElementById('content');
+  const R = yearReportNow();
+  const tomorrow = dcShift(todayISO(), 1);
+  const op = S.opening;
+  c.innerHTML = `
+    <div class="card yc-hero">
+      <div class="yc-badge">📒</div>
+      <div><div class="yc-t">${S.YS?'السنة الحالية':'السنة المالية'}</div>
+        <div class="yc-s">من ${ycFmtDate(R.from)} إلى اليوم</div></div>
+    </div>
+
+    ${S.YS?`
+    <div class="card yc-open ${op?'ok':''}">
+      <div class="yc-open-h"><span>${op?'✓':'!'}</span><div><b>الأرصدة الافتتاحية</b><small>${op?'مسجّلة — تقدر تعدّلها':'سجّل الأرصدة الفعلية اللي عندك الآن'}</small></div></div>
+      ${op?`<div class="sub-row"><span>USDT</span><span>${fmtUSD(op.usdt||0)}${op.usdt_rate?' @ '+op.usdt_rate:''}</span></div>
+        <div class="sub-row"><span>الدولار الكاش</span><span>${fmtUSD(op.cash_usd||0)}</span></div>
+        ${Number(op.visa_usd)>0?`<div class="sub-row"><span>الفيزا</span><span>${fmtUSD(op.visa_usd)}</span></div>`:''}
+        <div class="sub-row"><span>🏦 مصرف</span><span>${fmtLYD(op.lyd_bank||0)}</span></div>
+        <div class="sub-row"><span>💵 كاش</span><span>${fmtLYD(op.lyd_cash||0)}</span></div>`:''}
+      <button class="primary" id="yc-open-btn" style="margin-top:10px;">${op?'تعديل الأرصدة الافتتاحية':'تسجيل الأرصدة الافتتاحية'}</button>
+    </div>`:''}
+
+    <div class="section-title">${S.YS?'📊 السنة الحالية حتى الآن':'📊 تقرير السنة'}</div>
+    <div class="card">${ycReportHtml(R, null)}</div>
+
+    ${!S.YS?`
+    <div class="card yc-close">
+      <div class="yc-close-t">🔒 إقفال السنة والبدء من جديد</div>
+      <div class="help" style="margin:6px 0 10px;line-height:1.7;">
+        • التقرير والأرصدة الحالية تتحفظ في الأرشيف، وما ينمسح أي سجل.<br>
+        • رأس المال USDT والدولار الكاش والفيزا والمصرف والكاش يبدأون من صفر، وبعدها تسجّل أرصدتك الفعلية.<br>
+        • <b>رصيد ليبيانا والديون ما يتغيرون</b> وينتقلون للسنة الجديدة زي ما هم.
+      </div>
+      <label class="field">السنة الجديدة تبدأ من</label>
+      <div class="qb-accs" style="grid-template-columns:1fr 1fr;">
+        <button class="qb-acc on" data-ys="${tomorrow}">بكرة · ${ycFmtDate(tomorrow)}</button>
+        <button class="qb-acc" data-ys="${todayISO()}">اليوم · ${ycFmtDate(todayISO())}</button>
+      </div>
+      <div class="help" id="yc-ys-help" style="margin-top:6px;">مبيعات اليوم تبقى في السنة القديمة، والأرصدة اللي تسجّلها هي اللي عندك الآن.</div>
+      <button class="primary yc-danger" id="yc-close-btn" style="margin-top:12px;">إقفال السنة</button>
+    </div>`:''}
+
+    ${(S.yearCloses||[]).length?`<div class="section-title">🗂️ أرشيف السنوات</div>
+      ${S.yearCloses.slice().reverse().map((y,i)=>`<div class="card yc-arch">
+        <div class="yc-arch-h" data-i="${i}"><div><b>${y.label||'سنة'}</b><small>${ycFmtDate(y.report?.from||'')} ← ${ycFmtDate(y.report?.to||'')}</small></div>
+          <span class="${(y.report?.net||0)<0?'red':'green'}">${fmtLYD(y.report?.net||0)}</span></div>
+        <div class="yc-arch-b" style="display:none;">${y.report?ycReportHtml(y.report, y.snapshot):''}
+          ${i===0?`<button class="secondary" id="yc-undo" style="margin-top:10px;">↩︎ إلغاء هذا الإقفال</button>`:''}</div>
+      </div>`).join('')}`:''}
+  `;
+  let ys = tomorrow;
+  c.querySelectorAll('[data-ys]').forEach(b=> b.onclick = () => {
+    ys = b.dataset.ys; c.querySelectorAll('[data-ys]').forEach(x=>x.classList.toggle('on', x===b));
+    document.getElementById('yc-ys-help').textContent = ys===todayISO()
+      ? 'مبيعات اليوم تدخل في السنة الجديدة، فسجّل الأرصدة زي ما كانت بداية اليوم.'
+      : 'مبيعات اليوم تبقى في السنة القديمة، والأرصدة اللي تسجّلها هي اللي عندك الآن.';
+  });
+  c.querySelectorAll('.yc-arch-h').forEach(h=> h.onclick = () => { const b = h.nextElementSibling; b.style.display = b.style.display==='none'?'block':'none'; });
+  const cb = document.getElementById('yc-close-btn'); if(cb) cb.onclick = () => doYearClose(ys);
+  const ob = document.getElementById('yc-open-btn'); if(ob) ob.onclick = openYearOpeningForm;
+  const ub = document.getElementById('yc-undo'); if(ub) ub.onclick = undoYearClose;
+}
+
+async function doYearClose(ys){
+  if(!confirm('إقفال السنة؟\n\nالتقرير والأرصدة تتحفظ في الأرشيف، والسنة الجديدة تبدأ من '+ycFmtDate(ys)+'.\nرصيد ليبيانا والديون ما يتغيرون.')) return;
+  if(!confirm('تأكيد نهائي: إقفال السنة الآن؟')) return;
+  const report = yearReportNow(), snapshot = yearSnapshotNow();
+  report.to = dcShift(ys, -1);
+  const n = (S.yearCloses||[]).length + 1;
+  const label = n===1 ? 'السنة الأولى' : n===2 ? 'السنة الثانية' : n===3 ? 'السنة الثالثة' : 'السنة '+n;
+  const { error } = await supa.from('audit_logs').insert({entity_type:'year_close', action:'close', new_value:{start:ys, label, report, snapshot}});
+  if(error){ alert('فشل الإقفال: '+error.message); return; }
+  const at = new Date().toISOString();
+  const { error: e2 } = await supa.from('balances').update({cash:0, bank:0, updated_at:at}).eq('id', true);
+  if(e2) debugLog('error','year close balances: '+e2.message);
+  await refresh(); goToView('yearClose');
+  toast('✓ تم إقفال السنة — سجّل أرصدتك الافتتاحية');
+  setTimeout(openYearOpeningForm, 400);
+}
+async function undoYearClose(){
+  const y = S.yearCloses[S.yearCloses.length-1]; if(!y) return;
+  if(!confirm('إلغاء إقفال '+(y.label||'السنة')+'؟\nكل السجلات ترجع مع بعض، والمصرف والكاش يرجعون لأرصدة يوم الإقفال.')) return;
+  const { error } = await supa.from('audit_logs').insert({entity_type:'year_close', action:'cancel', new_value:{start:y.start}});
+  if(error){ alert(error.message); return; }
+  if(y.snapshot) await supa.from('balances').update({cash:Number(y.snapshot.lyd_cash)||0, bank:Number(y.snapshot.lyd_bank)||0, updated_at:new Date().toISOString()}).eq('id', true);
+  await refresh(); goToView('yearClose'); toast('تم إلغاء الإقفال');
+}
+function openYearOpeningForm(){
+  const op = S.opening || {};
+  const rate0 = op.usdt_rate || dcLastRate() || '';
+  openModal('الأرصدة الافتتاحية', `
+    <div class="help" style="margin-bottom:10px;">اكتب اللي عندك فعلاً. رصيد ليبيانا والديون ما تحتاج تكتبهم، منقولين من نفسهم.</div>
+    <div class="yc-fs"><div class="yc-fs-h">${brandLogo('USDT',26)} رأس المال USDT</div>
+      <div class="qb-pair"><div><label class="field">الكمية</label><input id="op-usdt" type="number" step="0.01" value="${op.usdt??''}"></div>
+      <div><label class="field">تكلفته (د.ل لكل $)</label><input id="op-usdt-rate" type="number" step="0.001" value="${rate0}"></div></div></div>
+    <div class="yc-fs"><div class="yc-fs-h">💵 الدولار الكاش</div>
+      <div class="qb-pair"><div><label class="field">الكمية</label><input id="op-cash-usd" type="number" step="0.01" value="${op.cash_usd??''}"></div>
+      <div><label class="field">تكلفته</label><input id="op-cash-usd-rate" type="number" step="0.001" value="${op.cash_usd_rate||rate0}"></div></div></div>
+    ${typeof hasV32==='function' && hasV32()?`<div class="yc-fs"><div class="yc-fs-h">💳 الفيزا</div>
+      <div class="qb-pair"><div><label class="field">الرصيد $</label><input id="op-visa" type="number" step="0.01" value="${op.visa_usd??''}"></div>
+      <div><label class="field">تكلفته</label><input id="op-visa-rate" type="number" step="0.001" value="${op.visa_rate||rate0}"></div></div></div>`:''}
+    <div class="yc-fs"><div class="yc-fs-h">🏦 الدينار</div>
+      <div class="qb-pair"><div><label class="field">مصرف</label><input id="op-bank" type="number" step="0.01" value="${op.lyd_bank??''}"></div>
+      <div><label class="field">كاش</label><input id="op-cash" type="number" step="0.01" value="${op.lyd_cash??''}"></div></div></div>
+    <button class="primary" id="op-save" style="margin-top:12px;">حفظ الأرصدة</button>
+  `, ()=>{
+    document.getElementById('op-save').onclick = async () => {
+      const g = id => document.getElementById(id) ? numVal(id) : 0;
+      const v = {start:S.YS, usdt:g('op-usdt'), usdt_rate:g('op-usdt-rate'), cash_usd:g('op-cash-usd'), cash_usd_rate:g('op-cash-usd-rate'),
+                 visa_usd:g('op-visa'), visa_rate:g('op-visa-rate'), lyd_bank:g('op-bank'), lyd_cash:g('op-cash')};
+      if(v.usdt>0 && !(v.usdt_rate>0)){ modalErr('اكتب تكلفة الـUSDT.'); return; }
+      const btn = document.getElementById('op-save'); btn.disabled = true;
+      // فرق المصرف/الكاش عن الافتتاحي السابق يتضاف على الرصيد الحالي (عشان ما تضيع حركات صارت بعد الإقفال)
+      const prev = S.opening || {lyd_bank:0, lyd_cash:0};
+      const bank = Number(S.balances?.bank||0) + v.lyd_bank - Number(prev.lyd_bank||0);
+      const cash = Number(S.balances?.cash||0) + v.lyd_cash - Number(prev.lyd_cash||0);
+      const { error } = await supa.from('audit_logs').insert({entity_type:'year_close', action:'opening', new_value:v});
+      if(error){ btn.disabled = false; modalErr(error.message); return; }
+      const { error: e2 } = await supa.from('balances').update({bank, cash, updated_at:new Date().toISOString()}).eq('id', true);
+      if(e2){ btn.disabled = false; modalErr(e2.message); return; }
+      closeModal(); await refresh(); toast('✓ تم حفظ الأرصدة الافتتاحية');
     };
   });
 }
@@ -5024,14 +5308,14 @@ function viewReports(){
     ['اليوم', todayISO()],
     ['هذا الأسبوع', dateNDaysAgo(7)],
     ['هذا الشهر', startOfMonth()],
-    ['الإجمالي', null],
+    [S.YS?'هذه السنة':'الإجمالي', null],
   ];
   if(!S.reportRange) S.reportRange = 'month';
-  const byProd = profitByProduct(S.reportRange==='month' ? startOfMonth() : null);
+  const byProd = profitByProduct(yClamp(S.reportRange==='month' ? startOfMonth() : null));
 
   c.innerHTML = `
     <div class="section-title">تقرير الأرباح</div>
-    ${periods.map(([label,from])=>{
+    ${periods.map(([label,from0])=>{ const from = yClamp(from0);
       const list = salesInRange(from);
       const usdtList = from? S.usdtSales.filter(u=>u.sale_date>=from) : S.usdtSales;
       const usdtProfit = usdtList.reduce((a,u)=>a+Number(u.profit_lyd),0);
