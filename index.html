@@ -358,6 +358,24 @@ input:focus,select:focus,textarea:focus{border-color:#00D4FF;box-shadow:0 0 0 3p
 .lp-bad{font-size:11px;font-weight:800;color:#FFB84D;background:rgba(255,184,77,.12);padding:3px 8px;border-radius:7px;}
 .lp-in{display:flex;align-items:center;gap:6px;flex-shrink:0;}
 .lp-in input{width:90px;margin:0;text-align:center;font-weight:800;} .lp-in span{font-size:11px;color:var(--sub);white-space:nowrap;}
+
+.dc-tl{display:flex;flex-direction:column;gap:8px;margin-bottom:12px;}
+.dc-tl-item{position:relative;background:linear-gradient(180deg,rgba(16,36,60,.85),rgba(7,18,31,.9));border:1px solid var(--border);border-radius:16px;padding:11px 14px 10px 12px;cursor:pointer;overflow:hidden;}
+.dc-tl-item::before{content:"";position:absolute;inset:0 0 0 auto;width:5px;}
+.dc-tl-item.ok::before{background:#00E676;}
+.dc-tl-item.bad{border-color:rgba(255,59,92,.55);background:linear-gradient(180deg,rgba(60,10,22,.55),rgba(7,18,31,.9));}
+.dc-tl-item.bad::before{background:#FF3B5C;box-shadow:0 0 12px rgba(255,59,92,.8);}
+.dc-tl-item.bad .dc-bar i{background:linear-gradient(90deg,#FF3B5C,#FF7A93);}
+.dc-tl-top{display:flex;justify-content:space-between;align-items:center;}
+.dc-tl-d{font-weight:900;font-size:14px;color:var(--text);} .dc-tl-date{font-size:11px;color:var(--sub);}
+.dc-tl-st{font-size:11.5px;font-weight:800;padding:3px 9px;border-radius:8px;}
+.dc-tl-item.ok .dc-tl-st{color:#3BF08F;background:rgba(0,230,118,.12);}
+.dc-tl-item.bad .dc-tl-st{color:#FF5C7A;background:rgba(255,59,92,.14);}
+.dc-tl-item .dc-bar{margin-top:8px;height:5px;}
+.dc-tl-bot{display:flex;justify-content:space-between;gap:8px;margin-top:7px;font-size:11.5px;color:var(--sub);}
+.dc-tl-bot>span:last-child{font-weight:800;white-space:nowrap;} .dc-tl-bot b.red,.dc-tl-bot .red{color:#FF5C7A;}
+.dc-tl-bot small{font-size:10.5px;color:#5FE3FF;}
+.dc-card-warn{margin-top:10px;font-size:12px;font-weight:800;color:#FF5C7A;background:rgba(255,59,92,.12);border-right:4px solid #FF3B5C;border-radius:8px;padding:7px 10px;}
 </style>
 </head>
 <body>
@@ -457,7 +475,7 @@ function openSetupGuide(){
 }
 
 /* ================= BOOTSTRAP ================= */
-const APP_BUILD = 'SOLIX_FINANCE_BUILD_47';
+const APP_BUILD = 'SOLIX_FINANCE_BUILD_48';
 console.log(APP_BUILD);
 
 function cleanStr(s){ return (s||'').replace(/[^\x20-\x7E]/g, '').trim().replace(/\/+$/,''); }
@@ -3155,7 +3173,7 @@ function realProfitInRange(from){
 
 function dayCloseCardHtml(){
   const x = dayCloseData(todayISO());
-  if(!x.active) return '';
+  if(!x.active){ let any=false; for(let i=1;i<=10;i++){ const h=dayCloseData(dcShift(todayISO(),-i)); if(h.consumed>0 && !h.closed){ any=true; break; } } if(!any) return ''; }
   const pct = x.consumed>0 ? Math.min(100, x.bought/x.consumed*100) : 100;
   return `<div class="card tap dc-card" data-go="dayClose">
     <div class="dc-card-top">
@@ -3167,6 +3185,8 @@ function dayCloseCardHtml(){
       <div class="dc-card-p ${x.realProfit<0?'red':''}">${fmtLYD(x.realProfit)}<small>${x.estimated?'ربح تقديري':'ربح فعلي'}</small></div>
     </div>
     <div class="dc-bar"><i style="width:${pct}%;"></i></div>
+    ${(()=>{ const bad=[]; for(let i=1;i<=10;i++){ const h=dayCloseData(dcShift(todayISO(),-i)); if(h.consumed>0 && !h.closed) bad.push(h); }
+      return bad.length?`<div class="dc-card-warn">✕ ${bad.length===1?dcDayName(bad[0].D)+' غير مكتمل':bad.length+' أيام غير مكتملة'} · باقي ${fmtUSD(bad.reduce((a,h)=>a+h.missing,0))}</div>`:''; })()}
   </div>`;
 }
 
@@ -3178,7 +3198,7 @@ function viewDayClose(){
   const lr = libyanaRate();
   const cashIn = x.split.bank + x.split.cash;
   const allLyd = Math.max(0, cashIn - x.paidLyd);
-  const hist = []; for(let i=1;i<=7;i++){ const d = dcShift(D,-i); const h = dayCloseData(d); if(h.active) hist.push(h); }
+  const hist = []; for(let i=1;i<=10;i++){ const d = dcShift(D,-i); const h = dayCloseData(d); if(h.active) hist.push(h); }
   c.innerHTML = `
     <div class="dc-nav">
       <button id="dc-prev">‹</button>
@@ -3201,6 +3221,20 @@ function viewDayClose(){
       <button class="dc-btn all" id="dc-buy-all"><span>⇄</span><b>حوّل كل العائدات</b><small>${fmtLYD(allLyd)}</small></button>
       <button class="dc-btn sell" id="dc-sell"><span>↗</span><b>بيع USDT</b><small>سريع</small></button>
     </div>
+
+    ${hist.length?`<div class="section-title">📅 الإقفالات السابقة</div>
+    <div class="dc-tl">${hist.map(h=>{ const cv = convertedByDay()[h.D]; const pc = h.consumed>0 ? Math.min(100,h.bought/h.consumed*100) : 100;
+      return `<div class="dc-tl-item ${h.closed?'ok':'bad'}" data-day="${h.D}">
+        <div class="dc-tl-top">
+          <div><div class="dc-tl-d">${dcDayName(h.D)}</div><div class="dc-tl-date">${h.D}</div></div>
+          <div class="dc-tl-st">${h.closed?'✓ مقفل':'✕ غير مكتمل'}</div>
+        </div>
+        <div class="dc-bar"><i style="width:${pc}%;"></i></div>
+        <div class="dc-tl-bot">
+          <span>انصرف ${fmtUSD(h.consumed)} · اشتريت ${fmtUSD(h.bought)}${h.closed?'':` · <b class="red">باقي ${fmtUSD(h.missing)}</b>`}</span>
+          <span class="${(h.bought>0?h.realProfit:h.recorded)<0?'red':'green'}">${fmtLYD(h.bought>0?h.realProfit:h.recorded)}${cv?` <small dir="ltr">💎+${fmtUSD(cv.usd)}</small>`:''}</span>
+        </div>
+      </div>`; }).join('')}</div>`:''}
 
     <div class="card dc-profit">
       <div class="dc-pl">
@@ -3232,13 +3266,6 @@ function viewDayClose(){
           <div class="amt">${fmtLYD(p.total_paid_lyd)}</div></div>`).join('') : '<div class="empty">لسه ما اشتريت USDT في هذا اليوم.</div>'}
     </div>
 
-    ${hist.length?`<div class="section-title">📅 الأيام السابقة</div>
-    <div class="card">${hist.map(h=>`<div class="list-item tap" data-day="${h.D}">
-        <div class="l"><div class="name">${dcDayName(h.D)} <span style="color:var(--sub);font-weight:600;font-size:12px;">${h.D}</span></div>
-          <div class="meta">انصرف ${fmtUSD(h.consumed)} · اشتريت ${fmtUSD(h.bought)}</div></div>
-        <div style="text-align:left;"><div class="amt ${h.realProfit<0?'red':'green'}">${fmtLYD(h.bought>0?h.realProfit:h.recorded)}</div>
-          <div class="dc-chip ${h.closed?'ok':''}">${h.closed?'✓ مقفل':'باقي '+fmtUSD(h.missing)}${convertedByDay()[h.D]?' · 💎 <span dir="ltr">+'+fmtUSD(convertedByDay()[h.D].usd)+'</span>':''}</div></div>
-      </div>`).join('')}</div>`:''}
   `;
   const go = d => { S.dcDate = d; viewDayClose(); window.scrollTo(0,0); };
   document.getElementById('dc-prev').onclick = () => go(dcShift(D,-1));
