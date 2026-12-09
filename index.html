@@ -411,7 +411,8 @@ const fmtLYD = n => (n<0?'-':'') + Math.abs(Math.round(n*100)/100).toLocaleStrin
 const fmtUSD = n => '$' + (n<0?'-':'') + Math.abs(Math.round(n*100)/100).toLocaleString('en-US',{minimumFractionDigits:0,maximumFractionDigits:2});
 const fmtCost = p => (p.cost_currency==='LYD') ? fmtLYD(p.cost_lyd) : fmtUSD(p.cost_usd);
 const fmtPct = n => (n>=0?'+':'') + (Math.round(n*10)/10) + '%';
-const todayISO = () => new Date().toISOString().slice(0,10);
+const localISO = d => d.getFullYear()+'-'+String(d.getMonth()+1).padStart(2,'0')+'-'+String(d.getDate()).padStart(2,'0');
+const todayISO = () => localISO(new Date());
 const uuid = () => crypto.randomUUID ? crypto.randomUUID() : Math.random().toString(36).slice(2);
 
 /* ================= APP STATE ================= */
@@ -493,7 +494,7 @@ function openSetupGuide(){
 }
 
 /* ================= BOOTSTRAP ================= */
-const APP_BUILD = 'SOLIX_FINANCE_BUILD_49';
+const APP_BUILD = 'SOLIX_FINANCE_BUILD_50';
 console.log(APP_BUILD);
 
 function cleanStr(s){ return (s||'').replace(/[^\x20-\x7E]/g, '').trim().replace(/\/+$/,''); }
@@ -724,7 +725,7 @@ function combinedProfitInRange(fromDate){
 }
 function costSum(list){ return list.reduce((a,s)=>a+Number(s.cost_lyd),0); }
 function margin(list){ const c=costSum(list); const p=profitSum(list); return c>0? (p/c*100):0; }
-function dateNDaysAgo(n){ const d=new Date(); d.setDate(d.getDate()-n); return d.toISOString().slice(0,10); }
+function dateNDaysAgo(n){ const d=new Date(); d.setDate(d.getDate()-n); return localISO(d); }
 function startOfMonth(){ const d=new Date(); return d.getFullYear()+'-'+String(d.getMonth()+1).padStart(2,'0')+'-01'; }
 function totalDebtRemaining(){ return S.sales.filter(s=>s.remaining_amount>0).reduce((a,s)=>a+Number(s.remaining_amount),0); }
 function debtorsList(){
