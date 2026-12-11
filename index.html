@@ -394,6 +394,19 @@ input:focus,select:focus,textarea:focus{border-color:#00D4FF;box-shadow:0 0 0 3p
 .yc-arch-h b{display:block;color:var(--text);} .yc-arch-h small{color:var(--sub);font-size:11.5px;} .yc-arch-h>span{font-weight:900;}
 .yc-fs{border:1px solid var(--border);border-radius:14px;padding:10px 12px;margin-bottom:10px;background:rgba(16,36,60,.4);}
 .yc-fs-h{display:flex;align-items:center;gap:8px;font-weight:800;color:var(--text);margin-bottom:4px;}
+
+.dc-tot{border-color:rgba(0,212,255,.4);background:linear-gradient(150deg,rgba(0,153,204,.14),rgba(123,97,255,.08));}
+.dc-tot.bad{border-color:rgba(255,59,92,.55);}
+.dc-tot-h{display:flex;justify-content:space-between;align-items:flex-start;gap:8px;}
+.dc-tot-h b{display:block;font-size:14.5px;color:var(--text);font-weight:900;} .dc-tot-h small{font-size:11px;color:var(--sub);}
+.dc-tot-st{font-size:11px;font-weight:800;padding:3px 9px;border-radius:8px;color:#3BF08F;background:rgba(0,230,118,.12);white-space:nowrap;}
+.dc-tot.bad .dc-tot-st{color:#FF5C7A;background:rgba(255,59,92,.14);}
+.dc-tot-g{display:grid;grid-template-columns:repeat(3,1fr);gap:8px;margin:10px 0 2px;}
+.dc-tot-g>div{background:rgba(7,18,31,.6);border:1px solid var(--border);border-radius:12px;padding:8px 4px;text-align:center;display:flex;flex-direction:column;gap:1px;}
+.dc-tot-g small{font-size:10.5px;color:var(--sub);font-weight:700;} .dc-tot-g b{font-size:14.5px;font-weight:900;color:var(--text);}
+.dc-tot-g b.cy{color:#5FE3FF;} .dc-tot-g b.red{color:#FF5C7A;} .dc-tot-g b.gr{color:#3BF08F;} .dc-tot-g i{font-style:normal;font-size:10px;color:var(--sub);}
+.dc-tot-f{display:flex;justify-content:space-between;align-items:center;margin-top:9px;font-size:13px;color:var(--sub);font-weight:700;}
+.dc-tot-f b{font-size:15px;font-weight:900;} .dc-tot-f small{font-size:10px;color:#FFB84D;}
 </style>
 </head>
 <body>
@@ -494,7 +507,7 @@ function openSetupGuide(){
 }
 
 /* ================= BOOTSTRAP ================= */
-const APP_BUILD = 'SOLIX_FINANCE_BUILD_50';
+const APP_BUILD = 'SOLIX_FINANCE_BUILD_51';
 console.log(APP_BUILD);
 
 function cleanStr(s){ return (s||'').replace(/[^\x20-\x7E]/g, '').trim().replace(/\/+$/,''); }
@@ -3238,6 +3251,8 @@ function viewDayClose(){
       </div>
     </div>
 
+    ${D===todayISO()?dcTotalsHtml():''}
+
     <div class="dc-actions">
       <button class="dc-btn buy" id="dc-buy-back" ${x.missing<0.01?'disabled':''}><span>⟲</span><b>رجّع المصروف</b><small>${fmtUSD(x.missing)}</small></button>
       <button class="dc-btn all" id="dc-buy-all"><span>⇄</span><b>حوّل كل العائدات</b><small>${fmtLYD(allLyd)}</small></button>
@@ -3384,6 +3399,47 @@ function convertedCardHtml(D){
       <div><small>هذا الشهر</small><b>${fmtUSD(mon.usd)}</b><i>${fmtLYD(mon.lyd)}</i></div>
       <div class="all"><small>الإجمالي</small><b>${fmtUSD(all.usd)}</b><i>${fmtLYD(all.lyd)}</i></div>
     </div>
+  </div>`;
+}
+
+/* ================= BUILD 51: إجمالي الإقفال منذ الجرد ================= */
+function dcTotalsSince(){
+  const t = todayISO();
+  const from = S.YS || startOfMonth();
+  let d = from, g = 0;
+  const T = {from, sinceYS: !!S.YS, consumed:0, bought:0, paid:0, missing:0, profit:0, converted:0, cvLyd:0, days:0, closed:0, open:0, estimated:false};
+  const cv = convertedByDay();
+  while(d<=t && g++<800){
+    const x = dayCloseData(d);
+    if(x.active){
+      T.consumed += x.consumed; T.bought += x.bought; T.paid += x.paidLyd; T.missing += x.missing;
+      T.profit += x.realProfit; T.days++;
+      if(x.consumed>0){ if(x.closed) T.closed++; else T.open++; }
+      if(x.estimated && x.consumed>0) T.estimated = true;
+      if(cv[d]){ T.converted += cv[d].usd; T.cvLyd += cv[d].lyd; }
+    }
+    d = dcShift(d,1);
+  }
+  T.avgRate = T.bought>0 ? T.paid/T.bought : null;
+  return T;
+}
+function dcTotalsHtml(){
+  const T = dcTotalsSince();
+  if(!T.days) return '';
+  const pct = T.consumed>0 ? Math.min(100, (T.consumed-T.missing)/T.consumed*100) : 100;
+  return `<div class="card dc-tot ${T.missing>=0.01?'bad':''}">
+    <div class="dc-tot-h"><div><b>Σ الإجمالي ${T.sinceYS?'منذ الجرد':'هذا الشهر'}</b><small>من ${ycFmtDate(T.from)} · ${T.days} يوم</small></div>
+      <span class="dc-tot-st">${T.open?'✕ '+T.open+' غير مكتمل':'✓ الكل مقفل'}</span></div>
+    <div class="dc-tot-g">
+      <div><small>انصرف</small><b>${fmtUSD(T.consumed)}</b></div>
+      <div><small>اشتريت</small><b class="cy">${fmtUSD(T.bought)}</b>${T.avgRate?`<i>@ ${(+T.avgRate.toFixed(3))}</i>`:''}</div>
+      <div><small>باقي</small><b class="${T.missing>=0.01?'red':'gr'}">${T.missing>=0.01?fmtUSD(T.missing):'✓'}</b></div>
+    </div>
+    <div class="dc-bar"><i style="width:${pct}%;"></i></div>
+    <div class="dc-tot-f">
+      <span>✨ الربح الفعلي ${T.estimated?'<small>(فيه تقديري)</small>':''}</span><b class="${T.profit<0?'red':'green'}">${fmtLYD(T.profit)}</b>
+    </div>
+    ${T.converted>0.005?`<div class="dc-tot-f"><span>💎 محوّل لدولار</span><b class="cy">${fmtUSD(T.converted)} · ${fmtLYD(T.cvLyd)}</b></div>`:''}
   </div>`;
 }
 
