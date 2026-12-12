@@ -507,7 +507,7 @@ function openSetupGuide(){
 }
 
 /* ================= BOOTSTRAP ================= */
-const APP_BUILD = 'SOLIX_FINANCE_BUILD_51';
+const APP_BUILD = 'SOLIX_FINANCE_BUILD_52';
 console.log(APP_BUILD);
 
 function cleanStr(s){ return (s||'').replace(/[^\x20-\x7E]/g, '').trim().replace(/\/+$/,''); }
@@ -1997,7 +1997,28 @@ async function siteSync(opts){
           new_value:{count:changes.length, errors:errs.length, sample:changes.slice(0,20).map(c=>({p:productLabel(c.p), from:c.old, to:c.v}))}});
         if(errs.length) debugLog('error', 'مزامنة التكاليف: '+errs.length+' خطأ — '+errs[0]);
       }
-      SITE.status = 'ok'; SITE.lastSync = Date.now(); SITE.lastCount = changes.length;
+      // خدمات جديدة في الموقع → تنضاف للمنظومة تلقائياً (إلا اللي حذفتها بنفسك)
+      let added = [];
+      try{
+        const plan = planSiteImport(buildSiteCatalog(main.obj, priv.obj), main.obj);
+        if(plan.inserts.length){
+          const sk = await supa.from('audit_logs').select('new_value').eq('entity_type','product_skip');
+          const skip = new Set(((sk && sk.data)||[]).map(r=>r.new_value && r.new_value.key));
+          added = plan.inserts.filter(x=> !skip.has(prodKey(x.category, x.region, x.name)));
+          for(let i=0;i<added.length;i+=200){
+            const { error } = await supa.from('products').insert(added.slice(i,i+200));
+            if(error) throw error;
+          }
+          if(added.length) await supa.from('audit_logs').insert({entity_type:'products', action:'site_auto_add',
+            new_value:{count:added.length, items:added.slice(0,30).map(x=>[x.category,x.region,x.name].filter(Boolean).join(' · '))}});
+        }
+      }catch(e){ debugLog('error','إضافة خدمات الموقع: '+(e.message||e)); added = []; }
+      SITE.status = 'ok'; SITE.lastSync = Date.now(); SITE.lastCount = changes.length + added.length;
+      if(added.length){
+        toast('➕ انضافت '+added.length+' خدمة جديدة من الموقع: '+added.slice(0,3).map(x=>x.name).join('، ')+(added.length>3?'…':''));
+        await refresh();
+        return changes.length + added.length;
+      }
       if(changes.length && !opts.silent) toast('🔗 تحدّثت '+changes.length+' تكلفة من الموقع');
       if(changes.length && !document.getElementById('modal-wrap')) render();
       else if(S.view==='settings' || S.view==='products') render();
@@ -4083,13 +4104,14 @@ function openProductForm(existing, presetCategory, presetRegion){
     };
     if(existing){
       $('p-delete').onclick = async () => {
-        const used = S.sales.some(s=>s.product_id===existing.id);
+        const used = ((S.full && S.full.sales) || S.sales).some(s=>s.product_id===existing.id);
         if(used){
           if(!confirm('هذا المنتج مرتبط بمبيعات سابقة، ولا يمكن حذفه نهائيًا — سيتم تعيينه "غير نشط" بدلاً من الحذف. هل تريد المتابعة؟')) return;
           await supa.from('products').update({active:false}).eq('id', existing.id);
         } else {
           if(!confirm('تأكيد حذف المنتج نهائيًا؟')) return;
           await supa.from('products').delete().eq('id', existing.id);
+          await supa.from('audit_logs').insert({entity_type:'product_skip', action:'delete', new_value:{key:prodKey(existing.category, existing.region, existing.name)}});
         }
         closeModal(); await refresh();
       };
