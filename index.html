@@ -1645,6 +1645,10 @@ function buildSiteCatalog(st, d){
         const bal = (typeof hasV31==='function' && hasV31()) ? (+it.bal>0 ? +it.bal : /خالص/.test(p.name) && ({10:13,20:23})[+it.price] ? ({10:13,20:23})[+it.price] : /ليبيانا/.test(p.name) ? Math.round(+it.price/balanceSellRate()*100)/100 : null) : null;
         rows.push({category:p.name, region:it.sec||null, name:normTxt(it.label), mode:'fixed', sell:+it.price, cost:null, bal});
       });
+      // عداد كمية حرة (مثل طلب رصيد ليبيانا 3–500): وحدة واحدة = 1 رصيد، سعرها = سعر كل 100 ÷ 100
+      if(p.dcount && +p.dcount.max>0 && /ليبيانا/.test(p.name) && typeof hasV31==='function' && hasV31()){
+        rows.push({category:p.name, region:null, name:normTxt((p.dcount.label||'رصيد')+' (كمية حرة)'), mode:'counter', sell:Math.round(+p.dcount.per100/100*10000)/10000, cost:null, bal:1});
+      }
     }
   });
   rows.forEach((r,i)=>{ r.order = i; r.key = prodKey(r.category, r.region, r.name); });
@@ -1664,7 +1668,7 @@ function planSiteImport(rows, st){
     const ex = byKey[r.key];
     if(!ex && r.bal){
       plan.inserts.push({name:r.name, category:r.category, region:r.region, cost_currency:'LYD', cost_usd:null, cost_lyd:0, balance_units:r.bal,
-        sell_price_lyd:r.sell, pricing_mode:'fixed', sort_order:sort, active:true, notes:null});
+        sell_price_lyd:r.sell, pricing_mode:r.mode||'fixed', sort_order:sort, active:true, notes:null});
       return;
     }
     if(!ex){
