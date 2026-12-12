@@ -1068,7 +1068,7 @@ function renderSaleStepProduct(catName, region){
     ${head}
     <div class="card">` + items.map(p=>`
     <div class="list-item tap" data-pid="${p.id}">
-      <div class="l"><div class="name">${p.name}</div>${hasSellPrice(p)?`<div class="meta">بيع ${fmtLYD(p.sell_price_lyd)} · ليبيانا ${fmtLYD(priceForAccount(p.sell_price_lyd,'phone'))}</div>`:''}</div>
+      <div class="l"><div class="name">${p.name}</div>${hasSellPrice(p)?`<div class="meta">بيع ${fmtLYD(p.sell_price_lyd)} · ليبيانا ${fmtLYD(priceForAccount(p.sell_price_lyd,'phone',p))}</div>`:''}</div>
       <div class="amt">${fmtCost(p)}</div>
     </div>`).join('') + `</div>`;
   document.getElementById('sale-cat-back').onclick = () => hasRegions ? renderSaleStepProduct(catName) : renderSaleStepCategory();
@@ -1112,7 +1112,7 @@ function renderSaleStepForm(existing, productId, fromCategory, fromRegion){
   let priceTouched = !!existing;
   const initQty = existing? existing.quantity : (isCounter? '' : 1);
   const initPrice = existing ? (isCounter? existing.total_sales_lyd : existing.selling_price_lyd)
-                             : (bankPrice!==null && !isCounter ? priceForAccount(bankPrice, account) : '');
+                             : (bankPrice!==null && !isCounter ? priceForAccount(bankPrice, account, product) : '');
 
   stepEl.innerHTML = `
     ${existing?'':`<div class="list-item tap" id="sale-prod-back" style="padding-bottom:14px;">
@@ -1129,7 +1129,7 @@ function renderSaleStepForm(existing, productId, fromCategory, fromRegion){
       </div>
       ${bankPrice!==null?`
       <div class="sub-row"><span>سعر البيع — تحويل مصرفي${isCounter?' (للوحدة)':''}</span><span>${fmtLYD(bankPrice)}</span></div>
-      <div class="sub-row"><span>سعر البيع — رصيد ليبيانا${isCounter?' (للوحدة)':''}</span><span>${fmtLYD(priceForAccount(bankPrice,'phone'))}</span></div>`:''}
+      <div class="sub-row"><span>سعر البيع — رصيد ليبيانا${isCounter?' (للوحدة)':''}</span><span>${fmtLYD(priceForAccount(bankPrice,'phone',product))}</span></div>`:''}
       ${existing&&existing.order_id?`<div class="sub-row"><span>رقم الطلب</span><span dir="ltr">${existing.order_id}</span></div>`:''}
     </div>
     ${v27?`
@@ -1266,9 +1266,9 @@ function renderSaleStepForm(existing, productId, fromCategory, fromRegion){
     if(priceTouched || bankPrice===null) return;
     if(isCounter){
       const qty = Number($('f-qty').value || 0);
-      $('f-price').value = qty ? priceForAccount(bankPrice*qty, account) : '';
+      $('f-price').value = qty ? priceForAccount(bankPrice*qty, account, product, qty) : '';
     } else {
-      $('f-price').value = priceForAccount(bankPrice, account);
+      $('f-price').value = priceForAccount(bankPrice, account, product);
     }
   };
   const updatePreview = () => {
@@ -1472,7 +1472,11 @@ function hasSellPrice(p){ return p && p.sell_price_lyd!==null && p.sell_price_ly
 function productUnitCostLyd(p){ if(Number(p.balance_units)>0) return Number(p.balance_units)*avgUnitCost(); return p.cost_currency==='LYD' ? Number(p.cost_lyd||0) : Number(p.cost_usd||0)*currentCostRate(); }
 function productUnitProfit(p){ return hasSellPrice(p) ? Number(p.sell_price_lyd) - productUnitCostLyd(p) : null; }
 /* سعر التحويل المصرفي هو الأساس — رصيد ليبيانا = الأساس × النسبة (مقرّب لأقرب دينار) */
-function priceForAccount(bankPrice, account){
+/* أسعار خاصة برصيد ليبيانا لبعض الفئات (مثل الموقع) */
+const PHONE_SPECIAL = {'خالص|10 دينار':15, 'خالص|20 دينار':25};
+function phoneSpecial(p){ return p ? (PHONE_SPECIAL[(p.category||'')+'|'+(p.name||'')]||0) : 0; }
+function priceForAccount(bankPrice, account, prod, qty){
+  if(account==='phone' && phoneSpecial(prod)) return phoneSpecial(prod)*(qty||1);
   const v = Number(bankPrice||0);
   return account==='phone' ? Math.round(v*libyanaRate()) : Math.round(v*100)/100;
 }
@@ -3806,7 +3810,7 @@ function productRowMeta(p){
   const profit = productUnitProfit(p);
   const cost = productUnitCostLyd(p);
   const pct = cost>0 ? ' ('+fmtPct(profit/cost*100)+')' : '';
-  return `بيع ${fmtLYD(p.sell_price_lyd)} · ليبيانا ${fmtLYD(priceForAccount(p.sell_price_lyd,'phone'))} · <span class="${profit<0?'red':'green'}">ربح ${fmtLYD(profit)}${pct}</span>`;
+  return `بيع ${fmtLYD(p.sell_price_lyd)} · ليبيانا ${fmtLYD(priceForAccount(p.sell_price_lyd,'phone',p))} · <span class="${profit<0?'red':'green'}">ربح ${fmtLYD(profit)}${pct}</span>`;
 }
 
 function viewProducts(){
