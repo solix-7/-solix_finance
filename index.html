@@ -536,7 +536,7 @@ function openSetupGuide(){
 }
 
 /* ================= BOOTSTRAP ================= */
-const APP_BUILD = 'SOLIX_FINANCE_BUILD_54';
+const APP_BUILD = 'SOLIX_FINANCE_BUILD_55';
 console.log(APP_BUILD);
 
 function cleanStr(s){ return (s||'').replace(/[^\x20-\x7E]/g, '').trim().replace(/\/+$/,''); }
@@ -970,8 +970,8 @@ function viewDashboard(){
       </div>
       <div class="card tap" data-go="sales">
         <div class="label">المبيعات</div>
-        <div class="big">${todaySales.length}</div>
-        <div class="sub-row"><span>اليوم</span><span>${monthSales.length} هذا الشهر</span></div>
+        <div class="big">${todaySales.length + usdtCountIn(todayISO())}</div>
+        <div class="sub-row"><span>اليوم</span><span>${monthSales.length + usdtCountIn(startOfMonth())} هذا الشهر</span></div>
       </div>
     </div>
 
@@ -1001,7 +1001,8 @@ function viewSales(){
     const q = (query||'').trim();
     const qU = q.toUpperCase();
     const f = S.salesFilter || 'all';
-    const base = f==='debt' ? S.sales.filter(s=>s.payment_status!=='paid') : f==='today' ? S.sales.filter(s=>s.sale_date===todayISO()) : f==='phone' ? S.sales.filter(s=>s.payment_account==='phone') : S.sales;
+    const ALL = salesWithUsdt();
+    const base = f==='debt' ? ALL.filter(s=>s.payment_status!=='paid') : f==='today' ? ALL.filter(s=>s.sale_date===todayISO()) : f==='phone' ? ALL.filter(s=>s.payment_account==='phone') : ALL;
     const filtered = q ? base.filter(s =>
       saleLabel(s).includes(q) || (s.customer_name||'').includes(q) || (s.order_id||'').includes(qU) || saleRegion(s).includes(q)
     ) : base;
@@ -1010,15 +1011,15 @@ function viewSales(){
       return;
     }
     listEl.innerHTML = salesListHtml(filtered);
-    listEl.querySelectorAll('[data-id]').forEach(el => el.onclick = () => openSaleDetail(el.dataset.id));
+    listEl.querySelectorAll('[data-id]').forEach(el => el.onclick = () => el.dataset.id.indexOf('usdt:')===0 ? openUsdtSaleDetail(el.dataset.id.slice(5)) : openSaleDetail(el.dataset.id));
   };
 
   c.innerHTML = `
-    ${S.sales.length>0?`<input id="sales-search" placeholder="🔍  بحث بالمنتج أو الدولة أو العميل أو SX..." style="margin-bottom:10px;">
+    ${salesWithUsdt().length>0?`<input id="sales-search" placeholder="🔍  بحث بالمنتج أو الدولة أو العميل أو SX..." style="margin-bottom:10px;">
     <div class="sx-filters">${[['all','الكل'],['today','اليوم'],['debt','ديون وجزئي'],['phone','مدفوع بليبيانا']].map(([k,l])=>`<button class="sx-chip ${(S.salesFilter||'all')===k?'active':''}" data-f="${k}">${l}</button>`).join('')}</div>`:''}
     <div id="sales-list-container"></div>
   `;
-  if(S.sales.length>0){
+  if(salesWithUsdt().length>0){
     document.getElementById('sales-search').oninput = (e) => renderList(e.target.value);
     c.querySelectorAll('.sx-chip').forEach(b=> b.onclick = () => { S.salesFilter = b.dataset.f; c.querySelectorAll('.sx-chip').forEach(x=>x.classList.toggle('active', x===b)); renderList(document.getElementById('sales-search').value); });
   }
@@ -1058,8 +1059,13 @@ function renderSaleStepCategory(){
     <div class="cat-tile" data-cat="${encodeURIComponent(c.name)}" style="background:${brandGrad(c.name)};animation-delay:${Math.min(i,12)*25}ms;">
       ${brandLogo(c.name,52)}
       <div class="nm">${c.name===UNCATEGORIZED?'بدون تصنيف':c.name}</div><div class="mt">${c.count} فئة</div>
-    </div>`).join('') + `</div>`;
+    </div>`).join('') + `
+    <div class="cat-tile" id="cat-usdt" style="background:${brandGrad('USDT')};animation-delay:${Math.min(catList.length,12)*25}ms;">
+      ${brandLogo('USDT',52)}
+      <div class="nm">USDT</div><div class="mt">بيع دولار</div>
+    </div></div>`;
   stepEl.querySelectorAll('[data-cat]').forEach(el=> el.onclick = () => renderSaleStepProduct(decodeURIComponent(el.dataset.cat)));
+  { const ut = document.getElementById('cat-usdt'); if(ut) ut.onclick = () => { closeModal(); setTimeout(openUsdtSaleForm, 120); }; }
 }
 
 function renderSaleStepProduct(catName, region){
@@ -2772,6 +2778,7 @@ function saleRowHtml(s){
   const time = s.created_at ? new Date(s.created_at).toLocaleTimeString('en-GB',{hour:'2-digit',minute:'2-digit'}) : '';
   const meta = [
     reg ? reg : '',
+    s._usdt && s._rate ? 'سعر '+(+s._rate.toFixed(3)) : '',
     isCounter ? `قيمة ${(Math.round(Number(s.quantity)*100)/100).toLocaleString('en-US')}` : '',
     s.customer_name ? `👤 ${s.customer_name}` : '',
   ].filter(Boolean).join('<i class="sx-dot"></i>');
@@ -4164,6 +4171,21 @@ function openFundingForm(){
     }, 30);
   };
 }
+
+/* ================= BUILD 55: USDT مع باقي المنتجات (عرض فقط — حساباته في جدوله الخاص) ================= */
+function usdtAsSale(u){
+  const st = Number(u.remaining_amount)>0 ? (Number(u.paid_amount)>0 ? 'partial' : 'debt') : 'paid';
+  return { id:'usdt:'+u.id, _usdt:u.id, product_id:null, product_name:fmtUSD(u.quantity_usdt).replace('$','')+' USDT', category:'USDT', region:null,
+    quantity:1, pricing_mode:'fixed', total_sales_lyd:Number(u.total_sales_lyd)||0, profit_lyd:Number(u.profit_lyd)||0,
+    payment_status:st, payment_account:u.payment_account||null, paid_amount:0, remaining_amount:Number(u.remaining_amount)||0,
+    customer_name:u.customer_name||null, sale_date:u.sale_date, created_at:u.created_at, order_id:null, _rate:u.quantity_usdt>0 ? u.total_sales_lyd/u.quantity_usdt : 0 };
+}
+function salesWithUsdt(){
+  const u = (S.usdtSales||[]).filter(x=>!x._carried && !x.deleted).map(usdtAsSale);
+  if(!u.length) return S.sales;
+  return S.sales.concat(u).sort((a,b)=> String(b.sale_date).localeCompare(String(a.sale_date)) || String(b.created_at||'').localeCompare(String(a.created_at||'')));
+}
+function usdtCountIn(from){ return (S.usdtSales||[]).filter(u=>!u._carried && u.sale_date>=from).length; }
 
 async function moveCategory(name, dir){
   const cats = productCategories().filter(c=>c.name!==UNCATEGORIZED).map(c=>c.name);
@@ -5759,6 +5781,12 @@ function profitByProduct(fromDate){
     if(!C.rows[rowKey]) C.rows[rowKey] = {name:rowKey, count:0, sales:0, profit:0};
     const R = C.rows[rowKey];
     [C, R].forEach(x=>{ x.count++; x.sales += Number(s.total_sales_lyd); x.profit += saleProfit(s); });
+  });
+  (S.usdtSales||[]).filter(u=>!u._carried && (!fromDate || u.sale_date>=fromDate)).forEach(u=>{
+    if(!cats['USDT']) cats['USDT'] = {name:'USDT', count:0, sales:0, profit:0, rows:{}};
+    const C = cats['USDT'], k = 'بيع USDT';
+    if(!C.rows[k]) C.rows[k] = {name:k, count:0, sales:0, profit:0};
+    [C, C.rows[k]].forEach(x=>{ x.count++; x.sales += Number(u.total_sales_lyd)||0; x.profit += Number(u.profit_lyd)||0; });
   });
   return Object.values(cats)
     .map(c=>({...c, rows:Object.values(c.rows).sort((a,b)=>b.profit-a.profit)}))
