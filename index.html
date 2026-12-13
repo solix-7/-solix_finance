@@ -432,6 +432,10 @@ input:focus,select:focus,textarea:focus{border-color:#00D4FF;box-shadow:0 0 0 3p
 .pr-loading{color:var(--sub);font-size:13px;padding:40px;}
 .pr-actions{display:grid;grid-template-columns:1fr 1fr;gap:10px;margin-top:12px;}
 .pr-link{width:100%;margin-top:10px;padding:12px;border-radius:14px;border:1px solid rgba(123,97,255,.5);background:linear-gradient(135deg,rgba(123,97,255,.18),rgba(0,212,255,.10));color:#C9BEFF;font-weight:900;font-family:inherit;font-size:14px;}
+
+.fd-link{width:100%;margin-top:10px;background:none;border:1px dashed rgba(255,179,0,.45);border-radius:12px;padding:10px;color:#FFC94D;font-weight:800;font-family:inherit;font-size:12.5px;}
+.fd-badge{background:rgba(255,179,0,.12);border:1px solid rgba(255,179,0,.35);color:#FFC94D;border-radius:12px;padding:9px 12px;font-weight:800;font-size:12.5px;margin-bottom:10px;}
+.fd-tag{font-size:10.5px;color:#FFC94D;background:rgba(255,179,0,.14);padding:1px 6px;border-radius:6px;margin-inline-start:4px;}
 </style>
 </head>
 <body>
@@ -532,7 +536,7 @@ function openSetupGuide(){
 }
 
 /* ================= BOOTSTRAP ================= */
-const APP_BUILD = 'SOLIX_FINANCE_BUILD_53';
+const APP_BUILD = 'SOLIX_FINANCE_BUILD_54';
 console.log(APP_BUILD);
 
 function cleanStr(s){ return (s||'').replace(/[^\x20-\x7E]/g, '').trim().replace(/\/+$/,''); }
@@ -3235,7 +3239,7 @@ function dayCloseData(D){
   // اللي دخل
   const split = revenueSplit(D, D);
   // الإرجاع: مشتريات USDT في نفس اليوم
-  const buys = S.usdPurchases.filter(p=>onD(p.purchase_date));
+  const buys = S.usdPurchases.filter(p=>onD(p.purchase_date) && !isFunding(p));
   const bought = buys.reduce((a,p)=>a+Number(p.amount_usd),0);
   const paidLyd = buys.reduce((a,p)=>a+Number(p.total_paid_lyd || Number(p.amount_usd)*Number(p.rate)),0);
   const buyRate = bought>0 ? paidLyd/bought : null;
@@ -3396,6 +3400,7 @@ function openQuickBuyUsdt(o){
       <div><label class="field">ملاحظة</label><input id="qb-note" type="text" placeholder="اسم البائع (اختياري)"></div>
     </div>
     <button class="primary" id="qb-save" style="margin-top:12px;">تسجيل الشراء</button>
+    <button class="fd-link" id="qb-fund">💼 الفلوس من خارج المنظومة؟ سجّلها كتمويل</button>
   `, ()=>{
     const $ = id => document.getElementById(id);
     let last = o.lyd>0 ? 'lyd' : 'usd';
@@ -3409,6 +3414,7 @@ function openQuickBuyUsdt(o){
     $('qb-lyd').oninput = () => { last='lyd'; sync(); };
     $('qb-rate').oninput = sync;
     document.querySelectorAll('.qb-acc').forEach(b=> b.onclick = () => { acc = b.dataset.a; document.querySelectorAll('.qb-acc').forEach(x=>x.classList.toggle('on', x===b)); });
+    $('qb-fund').onclick = () => { closeModal(); setTimeout(openFundingForm, 120); };
     $('qb-save').onclick = async () => {
       const r = numVal('qb-rate'), u = numVal('qb-usd'), l = numVal('qb-lyd');
       if(!(r>0) || !(u>0) || !(l>0)){ modalErr('أدخل السعر والكمية.'); return; }
@@ -3580,6 +3586,7 @@ async function yearLoadHook(){
   S.YS = closes.length ? closes[closes.length-1].start : null;
   S.opening = S.YS ? (opening[S.YS] || null) : null;
   applyYearSplit();
+  try{ await loadFundings(); }catch(e){}
 }
 function applyYearSplit(){
   S.full = null;
@@ -4037,6 +4044,127 @@ function viewPhotoReport(){
   }).catch(e=>{ debugLog('error','photo report: '+e.message); toast('تعذّر تجهيز التقرير'); });
 }
 
+/* ================= BUILD 54: تمويل من خارج المنظومة (فلوس إضافية لرأس المال) ================= */
+/* الفلوس اللي تجيبها من برّا: تنضاف للحساب ثم (اختيارياً) تشتري بيها USDT — بدون ما يطلع الحساب بالسالب،
+   وبدون ما تنحسب "إرجاع" في إقفال اليوم ولا "ربح محوّل". */
+const FUND_TAG = '[تمويل]';
+function isFunding(p){ return !!p && String(p.note||'').indexOf(FUND_TAG) >= 0; }
+function fundNote(n){ return String(n||'').replace(FUND_TAG,'').trim(); }
+async function bumpBalance(acc, delta){
+  const r = await supa.from('balances').select('*').eq('id', true).single();
+  if(r.error) throw r.error;
+  const cur = Number(r.data[acc]||0);
+  const u = await supa.from('balances').update({[acc]: Math.round((cur+delta)*100)/100, updated_at:new Date().toISOString()}).eq('id', true);
+  if(u.error) throw u.error;
+}
+function fundingTotals(){
+  const list = S.usdPurchases.filter(isFunding);
+  return { usd: list.reduce((a,p)=>a+Number(p.amount_usd),0), lyd: list.reduce((a,p)=>a+Number(p.total_paid_lyd),0), n: list.length,
+           lydOnly: (S.fundings||[]).filter(f=>f.kind==='lyd').reduce((a,f)=>a+Number(f.amount),0) };
+}
+async function loadFundings(){
+  const r = await supa.from('audit_logs').select('created_at,new_value').eq('entity_type','owner_deposit').order('created_at',{ascending:true});
+  S.fundings = (!r.error ? (r.data||[]) : []).map(e=>Object.assign({at:e.created_at}, e.new_value||{})).filter(f=> !S.YS || String(f.date||'')>=S.YS);
+}
+
+function openFundingForm(){
+  const rate0 = dcLastRate();
+  let mode = 'usdt', acc = 'bank';
+  openModal('💼 إضافة رأس مال من خارج المنظومة', `
+    <div class="help" style="margin-bottom:10px;line-height:1.7;">فلوس عندك برّا الحسابات وتبي تدخلها. ما تنحسب ربح ولا مبيعات، وما تخلي الحساب يطلع بالسالب.</div>
+    <div class="qb-accs" style="grid-template-columns:1fr 1fr;margin-bottom:10px;">
+      <button class="qb-acc on" data-m="usdt">💲 أشتري بيها USDT</button>
+      <button class="qb-acc" data-m="lyd">🏦 إيداع دينار فقط</button>
+    </div>
+    <div id="fd-usdt">
+      <div class="qb-rate"><label>السعر</label><input id="fd-rate" type="number" step="0.001" value="${rate0||''}"><span>د.ل / USDT</span></div>
+      <div class="qb-pair">
+        <div><label class="field">الكمية USDT</label><input id="fd-usd" type="number" step="0.01"></div>
+        <div><label class="field">المبلغ د.ل</label><input id="fd-lyd" type="number" step="0.01"></div>
+      </div>
+    </div>
+    <div id="fd-lydbox" style="display:none;">
+      <label class="field">المبلغ د.ل</label><input id="fd-amt" type="number" step="0.01">
+      <label class="field">يدخل في</label>
+      <div class="qb-accs">${[['bank','🏦','مصرف'],['cash','💵','كاش'],['phone','📱','رصيد هاتف']].map(a=>`<button class="qb-acc ${a[0]===acc?'on':''}" data-a="${a[0]}">${a[1]} ${a[2]}</button>`).join('')}</div>
+    </div>
+    <div class="qb-row2">
+      <div><label class="field">التاريخ</label><input id="fd-date" type="date" value="${todayISO()}"></div>
+      <div><label class="field">ملاحظة</label><input id="fd-note" type="text" placeholder="مثلاً: من مدخراتي"></div>
+    </div>
+    <button class="primary" id="fd-save" style="margin-top:12px;">إضافة لرأس المال</button>
+  `, ()=>{
+    const $ = id => document.getElementById(id);
+    document.querySelectorAll('[data-m]').forEach(b=> b.onclick = () => { mode = b.dataset.m; document.querySelectorAll('[data-m]').forEach(x=>x.classList.toggle('on', x===b));
+      $('fd-usdt').style.display = mode==='usdt'?'':'none'; $('fd-lydbox').style.display = mode==='lyd'?'':'none'; });
+    document.querySelectorAll('#fd-lydbox [data-a]').forEach(b=> b.onclick = () => { acc = b.dataset.a; document.querySelectorAll('#fd-lydbox [data-a]').forEach(x=>x.classList.toggle('on', x===b)); });
+    let last = 'usd';
+    const sync = () => { const r = numVal('fd-rate'); if(!(r>0)) return;
+      if(last==='usd'){ const u = numVal('fd-usd'); $('fd-lyd').value = u>0 ? Math.round(u*r*100)/100 : ''; }
+      else { const l = numVal('fd-lyd'); $('fd-usd').value = l>0 ? Math.round(l/r*100)/100 : ''; } };
+    $('fd-usd').oninput = () => { last='usd'; sync(); }; $('fd-lyd').oninput = () => { last='lyd'; sync(); }; $('fd-rate').oninput = sync;
+    $('fd-save').onclick = async () => {
+      const date = $('fd-date').value || todayISO(), note = $('fd-note').value.trim();
+      const btn = $('fd-save'); btn.disabled = true;
+      try{
+        if(mode==='usdt'){
+          const r = numVal('fd-rate'), u = numVal('fd-usd'), l = numVal('fd-lyd');
+          if(!(r>0) || !(u>0) || !(l>0)) throw new Error('أدخل السعر والكمية.');
+          await bumpBalance('bank', l);                                   // الفلوس تدخل ثم تطلع لشراء الدولار → الحساب ما يتأثر
+          const { error } = await supa.rpc('fn_buy_usd', {p_amount_usd:u, p_rate:r, p_total_paid_lyd:l, p_source_account:'bank', p_purchase_date:date, p_note:(FUND_TAG+' '+note).trim()});
+          if(error){ await bumpBalance('bank', -l); throw error; }
+          await supa.from('audit_logs').insert({entity_type:'owner_deposit', action:'created', new_value:{kind:'usdt', amount:l, usd:u, rate:r, account:'bank', date, note}});
+          try{ localStorage.setItem('sx_p2p_rate', String(r)); }catch(e){}
+        } else {
+          const l = numVal('fd-amt');
+          if(!(l>0)) throw new Error('أدخل المبلغ.');
+          await bumpBalance(acc, l);
+          await supa.from('audit_logs').insert({entity_type:'owner_deposit', action:'created', new_value:{kind:'lyd', amount:l, account:acc, date, note}});
+        }
+        closeModal(); await refresh(); toast('✓ انضافت لرأس المال');
+      }catch(e){ btn.disabled = false; modalErr(e.message||String(e)); }
+    };
+  });
+}
+
+/* عملية شراء مسجّلة من قبل: تحويلها لتمويل خارجي (ترجع المبلغ للحساب) */
+{ const _detail = openUsdPurchaseDetail;
+  openUsdPurchaseDetail = function(p){
+    _detail(p);
+    setTimeout(()=>{
+      const bodies = document.querySelectorAll('#modal-body'); const body = bodies[bodies.length-1]; if(!body || !p) return;
+      const del = body.querySelector('#up-delete');
+      const box = document.createElement('div');
+      if(isFunding(p)){
+        box.innerHTML = `<div class="fd-badge">💼 تمويل من خارج المنظومة — ما ينحسب إرجاع ولا ربح</div>`;
+        if(del) del.onclick = async () => {
+          if(!confirm('حذف عملية التمويل؟ الدولار ينقص، والمبلغ ما يرجع للحساب لأنه أصلاً من برّا.')) return;
+          const { error } = await supa.rpc('fn_soft_delete_usd_purchase', {p_id:p.id});
+          if(error){ modalErr(error.message); return; }
+          try{ await bumpBalance(p.source_account, -Number(p.total_paid_lyd)); }catch(e){ modalErr(e.message); return; }
+          closeModal(); await refresh();
+        };
+      } else {
+        box.innerHTML = `<button class="secondary" id="up-fund" style="width:100%;margin-bottom:10px;">💼 هذا الشراء كان من فلوس خارج المنظومة</button>
+          <div class="help" style="margin:-4px 2px 10px;">يرجّع ${fmtLYD(p.total_paid_lyd)} لحساب ${ACCOUNTS[p.source_account]||p.source_account}، وما ينحسب إرجاع في إقفال اليوم.</div>`;
+      }
+      if(del) del.parentNode.insertBefore(box, del); else body.appendChild(box);
+      const fb = box.querySelector('#up-fund');
+      if(fb) fb.onclick = async () => {
+        if(!confirm('تحويل هذا الشراء لتمويل من خارج المنظومة؟')) return;
+        fb.disabled = true;
+        try{
+          await bumpBalance(p.source_account, Number(p.total_paid_lyd));
+          const { error } = await supa.from('usd_purchases').update({note:(FUND_TAG+' '+(p.note||'')).trim()}).eq('id', p.id);
+          if(error){ await bumpBalance(p.source_account, -Number(p.total_paid_lyd)); throw error; }
+          await supa.from('audit_logs').insert({entity_type:'owner_deposit', action:'created', new_value:{kind:'usdt', amount:Number(p.total_paid_lyd), usd:Number(p.amount_usd), rate:Number(p.rate), account:p.source_account, date:p.purchase_date, purchase_id:p.id, converted:true}});
+          closeModal(); await refresh(); toast('✓ صار تمويل خارجي');
+        }catch(e){ fb.disabled = false; modalErr(e.message||String(e)); }
+      };
+    }, 30);
+  };
+}
+
 async function moveCategory(name, dir){
   const cats = productCategories().filter(c=>c.name!==UNCATEGORIZED).map(c=>c.name);
   const i = cats.indexOf(name);
@@ -4454,21 +4582,24 @@ function viewUsd(){
       <div class="sub-row"><span>رأس المال الابتدائي</span><span>${fmtUSD(S.settings.initial_capital_usd)}</span></div>
       <div class="sub-row"><span>متوسط تكلفة الدولار</span><span>${avgCost?fmtLYD(avgCost)+'/$':'—'}</span></div>
       ${(()=>{ const cv = convertedInRange(null,null); return cv.usd>0.005?`<div class="sub-row"><span>💎 منها أرباح محوّلة</span><span style="color:#5FE3FF;font-weight:800;">${fmtUSD(cv.usd)}</span></div>`:''; })()}
+      ${(()=>{ const f = fundingTotals(); return f.usd>0.005?`<div class="sub-row"><span>💼 منها تمويل من خارج المنظومة</span><span style="color:#FFC94D;font-weight:800;">${fmtUSD(f.usd)}</span></div>`:''; })()}
       <div class="sub-row"><span>سعر الصرف الاحتياطي</span><span>${S.settings.current_exchange_rate} د.ل</span></div>
       ${!avgCost?`<div class="help" style="margin-top:8px;">لا توجد مشتريات دولار مسجلة بعد — تكلفة المبيعات حاليًا تُحسب بالسعر الاحتياطي أعلاه.</div>`:''}
     </div>
+    <button class="fd-link" id="usd-fund" style="margin:0 0 12px;">💼 إضافة رأس مال من خارج المنظومة</button>
     <div class="section-title">سجل شراء الدولار</div>
     <div class="card">
       ${S.usdPurchases.length===0?`<div class="empty">لا توجد عمليات شراء دولار.</div>`:
       S.usdPurchases.map(p=>`
       <div class="list-item tap" data-id="${p.id}">
-        <div class="l"><div class="name">${fmtUSD(p.amount_usd)} @ ${p.rate}</div>
+        <div class="l"><div class="name">${fmtUSD(p.amount_usd)} @ ${p.rate}${isFunding(p)?'<span class="fd-tag">💼 تمويل</span>':''}</div>
           <div class="meta">${p.purchase_date} · من ${ACCOUNTS[p.source_account]}</div></div>
         <div class="amt">${fmtLYD(p.total_paid_lyd)}</div>
       </div>`).join('')}
     </div>
   `;
   c.querySelectorAll('[data-id]').forEach(el=> el.onclick = () => openUsdPurchaseDetail(S.usdPurchases.find(p=>p.id===el.dataset.id)));
+  document.getElementById('usd-fund').onclick = openFundingForm;
   showFab(()=> openBuyUsdForm());
 }
 function openUsdPurchaseDetail(p){
