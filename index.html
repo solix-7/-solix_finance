@@ -407,6 +407,31 @@ input:focus,select:focus,textarea:focus{border-color:#00D4FF;box-shadow:0 0 0 3p
 .dc-tot-g b.cy{color:#5FE3FF;} .dc-tot-g b.red{color:#FF5C7A;} .dc-tot-g b.gr{color:#3BF08F;} .dc-tot-g i{font-style:normal;font-size:10px;color:var(--sub);}
 .dc-tot-f{display:flex;justify-content:space-between;align-items:center;margin-top:9px;font-size:13px;color:var(--sub);font-weight:700;}
 .dc-tot-f b{font-size:15px;font-weight:900;} .dc-tot-f small{font-size:10px;color:#FFB84D;}
+/* ===== التنبيهات ===== */
+.al-card{background:linear-gradient(160deg,rgba(255,184,77,.08),rgba(7,18,31,.92));border:1px solid rgba(255,184,77,.3);border-radius:20px;padding:12px 12px 6px;margin-bottom:12px;}
+.al-head{display:flex;align-items:center;gap:8px;margin-bottom:6px;}
+.al-head b{font-size:15px;color:var(--text);flex:1;}
+.al-bell{font-size:18px;animation:alRing 2.4s ease-in-out infinite;transform-origin:50% 0;}
+@keyframes alRing{0%,80%,100%{transform:rotate(0)}84%{transform:rotate(14deg)}88%{transform:rotate(-12deg)}92%{transform:rotate(8deg)}96%{transform:rotate(-4deg)}}
+.al-n{min-width:24px;height:24px;border-radius:12px;background:#FF3B5C;color:#fff;font-weight:900;font-size:12.5px;display:flex;align-items:center;justify-content:center;padding:0 6px;}
+.al-row{position:relative;display:flex;align-items:center;gap:10px;padding:10px 12px 10px 4px;margin-bottom:6px;border-radius:14px;background:rgba(16,36,60,.6);cursor:pointer;overflow:hidden;}
+.al-row::before{content:"";position:absolute;inset:0 0 0 auto;width:4px;}
+.al-row.red::before{background:#FF3B5C;box-shadow:0 0 10px rgba(255,59,92,.8);} .al-row.amber::before{background:#FFB84D;}
+.al-row.red{background:rgba(60,10,22,.5);}
+.al-ic{width:34px;height:34px;border-radius:10px;background:rgba(255,255,255,.06);display:flex;align-items:center;justify-content:center;font-size:17px;flex-shrink:0;}
+.al-tx{flex:1;display:flex;flex-direction:column;min-width:0;}
+.al-tx b{font-size:13.5px;color:var(--text);} .al-tx small{font-size:11.5px;color:var(--sub);white-space:nowrap;overflow:hidden;text-overflow:ellipsis;}
+.al-row.red .al-tx b{color:#FF8FA3;}
+.al-x{background:none;border:0;color:var(--sub);font-size:14px;padding:6px 8px;opacity:.7;}
+/* ===== التقرير المصوّر ===== */
+.pr-tabs{display:grid;grid-template-columns:repeat(4,1fr);gap:6px;margin-bottom:12px;}
+.pr-tab{padding:9px 2px;border-radius:12px;border:1px solid var(--border);background:rgba(16,36,60,.7);color:var(--sub);font-weight:800;font-size:11.5px;font-family:inherit;}
+.pr-tab.on{border-color:#00D4FF;color:#fff;background:rgba(0,212,255,.16);}
+.pr-wrap{border-radius:18px;overflow:hidden;border:1px solid var(--border);background:#050C17;min-height:200px;display:flex;align-items:center;justify-content:center;}
+.pr-wrap img{width:100%;display:block;}
+.pr-loading{color:var(--sub);font-size:13px;padding:40px;}
+.pr-actions{display:grid;grid-template-columns:1fr 1fr;gap:10px;margin-top:12px;}
+.pr-link{width:100%;margin-top:10px;padding:12px;border-radius:14px;border:1px solid rgba(123,97,255,.5);background:linear-gradient(135deg,rgba(123,97,255,.18),rgba(0,212,255,.10));color:#C9BEFF;font-weight:900;font-family:inherit;font-size:14px;}
 </style>
 </head>
 <body>
@@ -507,7 +532,7 @@ function openSetupGuide(){
 }
 
 /* ================= BOOTSTRAP ================= */
-const APP_BUILD = 'SOLIX_FINANCE_BUILD_52';
+const APP_BUILD = 'SOLIX_FINANCE_BUILD_53';
 console.log(APP_BUILD);
 
 function cleanStr(s){ return (s||'').replace(/[^\x20-\x7E]/g, '').trim().replace(/\/+$/,''); }
@@ -772,12 +797,12 @@ function render(){
   const views = {
     dashboard: viewDashboard, sales: viewSales, products: viewProducts, usd: viewUsd,
     balances: viewBalances, debts: viewDebts, expenses: viewExpenses, withdrawals: viewWithdrawals,
-    reports: viewReports, ledger: viewLedger, settings: viewSettings, balanceSales: viewBalanceSales, visa: viewVisa, salaries: viewSalaries, dayClose: viewDayClose, yearClose: viewYearClose,
+    reports: viewReports, ledger: viewLedger, settings: viewSettings, balanceSales: viewBalanceSales, visa: viewVisa, salaries: viewSalaries, dayClose: viewDayClose, yearClose: viewYearClose, photoReport: viewPhotoReport,
     usdtSales: viewUsdtSales, charts: viewCharts, cashUsd: viewCashUsd,
   };
   const titleMap = {dashboard:'SOLIX Finance', sales:'المبيعات', products:'المنتجات', usd:'رأس المال بالدولار',
     balances:'أرصدة الدينار', debts:'الديون', expenses:'مصروفات المتجر', withdrawals:'السحوبات الشخصية',
-    reports:'التقارير', ledger:'سجل العمليات', settings:'الإعدادات', balanceSales:'محفظة رصيد ليبيانا', visa:'محفظة الفيزا', salaries:'الرواتب', dayClose:'إقفال اليوم', yearClose:'الجرد السنوي',
+    reports:'التقارير', ledger:'سجل العمليات', settings:'الإعدادات', balanceSales:'محفظة رصيد ليبيانا', visa:'محفظة الفيزا', salaries:'الرواتب', dayClose:'إقفال اليوم', yearClose:'الجرد السنوي', photoReport:'تقرير مصوّر',
     usdtSales:'بيع USDT', charts:'الرسوم البيانية', cashUsd:'الدولار الكاش'};
   const showBack = S.view !== 'dashboard';
   app.innerHTML = `
@@ -892,6 +917,7 @@ function viewDashboard(){
 
   c.innerHTML = `
     ${hasV27()?'':migrationBannerHtml()}
+    ${smartAlertsHtml()}
     ${dayCloseCardHtml()}
     <div class="card tap hero" data-go="usd">
       <div class="label">رأس المال بالدولار (USDT)</div>
@@ -3067,6 +3093,7 @@ function drawerSections(){
     {t:'التحليل والإعدادات', two:true, items:[
       {v:'reports', icon:ic('📊','linear-gradient(140deg,#00E676,#00643A)'), t:'التقارير', s:'ربح الشهر '+fmtLYD(combinedProfitInRange(m))},
       {v:'charts', icon:ic('📈','linear-gradient(140deg,#7B61FF,#2E1F8A)'), t:'الرسوم', s:'اليوم والشهر'},
+      {v:'photoReport', icon:ic('🖼️','linear-gradient(140deg,#7B61FF,#00D4FF)'), t:'تقرير مصوّر', s:'أسبوعي · شهري'},
       {v:'yearClose', icon:ic('📒','linear-gradient(140deg,#FFB300,#8A4B00)'), t:'الجرد السنوي', s: S.YS ? (S.opening?'سنة من '+S.YS:'⚠ سجّل الأرصدة') : 'إقفال السنة'},
       {v:'settings', icon:ic('⚙️','linear-gradient(140deg,#5A7A99,#1E3550)'), t:'الإعدادات', s: siteConnected()?'🔗 مربوطة بالموقع':'الحساب والربط'},
     ]},
@@ -3791,6 +3818,223 @@ function openYearOpeningForm(){
       closeModal(); await refresh(); toast('✓ تم حفظ الأرصدة الافتتاحية');
     };
   });
+}
+
+/* ================= BUILD 53: تنبيهات ذكية ================= */
+function alertDismissed(){ try{ return JSON.parse(localStorage.getItem('sx_alert_dismiss')||'{}'); }catch(e){ return {}; } }
+function dismissAlert(key){ const m = alertDismissed(); m[key] = todayISO(); try{ localStorage.setItem('sx_alert_dismiss', JSON.stringify(m)); }catch(e){} }
+function smartAlerts(){
+  const A = [], t = todayISO(), hr = new Date().getHours();
+  const safe = fn => { try{ fn(); }catch(e){ debugLog('error','alert: '+e.message); } };
+  safe(()=>{ if(S.YS && !S.opening) A.push({k:'opening', lvl:'red', ic:'📒', t:'سجّل الأرصدة الافتتاحية', s:'السنة الجديدة بدأت ولسه الأرصدة ما تسجّلت', go:'yearClose'}); });
+  safe(()=>{
+    const x = dayCloseData(t);
+    if(hr>=21 && x.consumed>0 && x.missing>=0.01) A.push({k:'dc', lvl:'amber', ic:'⟲', t:'لا تنسى إقفال اليوم', s:'باقي تشتري '+fmtUSD(x.missing)+' عشان يرجع رأس مالك', go:'dayClose'});
+  });
+  safe(()=>{
+    const usd = usdBalance();
+    let used = 0; for(let i=1;i<=7;i++) used += dayCloseData(dcShift(t,-i)).consumed;
+    const daily = used/7;
+    if(usd < -0.5) A.push({k:'usdneg', lvl:'red', ic:'💲', t:'رأس المال USDT بالسالب', s:fmtUSD(usd)+' — سجّل شراء الدولار', go:'usd'});
+    else if(daily>0 && usd < daily) A.push({k:'usdlow', lvl:'amber', ic:'💲', t:'رأس المال USDT قليل', s:'باقي '+fmtUSD(usd)+' · متوسط صرفك اليومي '+fmtUSD(daily), go:'usd'});
+  });
+  safe(()=>{
+    const loss = S.products.filter(p=>p.active!==false && hasSellPrice(p) && productUnitProfit(p) < -0.005);
+    if(loss.length) A.push({k:'loss|'+loss.length, lvl:'red', ic:'📉', t:loss.length+' منتج يبيع بخسارة', s:loss.slice(0,3).map(p=>p.name).join('، ')+(loss.length>3?'…':''), act:()=>openProductsListModal('منتجات تبيع بخسارة', loss)});
+    const thin = S.products.filter(p=>{ if(p.active===false || !hasSellPrice(p)) return false; const c = productUnitCostLyd(p), pr = productUnitProfit(p); return c>0 && pr>=-0.005 && pr/c < 0.02; });
+    if(thin.length) A.push({k:'thin|'+thin.length, lvl:'amber', ic:'⚠️', t:thin.length+' منتج ربحه أقل من 2%', s:thin.slice(0,3).map(p=>p.name).join('، ')+(thin.length>3?'…':''), act:()=>openProductsListModal('ربح ضعيف (أقل من 2%)', thin)});
+    const nocost = S.products.filter(p=>p.active!==false && !isBalanceProduct(p) && !(Number(p.cost_usd)>0) && !(Number(p.cost_lyd)>0));
+    if(nocost.length) A.push({k:'nocost|'+nocost.length, lvl:'amber', ic:'❓', t:nocost.length+' منتج بدون تكلفة', s:'ربحها ينحسب غلط لين تحدد التكلفة', act:()=>openProductsListModal('منتجات بدون تكلفة', nocost)});
+  });
+  safe(()=>{
+    const lim = dcShift(t,-7);
+    const old = S.sales.filter(s=>Number(s.remaining_amount)>0 && s.sale_date<=lim);
+    if(old.length){ const tot = old.reduce((a,s)=>a+Number(s.remaining_amount),0);
+      A.push({k:'debt|'+old.length, lvl:'amber', ic:'🧾', t:old.length+' دين عمره أكثر من أسبوع', s:'المجموع '+fmtLYD(tot), go:'debts'}); }
+  });
+  safe(()=>{ if(typeof EMPLOYEES!=='undefined'){ const e = EMPLOYEES[0]; if(empStarted(e)){ const d = empDueCycles(e).length; if(d) A.push({k:'sal|'+d, lvl:'amber', ic:'👤', t:'راتب مستحق', s:d+' شهر لسه ما ندفع', go:'salaries'}); } } });
+  safe(()=>{ if(hasV31()){ const bad = libyanaPkgProducts().filter(p=>!isBalanceProduct(p)); if(bad.length) A.push({k:'lib|'+bad.length, lvl:'amber', ic:'📶', t:bad.length+' باقة ليبيانا تكلفتها من USDT', s:'المفروض تنخصم من رصيد ليبيانا', go:'balanceSales'}); } });
+  const dm = alertDismissed();
+  return A.filter(a=> dm[a.k]!==t);
+}
+function smartAlertsHtml(){
+  const A = smartAlerts();
+  S._alerts = A;
+  if(!A.length) return '';
+  return `<div class="al-card">
+    <div class="al-head"><span class="al-bell">🔔</span><b>تنبيهات</b><span class="al-n">${A.length}</span></div>
+    ${A.map((a,i)=>`<div class="al-row ${a.lvl}" data-al="${i}">
+      <span class="al-ic">${a.ic}</span>
+      <div class="al-tx"><b>${a.t}</b>${a.s?`<small>${a.s}</small>`:''}</div>
+      <button class="al-x" data-alx="${i}" aria-label="إخفاء">✕</button>
+    </div>`).join('')}
+  </div>`;
+}
+document.addEventListener('click', e=>{
+  const x = e.target.closest('[data-alx]');
+  if(x){ e.stopPropagation(); e.preventDefault(); const a = (S._alerts||[])[+x.dataset.alx]; if(a){ dismissAlert(a.k); toast('اختفى لليوم'); render(); } return; }
+  const r = e.target.closest('[data-al]');
+  if(r){ e.stopPropagation(); const a = (S._alerts||[])[+r.dataset.al]; if(!a) return; if(a.act) a.act(); else goToView(a.go); }
+}, true);
+function openProductsListModal(title, list){
+  openModal(title, `<div>${list.map(p=>{ const pr = productUnitProfit(p), c = productUnitCostLyd(p);
+    return `<div class="list-item tap" data-pp="${p.id}">
+      <div class="l"><div class="name">${p.name}</div><div class="meta">${[p.category,p.region].filter(Boolean).join(' · ')}</div></div>
+      <div style="text-align:left;"><div class="amt ${pr<0?'red':''}">${pr===null?'—':fmtLYD(pr)}</div><div class="meta">بيع ${hasSellPrice(p)?fmtLYD(p.sell_price_lyd):'—'} · تكلفة ${fmtLYD(c)}</div></div>
+    </div>`; }).join('')}</div>
+    <div class="help" style="margin-top:8px;">اضغط على أي منتج لتعديل سعره أو تكلفته.</div>`, ()=>{
+    document.querySelectorAll('[data-pp]').forEach(el=> el.onclick = () => { const p = S.products.find(x=>x.id===el.dataset.pp); closeModal(); setTimeout(()=>openProductForm(p), 120); });
+  });
+}
+
+/* ================= BUILD 53: تقرير مصوّر (أسبوعي / شهري) ================= */
+function prPeriod(kind){
+  const t = todayISO();
+  const dow = new Date(t+'T12:00:00Z').getUTCDay();        // 6 = السبت (بداية الأسبوع في ليبيا)
+  const weekStart = dcShift(t, -((dow+1)%7));
+  const mStart = t.slice(0,8)+'01';
+  const prevMonthEnd = dcShift(mStart,-1), prevMonthStart = prevMonthEnd.slice(0,8)+'01';
+  const P = {
+    week:     {from:weekStart, to:t, title:'التقرير الأسبوعي', sub:'هذا الأسبوع'},
+    lastweek: {from:dcShift(weekStart,-7), to:dcShift(weekStart,-1), title:'التقرير الأسبوعي', sub:'الأسبوع الماضي'},
+    month:    {from:mStart, to:t, title:'التقرير الشهري', sub:'هذا الشهر'},
+    lastmonth:{from:prevMonthStart, to:prevMonthEnd, title:'التقرير الشهري', sub:'الشهر الماضي'},
+  }[kind];
+  if(S.YS && P.from < S.YS) P.from = S.YS;
+  return P;
+}
+function prDays(from,to){ const a=[]; let d=from, g=0; while(d<=to && g++<62){ a.push(d); d=dcShift(d,1); } return a; }
+function prCompute(from, to){
+  const R = {from, to, revenue:0, profit:0, consumed:0, bought:0, paid:0, days:[], count:0, storeExp:0, salaries:0};
+  prDays(from,to).forEach(d=>{
+    const x = dayCloseData(d);
+    const p = x.bought>0 || d===todayISO() ? x.realProfit : x.recorded;
+    R.revenue += x.split.total; R.profit += p; R.consumed += x.consumed; R.bought += x.bought; R.paid += x.paidLyd;
+    R.days.push({d, p});
+  });
+  R.cost = R.revenue - R.profit;
+  const inR = d => d>=from && d<=to;
+  const sales = S.sales.filter(s=>!s.deleted && !s._carried && inR(s.sale_date));
+  R.count = sales.length + (S.usdtSales||[]).filter(u=>!u._carried && inR(u.sale_date)).length;
+  const by = {};
+  sales.forEach(s=>{ const k = s.product_name || '—'; const cat = (S.products.find(p=>p.id===s.product_id)||{}).category || '';
+    by[k] = by[k] || {name:k, cat, qty:0, profit:0, rev:0}; by[k].qty += Number(s.quantity)||0; by[k].profit += saleProfit(s); by[k].rev += Number(s.total_sales_lyd)||0; });
+  (S.usdtSales||[]).filter(u=>!u._carried && inR(u.sale_date)).forEach(u=>{ by['USDT'] = by['USDT'] || {name:'USDT', cat:'USDT', qty:0, profit:0, rev:0}; by['USDT'].qty += Number(u.quantity_usdt); by['USDT'].profit += Number(u.profit_lyd)||0; by['USDT'].rev += Number(u.total_sales_lyd)||0; });
+  R.top = Object.values(by).sort((a,b)=>b.profit-a.profit).slice(0,5);
+  S.expenses.filter(e=>inR(e.expense_date)).forEach(e=>{ if(e.category===SALARY_CAT) R.salaries += Number(e.amount); else R.storeExp += Number(e.amount); });
+  R.net = R.profit - R.storeExp - R.salaries;
+  const cv = convertedInRange(from, to); R.cvUsd = cv.usd;
+  return R;
+}
+function prFmtD(d){ const x = new Date(d+'T12:00:00Z'); return x.getUTCDate()+' '+['يناير','فبراير','مارس','أبريل','مايو','يونيو','يوليو','أغسطس','سبتمبر','أكتوبر','نوفمبر','ديسمبر'][x.getUTCMonth()]; }
+function prNum(v){ const n = Math.round(Number(v)*100)/100; return n.toLocaleString('en-US',{maximumFractionDigits:2}); }
+
+async function prDraw(kind){
+  const P = prPeriod(kind);
+  const R = prCompute(P.from, P.to);
+  const len = prDays(P.from,P.to).length;
+  const prev = prCompute(dcShift(P.from,-len), dcShift(P.from,-1));
+  try{ await document.fonts.load('900 40px Cairo'); await document.fonts.load('900 40px Orbitron'); }catch(e){}
+  const W = 1080, H = 1350, cv = document.createElement('canvas'); cv.width = W; cv.height = H;
+  const c = cv.getContext('2d');
+  // خلفية
+  const bg = c.createLinearGradient(0,0,0,H); bg.addColorStop(0,'#071426'); bg.addColorStop(1,'#03070E'); c.fillStyle = bg; c.fillRect(0,0,W,H);
+  const glow = (x,y,r,col)=>{ const g = c.createRadialGradient(x,y,0,x,y,r); g.addColorStop(0,col); g.addColorStop(1,'rgba(0,0,0,0)'); c.fillStyle = g; c.fillRect(0,0,W,H); };
+  glow(900,120,520,'rgba(0,180,255,0.22)'); glow(120,1150,560,'rgba(123,97,255,0.18)');
+  c.strokeStyle = 'rgba(0,212,255,0.06)'; c.lineWidth = 1;
+  for(let x=0;x<W;x+=54){ c.beginPath(); c.moveTo(x,0); c.lineTo(x,H); c.stroke(); }
+  for(let y=0;y<H;y+=54){ c.beginPath(); c.moveTo(0,y); c.lineTo(W,y); c.stroke(); }
+  const rr = (x,y,w,h,r)=>{ c.beginPath(); c.moveTo(x+r,y); c.arcTo(x+w,y,x+w,y+h,r); c.arcTo(x+w,y+h,x,y+h,r); c.arcTo(x,y+h,x,y,r); c.arcTo(x,y,x+w,y,r); c.closePath(); };
+  const panel = (x,y,w,h,border)=>{ rr(x,y,w,h,28); const g = c.createLinearGradient(0,y,0,y+h); g.addColorStop(0,'rgba(18,40,66,0.92)'); g.addColorStop(1,'rgba(8,20,34,0.92)'); c.fillStyle = g; c.fill(); c.strokeStyle = border||'rgba(0,212,255,0.22)'; c.lineWidth = 2; c.stroke(); };
+  const txt = (s,x,y,font,col,align)=>{ c.font = font; c.fillStyle = col; c.textAlign = align||'right'; c.direction = 'rtl'; c.fillText(s,x,y); };
+  const ltr = (s,x,y,font,col,align)=>{ c.font = font; c.fillStyle = col; c.textAlign = align||'left'; c.direction = 'ltr'; c.fillText(s,x,y); };
+  // رأس
+  c.direction = 'ltr'; c.textAlign = 'left'; c.font = '900 58px Orbitron';
+  c.fillStyle = '#FFFFFF'; c.fillText('SOLI', 70, 120); const wS = c.measureText('SOLI').width;
+  c.fillStyle = '#00D4FF'; c.shadowColor = 'rgba(0,212,255,0.8)'; c.shadowBlur = 24; c.fillText('X', 70+wS, 120); c.shadowBlur = 0;
+  ltr('FINANCE', 72, 160, '700 22px Orbitron', 'rgba(143,176,204,0.9)');
+  txt(P.title, W-70, 112, '900 48px Cairo', '#FFFFFF');
+  txt(P.sub+' · '+prFmtD(P.from)+' – '+prFmtD(P.to), W-70, 160, '700 27px Cairo', '#8FB0CC');
+  // البطاقة الرئيسية
+  panel(60, 205, W-120, 250, 'rgba(0,230,118,0.35)');
+  txt('✨ الربح الفعلي', W-100, 268, '800 32px Cairo', '#9FD8B8');
+  c.shadowColor = 'rgba(0,230,118,0.55)'; c.shadowBlur = 30;
+  txt(prNum(R.profit)+' د.ل', W-100, 380, '900 104px Cairo', R.profit<0?'#FF5C7A':'#3BF08F'); c.shadowBlur = 0;
+  if(Math.abs(prev.profit)>0.5){
+    const ch = (R.profit-prev.profit)/Math.abs(prev.profit)*100;
+    const up = ch>=0; rr(100, 250, 250, 64, 32); c.fillStyle = up?'rgba(0,230,118,0.16)':'rgba(255,59,92,0.16)'; c.fill();
+    ltr((up?'▲ ':'▼ ')+Math.abs(ch).toFixed(0)+'%', 225, 294, '900 32px Cairo', up?'#3BF08F':'#FF5C7A', 'center');
+    txt('مقارنة بالفترة السابقة', 350, 345, '700 22px Cairo', '#8FB0CC');
+  }
+  txt('صافي بعد المصاريف: '+prNum(R.net)+' د.ل', W-100, 430, '700 28px Cairo', '#CFE6FF');
+  // ثلاث خانات
+  const bw = (W-120-2*24)/3, by = 485;
+  [['⬇️ العائدات', R.revenue, '#5FE3FF','rgba(0,212,255,0.4)'], ['⬆️ التكلفة', R.cost, '#FF7A93','rgba(255,92,122,0.4)'], ['🛍️ المصاريف', R.storeExp+R.salaries, '#FFB84D','rgba(255,184,77,0.4)']].forEach((b,i)=>{
+    const x = W-60-bw-(bw+24)*i; panel(x, by, bw, 150, b[3]);
+    txt(b[0], x+bw-28, by+52, '800 26px Cairo', '#8FB0CC');
+    txt(prNum(b[1]), x+bw-28, by+118, '900 46px Cairo', b[2]);
+  });
+  // صف الإحصائيات
+  const sy = 665; panel(60, sy, W-120, 130);
+  const stats = [['عمليات البيع', R.count+''], ['USDT انصرف', '$'+prNum(R.consumed)], ['USDT اشتريت', '$'+prNum(R.bought)], ['💎 محوّل', '$'+prNum(R.cvUsd)]];
+  const sw = (W-120)/4;
+  stats.forEach((s,i)=>{ const cx = W-60-sw*i-sw/2;
+    txt(s[0], cx, sy+52, '700 23px Cairo', '#8FB0CC', 'center');
+    txt(s[1], cx, sy+100, '900 36px Cairo', i===3?'#5FE3FF':'#FFFFFF', 'center');
+    if(i) { c.strokeStyle='rgba(143,176,204,0.15)'; c.beginPath(); c.moveTo(W-60-sw*i, sy+26); c.lineTo(W-60-sw*i, sy+104); c.stroke(); } });
+  // رسم الربح اليومي
+  const cy0 = 825, ch0 = 240; panel(60, cy0, 470, ch0+40);
+  txt('الربح اليومي', 500, cy0+50, '800 26px Cairo', '#CFE6FF');
+  const days = R.days, n = days.length, maxP = Math.max(1, ...days.map(d=>Math.abs(d.p)));
+  const gx = 90, gw = 410, base = cy0+ch0-10, gh = 150, bwid = Math.min(40, gw/n*0.62);
+  days.forEach((d,i)=>{ const x = gx + gw - (i+0.5)*(gw/n) - bwid/2; const h = Math.max(4, Math.abs(d.p)/maxP*gh);
+    const g = c.createLinearGradient(0,base-h,0,base); g.addColorStop(0, d.p<0?'#FF5C7A':'#00E676'); g.addColorStop(1, d.p<0?'rgba(255,92,122,0.25)':'rgba(0,212,255,0.35)');
+    rr(x, base-h, bwid, h, Math.min(8,bwid/2)); c.fillStyle = g; c.fill();
+    if(n<=8) txt(['أحد','اثنين','ثلاثاء','أربعاء','خميس','جمعة','سبت'][new Date(d.d+'T12:00:00Z').getUTCDay()], x+bwid/2, base+30, '700 17px Cairo', '#8FB0CC', 'center');
+    else if(i%5===0) ltr(String(+d.d.slice(8)), x+bwid/2, base+30, '700 17px Cairo', '#8FB0CC', 'center');
+  });
+  // أفضل المنتجات
+  const tx0 = 555; panel(tx0, cy0, W-60-tx0, ch0+40);
+  txt('🏆 الأكثر ربحاً', W-90, cy0+50, '800 26px Cairo', '#CFE6FF');
+  (R.top.length?R.top:[{name:'لا مبيعات', qty:0, profit:0}]).forEach((p,i)=>{ const y = cy0+100+i*40;
+    txt((i+1)+'. '+String(p.name).slice(0,18), W-90, y, '700 24px Cairo', '#FFFFFF');
+    txt(prNum(p.profit), tx0+30, y, '900 24px Cairo', p.profit<0?'#FF5C7A':'#3BF08F', 'left'); });
+  // الإرجاع
+  const ry = 1135; panel(60, ry, W-120, 110, R.consumed>0 && R.bought+0.01<R.consumed ? 'rgba(255,59,92,0.45)' : 'rgba(0,230,118,0.35)');
+  const pct = R.consumed>0 ? Math.min(1, R.bought/R.consumed) : 1;
+  txt(R.consumed>0 && pct<0.999 ? '⟲ إرجاع الدولار: باقي $'+prNum(R.consumed-R.bought) : '✓ رأس المال رجع كامل', W-100, ry+48, '800 27px Cairo', pct<0.999?'#FF7A93':'#3BF08F');
+  rr(100, ry+70, W-200, 16, 8); c.fillStyle = 'rgba(255,255,255,0.08)'; c.fill();
+  rr(W-100-(W-200)*pct, ry+70, (W-200)*pct, 16, 8); const pg = c.createLinearGradient(100,0,W-100,0); pg.addColorStop(0,'#00E676'); pg.addColorStop(1,'#00D4FF'); c.fillStyle = pg; c.fill();
+  if(R.paid>0) ltr('@ '+(R.paid/R.bought).toFixed(3), 100, ry+52, '700 24px Cairo', '#8FB0CC');
+  // تذييل
+  ltr('solix.ly', 70, H-40, '700 24px Orbitron', 'rgba(0,212,255,0.7)');
+  txt('أُنشئ '+prFmtD(todayISO())+' · SOLIX Finance', W-70, H-40, '600 22px Cairo', 'rgba(143,176,204,0.7)');
+  return {cv, P, R};
+}
+
+function viewPhotoReport(){
+  const c = document.getElementById('content');
+  const kind = S.prKind || 'week';
+  c.innerHTML = `
+    <div class="pr-tabs">${[['week','هذا الأسبوع'],['lastweek','الأسبوع الماضي'],['month','هذا الشهر'],['lastmonth','الشهر الماضي']].map(k=>`<button class="pr-tab ${k[0]===kind?'on':''}" data-k="${k[0]}">${k[1]}</button>`).join('')}</div>
+    <div class="pr-wrap"><div class="pr-loading">جاري تجهيز التقرير…</div><img id="pr-img" alt="" style="display:none;"></div>
+    <div class="pr-actions">
+      <button class="primary" id="pr-share">📤 مشاركة</button>
+      <button class="secondary" id="pr-save">⬇️ حفظ الصورة</button>
+    </div>`;
+  c.querySelectorAll('.pr-tab').forEach(b=> b.onclick = () => { S.prKind = b.dataset.k; viewPhotoReport(); });
+  prDraw(kind).then(({cv, P})=>{
+    const img = document.getElementById('pr-img'); if(!img) return;
+    const url = cv.toDataURL('image/png');
+    img.src = url; img.style.display = 'block'; const l = c.querySelector('.pr-loading'); if(l) l.remove();
+    const fname = 'SOLIX-'+(P.title.includes('الشهري')?'month':'week')+'-'+P.from+'.png';
+    document.getElementById('pr-save').onclick = () => { const a = document.createElement('a'); a.href = url; a.download = fname; document.body.appendChild(a); a.click(); a.remove(); toast('لو ما انحفظت: اضغط مطولاً على الصورة واختار حفظ'); };
+    document.getElementById('pr-share').onclick = () => cv.toBlob(async blob=>{
+      const file = new File([blob], fname, {type:'image/png'});
+      if(navigator.canShare && navigator.canShare({files:[file]})){ try{ await navigator.share({files:[file], title:P.title}); }catch(e){} }
+      else toast('المشاركة مش مدعومة هنا — اضغط مطولاً على الصورة');
+    }, 'image/png');
+  }).catch(e=>{ debugLog('error','photo report: '+e.message); toast('تعذّر تجهيز التقرير'); });
 }
 
 async function moveCategory(name, dir){
@@ -5402,6 +5646,7 @@ function viewReports(){
   const byProd = profitByProduct(yClamp(S.reportRange==='month' ? startOfMonth() : null));
 
   c.innerHTML = `
+    <button class="pr-link" id="pr-link">🖼️ تقرير مصوّر للأسبوع أو الشهر — جاهز للمشاركة</button>
     <div class="section-title">تقرير الأرباح</div>
     ${periods.map(([label,from0])=>{ const from = yClamp(from0);
       const list = salesInRange(from);
@@ -5512,6 +5757,7 @@ function viewReports(){
     </div>
   `;
   c.querySelectorAll('[data-go]').forEach(el=> el.onclick = () => goToView(el.dataset.go));
+  { const pl = document.getElementById('pr-link'); if(pl) pl.onclick = () => goToView('photoReport'); }
   c.querySelectorAll('.dc-link').forEach(el=> el.onclick = () => goToView('dayClose'));
   c.querySelectorAll('.rs-face').forEach(el=> el.onclick = () => el.classList.toggle('show'));
   c.querySelectorAll('#rep-range button').forEach(b=> b.onclick = () => { S.reportRange = b.dataset.r; viewReports(); });
