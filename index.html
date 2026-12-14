@@ -436,6 +436,9 @@ input:focus,select:focus,textarea:focus{border-color:#00D4FF;box-shadow:0 0 0 3p
 .fd-link{width:100%;margin-top:10px;background:none;border:1px dashed rgba(255,179,0,.45);border-radius:12px;padding:10px;color:#FFC94D;font-weight:800;font-family:inherit;font-size:12.5px;}
 .fd-badge{background:rgba(255,179,0,.12);border:1px solid rgba(255,179,0,.35);color:#FFC94D;border-radius:12px;padding:9px 12px;font-weight:800;font-size:12.5px;margin-bottom:10px;}
 .fd-tag{font-size:10.5px;color:#FFC94D;background:rgba(255,179,0,.14);padding:1px 6px;border-radius:6px;margin-inline-start:4px;}
+.mv-card{border-color:rgba(0,212,255,.5);background:linear-gradient(135deg,rgba(0,153,204,.22),rgba(123,97,255,.14));}
+.mv-ic{width:44px;height:44px;border-radius:14px;display:flex;align-items:center;justify-content:center;font-size:22px;background:linear-gradient(140deg,#00D4FF,#7B61FF);}
+.mv-card b{display:block;color:var(--text);font-size:15px;} .mv-card small{color:var(--sub);font-size:12px;}
 </style>
 </head>
 <body>
@@ -447,6 +450,7 @@ const LS_CFG = 'solix_finance_supabase_cfg';
 const LS_LASTVIEW = 'solix_finance_last_view';
 let supa = null;
 let cfg = JSON.parse(localStorage.getItem(LS_CFG) || 'null');
+try{ if(location.hash.indexOf('#cfg=')===0){ const _c = JSON.parse(decodeURIComponent(escape(atob(location.hash.slice(5))))); if(_c && _c.url && _c.anonKey){ localStorage.setItem(LS_CFG, JSON.stringify(_c)); cfg = _c; } history.replaceState(null,'',location.pathname); } }catch(e){}
 
 const ACCOUNTS = {cash:'كاش', bank:'بنك', phone:'رصيد هاتف'};
 const fmtLYD = n => (n<0?'-':'') + Math.abs(Math.round(n*100)/100).toLocaleString('en-US',{minimumFractionDigits:0,maximumFractionDigits:2}) + ' د.ل';
@@ -536,7 +540,7 @@ function openSetupGuide(){
 }
 
 /* ================= BOOTSTRAP ================= */
-const APP_BUILD = 'SOLIX_FINANCE_BUILD_55';
+const APP_BUILD = 'SOLIX_FINANCE_BUILD_56';
 console.log(APP_BUILD);
 
 function cleanStr(s){ return (s||'').replace(/[^\x20-\x7E]/g, '').trim().replace(/\/+$/,''); }
@@ -921,6 +925,7 @@ function viewDashboard(){
 
   c.innerHTML = `
     ${hasV27()?'':migrationBannerHtml()}
+    ${moveLinkHtml()}
     ${smartAlertsHtml()}
     ${dayCloseCardHtml()}
     <div class="card tap hero" data-go="usd">
@@ -987,6 +992,7 @@ function viewDashboard(){
     </div>
   `;
   c.querySelectorAll('[data-go]').forEach(el=> el.onclick = () => goToView(el.dataset.go));
+  bindMoveLink();
   bindMigrationBanner();
 }
 
@@ -4186,6 +4192,25 @@ function salesWithUsdt(){
   return S.sales.concat(u).sort((a,b)=> String(b.sale_date).localeCompare(String(a.sale_date)) || String(b.created_at||'').localeCompare(String(a.created_at||'')));
 }
 function usdtCountIn(from){ return (S.usdtSales||[]).filter(u=>!u._carried && u.sale_date>=from).length; }
+
+/* ================= BUILD 56: الانتقال للرابط الجديد (Cloudflare) ================= */
+const NEW_HOST = 'https://finance.solix.ly';
+function isOldHost(){ return /github\.io$/i.test(location.hostname); }
+function moveLinkHtml(){
+  if(!isOldHost() || !cfg) return '';
+  return `<div class="card mv-card">
+    <div style="display:flex;gap:12px;align-items:center;">
+      <span class="mv-ic">🚀</span>
+      <div style="flex:1;"><b>المنظومة انتقلت لرابط أسرع</b><small>${NEW_HOST.replace('https://','')} — التحديثات توصل في أقل من دقيقة</small></div>
+    </div>
+    <button class="primary" id="mv-go" style="margin-top:10px;">انتقل للرابط الجديد</button>
+    <div class="help" style="margin-top:6px;">إعدادات الربط تنتقل معك تلقائياً، بس تسجّل دخول مرة وحدة. بعدها أضف الرابط الجديد للشاشة الرئيسية.</div>
+  </div>`;
+}
+function bindMoveLink(){
+  const b = document.getElementById('mv-go'); if(!b) return;
+  b.onclick = () => { const p = btoa(unescape(encodeURIComponent(JSON.stringify(cfg)))); location.href = NEW_HOST + '/#cfg=' + p; };
+}
 
 async function moveCategory(name, dir){
   const cats = productCategories().filter(c=>c.name!==UNCATEGORIZED).map(c=>c.name);
