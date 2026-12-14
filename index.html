@@ -540,7 +540,7 @@ function openSetupGuide(){
 }
 
 /* ================= BOOTSTRAP ================= */
-const APP_BUILD = 'SOLIX_FINANCE_BUILD_56';
+const APP_BUILD = 'SOLIX_FINANCE_BUILD_57';
 console.log(APP_BUILD);
 
 function cleanStr(s){ return (s||'').replace(/[^\x20-\x7E]/g, '').trim().replace(/\/+$/,''); }
@@ -4194,7 +4194,7 @@ function salesWithUsdt(){
 function usdtCountIn(from){ return (S.usdtSales||[]).filter(u=>!u._carried && u.sale_date>=from).length; }
 
 /* ================= BUILD 56: الانتقال للرابط الجديد (Cloudflare) ================= */
-const NEW_HOST = 'https://finance.solix.ly';
+const NEW_HOST = 'https://solix-finance.solixstor.workers.dev';
 function isOldHost(){ return /github\.io$/i.test(location.hostname); }
 function moveLinkHtml(){
   if(!isOldHost() || !cfg) return '';
