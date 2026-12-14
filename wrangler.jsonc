@@ -1,0 +1,9 @@
+{
+  // نشر المنظومة على Cloudflare (ملفات ثابتة فقط)
+  "name": "solix-finance",
+  "compatibility_date": "2026-12-01",
+  "assets": {
+    "directory": ".",
+    "not_found_handling": "single-page-application"
+  }
+}
