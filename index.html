@@ -439,6 +439,16 @@ input:focus,select:focus,textarea:focus{border-color:#00D4FF;box-shadow:0 0 0 3p
 .mv-card{border-color:rgba(0,212,255,.5);background:linear-gradient(135deg,rgba(0,153,204,.22),rgba(123,97,255,.14));}
 .mv-ic{width:44px;height:44px;border-radius:14px;display:flex;align-items:center;justify-content:center;font-size:22px;background:linear-gradient(140deg,#00D4FF,#7B61FF);}
 .mv-card b{display:block;color:var(--text);font-size:15px;} .mv-card small{color:var(--sub);font-size:12px;}
+/* ===== Build 58 ===== */
+.acc-chips{display:grid;grid-template-columns:repeat(3,1fr);gap:8px;margin-bottom:12px;}
+.acc-chips button{display:flex;flex-direction:column;align-items:center;gap:5px;padding:11px 4px 9px;border-radius:14px;border:1px solid var(--border);background:rgba(16,36,60,.7);color:var(--sub);font-weight:800;font-family:inherit;font-size:13px;cursor:pointer;}
+.acc-chips button.on{border-color:#00D4FF;color:#fff;background:rgba(0,212,255,.16);box-shadow:0 0 0 1px rgba(0,212,255,.3);}
+.ac-i{width:30px;height:30px;border-radius:9px;display:flex;align-items:center;justify-content:center;font-size:17px;background:rgba(255,255,255,.07);overflow:hidden;}
+.ac-i.lib img{width:100%;height:100%;object-fit:cover;}
+#f-account button{display:flex;align-items:center;justify-content:center;gap:6px;}
+#f-account .ac-i{width:22px;height:22px;font-size:13px;border-radius:6px;}
+.dt-tile .dt-badge{position:absolute;top:8px;left:8px;min-width:20px;height:20px;border-radius:10px;background:#FF3B5C;color:#fff;font-size:11px;font-weight:900;display:flex;align-items:center;justify-content:center;padding:0 5px;box-shadow:0 0 10px rgba(255,59,92,.6);}
+#debug-badge{display:none!important;}
 </style>
 </head>
 <body>
@@ -540,7 +550,7 @@ function openSetupGuide(){
 }
 
 /* ================= BOOTSTRAP ================= */
-const APP_BUILD = 'SOLIX_FINANCE_BUILD_57';
+const APP_BUILD = 'SOLIX_FINANCE_BUILD_58';
 console.log(APP_BUILD);
 
 function cleanStr(s){ return (s||'').replace(/[^\x20-\x7E]/g, '').trim().replace(/\/+$/,''); }
@@ -805,12 +815,12 @@ function render(){
   const views = {
     dashboard: viewDashboard, sales: viewSales, products: viewProducts, usd: viewUsd,
     balances: viewBalances, debts: viewDebts, expenses: viewExpenses, withdrawals: viewWithdrawals,
-    reports: viewReports, ledger: viewLedger, settings: viewSettings, balanceSales: viewBalanceSales, visa: viewVisa, salaries: viewSalaries, dayClose: viewDayClose, yearClose: viewYearClose, photoReport: viewPhotoReport,
+    reports: viewReports, ledger: viewLedger, settings: viewSettings, balanceSales: viewBalanceSales, visa: viewVisa, salaries: viewSalaries, dayClose: viewDayClose, yearClose: viewYearClose, photoReport: viewPhotoReport, alerts: viewAlerts,
     usdtSales: viewUsdtSales, charts: viewCharts, cashUsd: viewCashUsd,
   };
   const titleMap = {dashboard:'SOLIX Finance', sales:'المبيعات', products:'المنتجات', usd:'رأس المال بالدولار',
     balances:'أرصدة الدينار', debts:'الديون', expenses:'مصروفات المتجر', withdrawals:'السحوبات الشخصية',
-    reports:'التقارير', ledger:'سجل العمليات', settings:'الإعدادات', balanceSales:'محفظة رصيد ليبيانا', visa:'محفظة الفيزا', salaries:'الرواتب', dayClose:'إقفال اليوم', yearClose:'الجرد السنوي', photoReport:'تقرير مصوّر',
+    reports:'التقارير', ledger:'سجل العمليات', settings:'الإعدادات', balanceSales:'محفظة رصيد ليبيانا', visa:'محفظة الفيزا', salaries:'الرواتب', dayClose:'إقفال اليوم', yearClose:'الجرد السنوي', photoReport:'تقرير مصوّر', alerts:'التنبيهات',
     usdtSales:'بيع USDT', charts:'الرسوم البيانية', cashUsd:'الدولار الكاش'};
   const showBack = S.view !== 'dashboard';
   app.innerHTML = `
@@ -822,7 +832,6 @@ function render(){
     <div class="content" id="content"></div>
     <button class="fab hide" id="fab">+</button>
     <div class="bottomnav">
-      <button data-v="balanceSales"><span class="bn-logo"><img src="${BRAND_ART['ليبيانا']}" alt=""></span><span>ليبيانا</span></button>
       <button data-v="dashboard">${ICONS.home}<span>الرئيسية</span></button>
       <button data-v="sales">${ICONS.sales}<span>المبيعات</span></button>
       <button data-v="ledger">${ICONS.ledger}<span>السجل</span></button>
@@ -926,7 +935,6 @@ function viewDashboard(){
   c.innerHTML = `
     ${hasV27()?'':migrationBannerHtml()}
     ${moveLinkHtml()}
-    ${smartAlertsHtml()}
     ${dayCloseCardHtml()}
     <div class="card tap hero" data-go="usd">
       <div class="label">رأس المال بالدولار (USDT)</div>
@@ -934,11 +942,6 @@ function viewDashboard(){
       <div class="sub-row"><span>متوسط تكلفة الدولار</span><span>${avgCost? fmtLYD(avgCost)+'/$' : '—'}</span></div>
     </div>
 
-    <div class="card tap" data-go="cashUsd">
-      <div class="label">الدولار الكاش</div>
-      <div class="big gold-text">${fmtUSD(cashUsdBalance())}</div>
-      <div class="sub-row"><span>متوسط التكلفة</span><span>${cashUsdAvgCost()? fmtLYD(cashUsdAvgCost())+'/$' : '—'}</span></div>
-    </div>
 
     <div class="card tap" data-go="balances">
       <div class="label">أرصدة الدينار</div>
@@ -1227,9 +1230,9 @@ function renderSaleStepForm(existing, productId, fromCategory, fromRegion){
     <div id="f-account-wrap">
       <label class="field">طريقة الدفع (الحساب اللي استلم المبلغ)</label>
       <div class="seg" id="f-account">
-        <button data-v="bank" class="${account==='bank'?'active':''}">تحويل مصرفي</button>
-        <button data-v="phone" class="${account==='phone'?'active':''}">رصيد ليبيانا</button>
-        <button data-v="cash" class="${account==='cash'?'active':''}">كاش</button>
+        <button data-v="bank" class="${account==='bank'?'active':''}"><span class="ac-i">🏦</span>بنك</button>
+        <button data-v="phone" class="${account==='phone'?'active':''}"><span class="ac-i lib">${(typeof BRAND_ART!=='undefined'&&BRAND_ART['ليبيانا'])?`<img src="${BRAND_ART['ليبيانا']}" alt="">`:'📶'}</span>ليبيانا</button>
+        <button data-v="cash" class="${account==='cash'?'active':''}"><span class="ac-i">💵</span>كاش</button>
       </div>
     </div>
     <label class="field">${isCounter?'إجمالي سعر البيع (د.ل)':'سعر البيع (د.ل) — للوحدة'}</label>
@@ -3094,6 +3097,7 @@ function drawerSections(){
       {v:'usd', icon:brandLogo('USDT',44), t:'رأس المال', s:fmtUSD(usdBalance()), cls: usdBalance()<0?'red':''},
       {v:'cashUsd', icon:ic('💵','linear-gradient(140deg,#2E7D32,#0B3D12)'), t:'الدولار الكاش', s:fmtUSD(cashUsdBalance())},
       {v:'balances', icon:ic('🏦','linear-gradient(140deg,#0099CC,#003A5C)'), t:'أرصدة الدينار', s:fmtLYD(lydTotal())},
+      {v:'balanceSales', icon:(typeof BRAND_ART!=='undefined'&&BRAND_ART['ليبيانا'])?`<span class="dt-ic" style="background:#7B1FA2;overflow:hidden;padding:0;"><img src="${BRAND_ART['ليبيانا']}" style="width:100%;height:100%;object-fit:cover;"></span>`:ic('📶','linear-gradient(140deg,#8E2DE2,#4A00E0)'), t:'محفظة ليبيانا', s:fmtUnits(S.balances?.phone||0)},
       {v:'visa', icon:`<span class="dt-ic" style="background:linear-gradient(140deg,#1A1F71,#3B44C4);font-size:12px;font-weight:900;color:#fff;letter-spacing:.5px;">VISA</span>`, t:'الفيزا', s: hasV32()?fmtUSD(visaBalance()):'—'},
     ]},
     {t:'البيع', two:true, items:[
@@ -3110,8 +3114,10 @@ function drawerSections(){
     {t:'التحليل والإعدادات', two:true, items:[
       {v:'reports', icon:ic('📊','linear-gradient(140deg,#00E676,#00643A)'), t:'التقارير', s:'ربح الشهر '+fmtLYD(combinedProfitInRange(m))},
       {v:'charts', icon:ic('📈','linear-gradient(140deg,#7B61FF,#2E1F8A)'), t:'الرسوم', s:'اليوم والشهر'},
+      {v:'alerts', icon:ic('🔔','linear-gradient(140deg,#FFB300,#C2410C)'), t:'التنبيهات', s:(()=>{ const n = alertsCount(); return n? n+' تنبيه' : '✓ لا يوجد'; })(), badge: alertsCount(), cls:''},
       {v:'photoReport', icon:ic('🖼️','linear-gradient(140deg,#7B61FF,#00D4FF)'), t:'تقرير مصوّر', s:'أسبوعي · شهري'},
       {v:'yearClose', icon:ic('📒','linear-gradient(140deg,#FFB300,#8A4B00)'), t:'الجرد السنوي', s: S.YS ? (S.opening?'سنة من '+S.YS:'⚠ سجّل الأرصدة') : 'إقفال السنة'},
+      {v:'__debug', icon:ic('🧰','linear-gradient(140deg,#455A64,#1C2833)'), t:'سجل الأخطاء', s:(()=>{ const n = DEBUG_LOG.filter(l=>l.kind==='error').length; return n? n+' خطأ' : 'لا أخطاء'; })(), cls:DEBUG_LOG.some(l=>l.kind==='error')?'red':''},
       {v:'settings', icon:ic('⚙️','linear-gradient(140deg,#5A7A99,#1E3550)'), t:'الإعدادات', s: siteConnected()?'🔗 مربوطة بالموقع':'الحساب والربط'},
     ]},
   ];
@@ -3130,11 +3136,12 @@ function openDrawer(){
           ${it.icon}
           <div class="dt-t">${it.t}</div>
           <div class="dt-s ${it.cls||''}">${it.s}</div>
+          ${it.badge?`<span class="dt-badge">${it.badge}</span>`:''}
         </div>`).join('')}</div>`).join('')}
   </div>`;
   document.body.appendChild(wrap);
   wrap.querySelector('#dr-ov').onclick = () => wrap.remove();
-  wrap.querySelectorAll('.dt-tile').forEach(el=> el.onclick = () => { wrap.remove(); goToView(el.dataset.v); });
+  wrap.querySelectorAll('.dt-tile').forEach(el=> el.onclick = () => { wrap.remove(); if(el.dataset.v==='__debug') openDebugPanel(); else goToView(el.dataset.v); });
 }
 
 /* ================= BUILD 42: متوسط تكلفة USDT — متوسط مرجّح على الرصيد الفعلي ================= */
@@ -4212,6 +4219,61 @@ function bindMoveLink(){
   b.onclick = () => { const p = btoa(unescape(encodeURIComponent(JSON.stringify(cfg)))); location.href = NEW_HOST + '/#cfg=' + p; };
 }
 
+/* ================= BUILD 58: حزمة تعديلات ================= */
+/* 1) سعر شراء الدولار في لوحة أسعار الموقع = متوسط تكلفة USDT في المنظومة (تلقائي) */
+async function siteAutoBuyRate(){
+  try{
+    if(!siteConnected() || !SITE.pricing || SITE._buyBusy) return;
+    const avg = Math.round((avgUsdCost()||0)*1000)/1000;
+    if(!(avg>0)) return;
+    if(Math.abs(Number(SITE.pricing.buy||0) - avg) < 0.0005) return;
+    SITE._buyBusy = true;
+    for(let attempt=0; attempt<3; attempt++){
+      const token = await siteGetToken(); if(!token) return;
+      const priv = await siteGetDocRaw('private', token);
+      const d = priv.obj; const old = Number(d.buy||0);
+      if(Math.abs(old-avg) < 0.0005){ SITE.pricing = d; SITE.privTime = priv.updateTime; return; }
+      d.buy = avg;
+      const url = siteDocUrl('private')+'?updateMask.fieldPaths=data&updateMask.fieldPaths=updatedAt&currentDocument.updateTime='+encodeURIComponent(priv.updateTime);
+      const r = await fetch(url, { method:'PATCH', headers:{Authorization:'Bearer '+token, 'content-type':'application/json'},
+        body: JSON.stringify({fields:{ data:{stringValue:JSON.stringify(d)}, updatedAt:{timestampValue:new Date().toISOString()} }}) });
+      const j = await r.json().catch(()=>null);
+      if(!r.ok){ const m = (j && j.error && (j.error.status||j.error.message)) || ('HTTP '+r.status); if(/FAILED_PRECONDITION|ABORTED/.test(m) || r.status===409) continue; throw new Error(m); }
+      SITE.pricing = d; SITE.privTime = j.updateTime;
+      await supa.from('audit_logs').insert({entity_type:'site_pricing', action:'buy_rate_auto', old_value:{buy:old}, new_value:{buy:avg}});
+      toast('🔗 سعر شراء الدولار في الموقع صار '+avg+' (متوسط المنظومة)');
+      return;
+    }
+  }catch(e){ debugLog('error','تحديث سعر الشراء في الموقع: '+(e.message||e)); }
+  finally{ SITE._buyBusy = false; }
+}
+{ const _ss = siteSync; siteSync = function(opts){ const p = _ss(opts); Promise.resolve(p).then(()=>siteAutoBuyRate()); return p; }; }
+{ const _rf = refresh; refresh = async function(){ await _rf(); siteAutoBuyRate(); }; }
+
+/* 2) التنبيهات صفحة مستقلة */
+function viewAlerts(){
+  const c = document.getElementById('content');
+  const html = smartAlertsHtml();
+  c.innerHTML = html || `<div class="card" style="text-align:center;padding:34px 16px;"><div style="font-size:40px;">✅</div><div style="font-weight:900;font-size:16px;margin-top:8px;">ما فيه تنبيهات</div><div class="help" style="margin-top:4px;">كل شي تمام الآن.</div></div>`;
+}
+function alertsCount(){ try{ return smartAlerts().length; }catch(e){ return 0; } }
+
+/* 4) استلام الدفعة بأزرار بأيقونات: بنك (تلقائي) ← ليبيانا ← كاش */
+function accChipsHtml(id, val){
+  const lib = (typeof BRAND_ART!=='undefined' && BRAND_ART['ليبيانا']) ? `<img src="${BRAND_ART['ليبيانا']}" alt="">` : '📶';
+  return `<div class="acc-chips" data-for="${id}">
+    <button type="button" data-v="bank" class="${val==='bank'?'on':''}"><span class="ac-i">🏦</span>بنك</button>
+    <button type="button" data-v="phone" class="${val==='phone'?'on':''}"><span class="ac-i lib">${lib}</span>ليبيانا</button>
+    <button type="button" data-v="cash" class="${val==='cash'?'on':''}"><span class="ac-i">💵</span>كاش</button>
+  </div>`;
+}
+document.addEventListener('click', e=>{
+  const b = e.target.closest('.acc-chips button'); if(!b) return;
+  const box = b.parentNode, sel = document.getElementById(box.dataset.for); if(!sel) return;
+  box.querySelectorAll('button').forEach(x=>x.classList.toggle('on', x===b));
+  sel.value = b.dataset.v; sel.dispatchEvent(new Event('change', {bubbles:true})); sel.dispatchEvent(new Event('input', {bubbles:true}));
+});
+
 async function moveCategory(name, dir){
   const cats = productCategories().filter(c=>c.name!==UNCATEGORIZED).map(c=>c.name);
   const i = cats.indexOf(name);
@@ -5269,7 +5331,8 @@ function openUsdtSaleForm(){
     </div>
     <div id="us-account-wrap">
       <label class="field">استلم الدينار في</label>
-      <select id="us-account"><option value="cash">كاش</option><option value="bank">بنك</option><option value="phone">رصيد هاتف</option></select>
+      ${accChipsHtml('us-account','bank')}
+      <select id="us-account" style="display:none;"><option value="bank" selected>بنك</option><option value="phone">رصيد هاتف</option><option value="cash">كاش</option></select>
     </div>
     <div id="us-paid-wrap" class="hide">
       <label class="field">المبلغ المدفوع الآن بالدينار (د.ل)</label>
