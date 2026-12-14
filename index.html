@@ -449,6 +449,22 @@ input:focus,select:focus,textarea:focus{border-color:#00D4FF;box-shadow:0 0 0 3p
 #f-account .ac-i{width:22px;height:22px;font-size:13px;border-radius:6px;}
 .dt-tile .dt-badge{position:absolute;top:8px;left:8px;min-width:20px;height:20px;border-radius:10px;background:#FF3B5C;color:#fff;font-size:11px;font-weight:900;display:flex;align-items:center;justify-content:center;padding:0 5px;box-shadow:0 0 10px rgba(255,59,92,.6);}
 #debug-badge{display:none!important;}
+/* ===== سعر الدولار التلقائي ===== */
+.fx-card{border-color:rgba(0,212,255,.4);background:linear-gradient(150deg,rgba(0,153,204,.14),rgba(7,18,31,.92));}
+.fx-card.off{opacity:.8;border-color:var(--border);} .fx-card.bad{border-color:rgba(255,59,92,.55);}
+.fx-h{display:flex;align-items:center;gap:12px;}
+.fx-h b{display:block;color:var(--text);font-size:14.5px;} .fx-h small{color:var(--sub);font-size:11.5px;}
+.fx-ic{width:42px;height:42px;border-radius:13px;display:flex;align-items:center;justify-content:center;font-size:21px;background:linear-gradient(140deg,#F0B90B,#8A6A00);flex-shrink:0;}
+.fx-tg{width:48px;height:28px;border-radius:14px;border:0;background:rgba(255,255,255,.12);position:relative;flex-shrink:0;}
+.fx-tg i{position:absolute;top:3px;right:3px;width:22px;height:22px;border-radius:50%;background:#8FB0CC;transition:.2s;}
+.fx-tg.on{background:#00C46A;} .fx-tg.on i{right:23px;background:#fff;}
+.fx-row{display:flex;align-items:stretch;gap:6px;margin-top:12px;}
+.fx-row>div:not(.fx-plus){flex:1;background:rgba(7,18,31,.6);border:1px solid var(--border);border-radius:12px;padding:8px 4px;text-align:center;display:flex;flex-direction:column;}
+.fx-row small{font-size:10.5px;color:var(--sub);font-weight:700;} .fx-row b{font-size:16px;font-weight:900;color:var(--text);direction:ltr;}
+.fx-row .main{border-color:rgba(0,212,255,.5)!important;} .fx-row .main b{color:#5FE3FF;}
+.fx-row .tap b{color:#FFC94D;}
+.fx-plus{align-self:center;color:var(--sub);font-weight:900;}
+.fx-meta{font-size:11.5px;color:var(--sub);margin-top:8px;text-align:center;}
 </style>
 </head>
 <body>
@@ -550,7 +566,7 @@ function openSetupGuide(){
 }
 
 /* ================= BOOTSTRAP ================= */
-const APP_BUILD = 'SOLIX_FINANCE_BUILD_58';
+const APP_BUILD = 'SOLIX_FINANCE_BUILD_59';
 console.log(APP_BUILD);
 
 function cleanStr(s){ return (s||'').replace(/[^\x20-\x7E]/g, '').trim().replace(/\/+$/,''); }
@@ -4274,6 +4290,85 @@ document.addEventListener('click', e=>{
   sel.value = b.dataset.v; sel.dispatchEvent(new Event('change', {bubbles:true})); sel.dispatchEvent(new Event('input', {bubbles:true}));
 });
 
+/* ================= BUILD 59: سعر بيع الدولار في الموقع = Binance P2P + الفرق (تلقائي كل 30 دقيقة من سيرفر Cloudflare) ================= */
+const FX_API = (typeof NEW_HOST!=='undefined' ? NEW_HOST : '') + '/api/';
+function fxState(){ return (SITE && SITE.pricing && SITE.pricing.autoFx) || null; }
+function fxAgo(iso){ if(!iso) return '—'; const m = Math.round((Date.now()-new Date(iso).getTime())/60000); if(m<1) return 'الآن'; if(m<60) return 'قبل '+m+' دقيقة'; const h = Math.round(m/60); if(h<24) return 'قبل '+h+' ساعة'; return 'قبل '+Math.round(h/24)+' يوم'; }
+async function siteSetAutoFx(patch){
+  for(let attempt=0; attempt<3; attempt++){
+    const token = await siteGetToken(); if(!token) throw new Error('مش متصل بحساب الموقع.');
+    const priv = await siteGetDocRaw('private', token);
+    const d = priv.obj; d.autoFx = Object.assign({}, d.autoFx||{}, patch);
+    const url = siteDocUrl('private')+'?updateMask.fieldPaths=data&updateMask.fieldPaths=updatedAt&currentDocument.updateTime='+encodeURIComponent(priv.updateTime);
+    const r = await fetch(url, { method:'PATCH', headers:{Authorization:'Bearer '+token, 'content-type':'application/json'},
+      body: JSON.stringify({fields:{ data:{stringValue:JSON.stringify(d)}, updatedAt:{timestampValue:new Date().toISOString()} }}) });
+    const j = await r.json().catch(()=>null);
+    if(!r.ok){ const m = (j && j.error && (j.error.status||j.error.message)) || ('HTTP '+r.status); if(/FAILED_PRECONDITION|ABORTED/.test(m)) continue; throw new Error(m); }
+    SITE.pricing = d; SITE.privTime = j.updateTime; return d.autoFx;
+  }
+  throw new Error('تعذّر الحفظ — جرّب مرة ثانية');
+}
+async function fxRunNow(){
+  const r = await fetch(FX_API+'fx-run?force=1'); const j = await r.json().catch(()=>({error:'HTTP '+r.status}));
+  if(j.error) throw new Error(j.error);
+  await siteSync({silent:true});
+  return j;
+}
+function fxCardHtml(){
+  if(!siteConnected()) return `<div class="card fx-card"><div class="fx-h"><span class="fx-ic">💱</span><div><b>سعر الدولار في الموقع</b><small>اربط حساب الموقع من الإعدادات حتى يشتغل التحديث التلقائي من P2P</small></div></div></div>`;
+  const a = fxState() || {};
+  const on = a.on !== false, diff = (a.diff===0||a.diff) ? a.diff : 1;
+  const sell = Number(SITE.pricing && SITE.pricing.sell) || a.sell || 0;
+  const errNew = a.err && (!a.at || (a.errAt||'') > a.at);
+  return `<div class="card fx-card ${on?'':'off'} ${errNew?'bad':''}">
+    <div class="fx-h"><span class="fx-ic">💱</span><div style="flex:1;"><b>سعر بيع الدولار في الموقع</b><small>${on?'تلقائي كل 30 دقيقة: متوسط أفضل 5 في Binance P2P + الفرق':'⏸ التحديث التلقائي متوقف'}</small></div>
+      <button class="fx-tg ${on?'on':''}" id="fx-toggle" aria-label="تشغيل/إيقاف"><i></i></button></div>
+    <div class="fx-row">
+      <div><small>Binance P2P</small><b id="fx-p2p">${a.p2p?(+a.p2p).toFixed(3):'—'}</b></div>
+      <div class="fx-plus">+</div>
+      <div class="tap" id="fx-diff"><small>الفرق ✎</small><b>${(+diff).toFixed(2)}</b></div>
+      <div class="fx-plus">=</div>
+      <div class="main"><small>سعر الموقع</small><b>${sell?(+sell).toFixed(3):'—'}</b></div>
+    </div>
+    <div class="fx-meta">${errNew?`<span class="red">⚠️ ${String(a.err).slice(0,120)}</span>`:`آخر تحديث: ${fxAgo(a.at)}${a.jump?` · ${a.jump>0?'▲':'▼'} ${Math.abs(a.jump)}%`:''}`}</div>
+    <button class="secondary" id="fx-run" style="width:100%;margin-top:10px;">⟳ حدّث الآن</button>
+  </div>`;
+}
+function bindFxCard(){
+  const t = document.getElementById('fx-toggle'); if(!t) return;
+  t.onclick = async () => { const a = fxState()||{}; const on = a.on===false; t.disabled = true;
+    try{ await siteSetAutoFx({on}); toast(on?'▶️ التحديث التلقائي شغّال':'⏸ التحديث التلقائي متوقف'); if(on) await fxRunNow().catch(()=>{}); }catch(e){ toast('⚠️ '+e.message,'bad'); }
+    render(); };
+  document.getElementById('fx-diff').onclick = () => {
+    const a = fxState()||{}; const cur = (a.diff===0||a.diff) ? a.diff : 1;
+    openModal('الفرق فوق سعر P2P', `<div class="help" style="margin-bottom:10px;">سعر بيع الدولار في الموقع = متوسط Binance P2P + هذا الفرق.</div>
+      <div class="qb-rate"><label>الفرق</label><input id="fx-d" type="number" step="0.01" value="${cur}"><span>د.ل</span></div>
+      <button class="primary" id="fx-save" style="margin-top:12px;">حفظ وتطبيق الآن</button>`, ()=>{
+      document.getElementById('fx-save').onclick = async () => {
+        const v = numVal('fx-d'); const b = document.getElementById('fx-save'); b.disabled = true;
+        try{ await siteSetAutoFx({diff:v}); const r = await fxRunNow(); closeModal(); toast('✓ سعر الموقع صار '+(r.sell||'')); render(); }
+        catch(e){ b.disabled = false; modalErr(e.message); }
+      };
+    });
+  };
+  document.getElementById('fx-run').onclick = async (e) => { const b = e.currentTarget; b.disabled = true; b.textContent = '… جاري التحديث';
+    try{ const r = await fxRunNow(); toast(r.applied ? '✓ سعر الموقع صار '+r.sell+' (P2P '+r.p2p+')' : r.skipped ? '⏸ '+r.skipped : '✓ السعر نفسه '+r.sell); }
+    catch(err){ toast('⚠️ '+err.message, 'bad'); }
+    render(); };
+  // سعر P2P الحي
+  fetch(FX_API+'p2p').then(r=>r.json()).then(j=>{ const el = document.getElementById('fx-p2p'); if(el && j.avg) el.textContent = (+j.avg).toFixed(3); }).catch(()=>{});
+}
+/* تنبيهات سعر الدولار */
+{ const _sa = smartAlerts; smartAlerts = function(){
+  const A = _sa(); const a = fxState(); if(!a) return A;
+  const dm = alertDismissed(), t = todayISO();
+  if(a.err && (!a.at || (a.errAt||'') > a.at) && Date.now()-new Date(a.errAt).getTime() < 6*3600e3 && dm['fxerr']!==t)
+    A.unshift({k:'fxerr', lvl:'red', ic:'💱', t:'تحديث سعر الدولار في الموقع ما اشتغل', s:String(a.err).slice(0,90), go:'usd'});
+  if(a.bigAt && Date.now()-new Date(a.bigAt).getTime() < 24*3600e3 && dm['fxbig|'+a.bigAt]!==t)
+    A.unshift({k:'fxbig|'+a.bigAt, lvl:'amber', ic:'💱', t:'سعر الدولار في الموقع تغيّر '+(a.bigJump>0?'▲ ':'▼ ')+Math.abs(a.bigJump)+'%', s:'من '+a.bigFrom+' إلى '+a.sell+' · '+fxAgo(a.bigAt), go:'usd'});
+  return A;
+}; }
+
 async function moveCategory(name, dir){
   const cats = productCategories().filter(c=>c.name!==UNCATEGORIZED).map(c=>c.name);
   const i = cats.indexOf(name);
@@ -4695,6 +4790,7 @@ function viewUsd(){
       <div class="sub-row"><span>سعر الصرف الاحتياطي</span><span>${S.settings.current_exchange_rate} د.ل</span></div>
       ${!avgCost?`<div class="help" style="margin-top:8px;">لا توجد مشتريات دولار مسجلة بعد — تكلفة المبيعات حاليًا تُحسب بالسعر الاحتياطي أعلاه.</div>`:''}
     </div>
+    ${fxCardHtml()}
     <button class="fd-link" id="usd-fund" style="margin:0 0 12px;">💼 إضافة رأس مال من خارج المنظومة</button>
     <div class="section-title">سجل شراء الدولار</div>
     <div class="card">
@@ -4709,6 +4805,7 @@ function viewUsd(){
   `;
   c.querySelectorAll('[data-id]').forEach(el=> el.onclick = () => openUsdPurchaseDetail(S.usdPurchases.find(p=>p.id===el.dataset.id)));
   document.getElementById('usd-fund').onclick = openFundingForm;
+  bindFxCard();
   showFab(()=> openBuyUsdForm());
 }
 function openUsdPurchaseDetail(p){

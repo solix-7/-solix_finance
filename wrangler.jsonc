@@ -1,10 +1,17 @@
 {
-  // نشر المنظومة على Cloudflare (ملفات ثابتة فقط)
+  // المنظومة على Cloudflare: ملفات ثابتة + سيرفر صغير لسعر الدولار (Binance P2P)
   "name": "solix-finance",
   "compatibility_date": "2026-12-01",
   "workers_dev": true,
+  "main": "worker.js",
   "assets": {
     "directory": ".",
-    "not_found_handling": "single-page-application"
-  }
+    "binding": "ASSETS",
+    "not_found_handling": "single-page-application",
+    "run_worker_first": ["/api/*"]
+  },
+  "triggers": {
+    "crons": ["*/30 * * * *"]
+  },
+  "observability": { "enabled": true }
 }
