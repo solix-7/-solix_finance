@@ -566,7 +566,7 @@ function openSetupGuide(){
 }
 
 /* ================= BOOTSTRAP ================= */
-const APP_BUILD = 'SOLIX_FINANCE_BUILD_60';
+const APP_BUILD = 'SOLIX_FINANCE_BUILD_61';
 console.log(APP_BUILD);
 
 function cleanStr(s){ return (s||'').replace(/[^\x20-\x7E]/g, '').trim().replace(/\/+$/,''); }
@@ -4105,14 +4105,20 @@ async function loadFundings(){
 
 function openFundingForm(){
   const rate0 = dcLastRate();
-  let mode = 'usdt', acc = 'bank';
+  let mode = 'direct', acc = 'bank';
   openModal('💼 إضافة رأس مال من خارج المنظومة', `
     <div class="help" style="margin-bottom:10px;line-height:1.7;">فلوس عندك برّا الحسابات وتبي تدخلها. ما تنحسب ربح ولا مبيعات، وما تخلي الحساب يطلع بالسالب.</div>
-    <div class="qb-accs" style="grid-template-columns:1fr 1fr;margin-bottom:10px;">
-      <button class="qb-acc on" data-m="usdt">💲 أشتري بيها USDT</button>
-      <button class="qb-acc" data-m="lyd">🏦 إيداع دينار فقط</button>
+    <div class="qb-accs" style="grid-template-columns:1fr 1fr 1fr;margin-bottom:10px;">
+      <button class="qb-acc on" data-m="direct">₮ USDT مباشرة</button>
+      <button class="qb-acc" data-m="usdt">💲 أشتري بدينار</button>
+      <button class="qb-acc" data-m="lyd">🏦 دينار فقط</button>
     </div>
-    <div id="fd-usdt">
+    <div id="fd-direct">
+      <label class="field">كمية USDT</label><input id="fd-dusd" type="number" step="0.01" placeholder="مثلاً: 500" style="font-size:20px;font-weight:900;text-align:center;">
+      <label class="field">تكلفتها لحساب المتوسط (د.ل لكل USDT)</label><input id="fd-drate" type="number" step="0.001" value="${(Math.round((avgUsdCost()||rate0||0)*1000)/1000)||''}">
+      <div class="help" style="margin-top:4px;">معبّأة بمتوسط تكلفتك الحالي، فالمتوسط ما يتغيّر. ولو تعرف تكلفتها الحقيقية اكتبها.</div>
+    </div>
+    <div id="fd-usdt" style="display:none;">
       <div class="qb-rate"><label>السعر</label><input id="fd-rate" type="number" step="0.001" value="${rate0||''}"><span>د.ل / USDT</span></div>
       <div class="qb-pair">
         <div><label class="field">الكمية USDT</label><input id="fd-usd" type="number" step="0.01"></div>
@@ -4132,7 +4138,7 @@ function openFundingForm(){
   `, ()=>{
     const $ = id => document.getElementById(id);
     document.querySelectorAll('[data-m]').forEach(b=> b.onclick = () => { mode = b.dataset.m; document.querySelectorAll('[data-m]').forEach(x=>x.classList.toggle('on', x===b));
-      $('fd-usdt').style.display = mode==='usdt'?'':'none'; $('fd-lydbox').style.display = mode==='lyd'?'':'none'; });
+      $('fd-usdt').style.display = mode==='usdt'?'':'none'; $('fd-lydbox').style.display = mode==='lyd'?'':'none'; $('fd-direct').style.display = mode==='direct'?'':'none'; });
     document.querySelectorAll('#fd-lydbox [data-a]').forEach(b=> b.onclick = () => { acc = b.dataset.a; document.querySelectorAll('#fd-lydbox [data-a]').forEach(x=>x.classList.toggle('on', x===b)); });
     let last = 'usd';
     const sync = () => { const r = numVal('fd-rate'); if(!(r>0)) return;
@@ -4143,14 +4149,16 @@ function openFundingForm(){
       const date = $('fd-date').value || todayISO(), note = $('fd-note').value.trim();
       const btn = $('fd-save'); btn.disabled = true;
       try{
-        if(mode==='usdt'){
-          const r = numVal('fd-rate'), u = numVal('fd-usd'), l = numVal('fd-lyd');
+        if(mode==='usdt' || mode==='direct'){
+          const r = mode==='direct' ? numVal('fd-drate') : numVal('fd-rate');
+          const u = mode==='direct' ? numVal('fd-dusd') : numVal('fd-usd');
+          const l = mode==='direct' ? Math.round(u*r*100)/100 : numVal('fd-lyd');
           if(!(r>0) || !(u>0) || !(l>0)) throw new Error('أدخل السعر والكمية.');
           await bumpBalance('bank', l);                                   // الفلوس تدخل ثم تطلع لشراء الدولار → الحساب ما يتأثر
           const { error } = await supa.rpc('fn_buy_usd', {p_amount_usd:u, p_rate:r, p_total_paid_lyd:l, p_source_account:'bank', p_purchase_date:date, p_note:(FUND_TAG+' '+note).trim()});
           if(error){ await bumpBalance('bank', -l); throw error; }
-          await supa.from('audit_logs').insert({entity_type:'owner_deposit', action:'created', new_value:{kind:'usdt', amount:l, usd:u, rate:r, account:'bank', date, note}});
-          try{ localStorage.setItem('sx_p2p_rate', String(r)); }catch(e){}
+          await supa.from('audit_logs').insert({entity_type:'owner_deposit', action:'created', new_value:{kind:mode==='direct'?'usdt_direct':'usdt', amount:l, usd:u, rate:r, account:'bank', date, note}});
+          if(mode==='usdt'){ try{ localStorage.setItem('sx_p2p_rate', String(r)); }catch(e){} }
         } else {
           const l = numVal('fd-amt');
           if(!(l>0)) throw new Error('أدخل المبلغ.');
