@@ -566,7 +566,7 @@ function openSetupGuide(){
 }
 
 /* ================= BOOTSTRAP ================= */
-const APP_BUILD = 'SOLIX_FINANCE_BUILD_59';
+const APP_BUILD = 'SOLIX_FINANCE_BUILD_60';
 console.log(APP_BUILD);
 
 function cleanStr(s){ return (s||'').replace(/[^\x20-\x7E]/g, '').trim().replace(/\/+$/,''); }
@@ -1161,7 +1161,7 @@ function renderSaleStepForm(existing, productId, fromCategory, fromRegion){
   const visaUsdInit = existing && existing.cost_source==='visa' ? Number(existing.visa_usd)/Number(existing.quantity||1) : Number(costUsd||0);
   const altLibCost = existing && existing.cost_source==='libyana' && existing.balance_unit_cost!=null ? Number(existing.balance_unit_cost) : (hasAlt ? avgUnitCost() : 0);
   const visaR = existing && existing.cost_source==='visa' && existing.visa_rate!=null ? Number(existing.visa_rate) : (hasAlt ? visaRate() : 0);
-  const unitCostDisplay = isBal ? fmtLYD(balPer*balCost) : isLyd? fmtLYD(costLydDirect) : fmtUSD(costUsd);
+  const unitCostDisplay = isBal ? (balPer*balCost < 5 ? (balPer*balCost).toFixed(4)+' د.ل <small style="color:var(--sub)">(متوسط '+fmtLYD(balCost*100)+' لكل 100)</small>' : fmtLYD(balPer*balCost)) : isLyd? fmtLYD(costLydDirect) : fmtUSD(costUsd);
   const label = existing? saleLabel(existing) : productLabel(product);
   const rate = existing? Number(existing.exchange_rate||0) : currentCostRate();
   const rateSource = existing? 'مثبّت وقت العملية — لا يتغيّر' : (avgUsdCost()? 'متوسط تكلفة الدولار الحالي' : 'سعر افتراضي (لا توجد مشتريات دولار مسجلة بعد)');
