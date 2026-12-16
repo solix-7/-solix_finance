@@ -465,6 +465,8 @@ input:focus,select:focus,textarea:focus{border-color:#00D4FF;box-shadow:0 0 0 3p
 .fx-row .tap b{color:#FFC94D;}
 .fx-plus{align-self:center;color:var(--sub);font-weight:900;}
 .fx-meta{font-size:11.5px;color:var(--sub);margin-top:8px;text-align:center;}
+
+.fx-msg{font-size:12px;font-weight:800;text-align:center;margin-top:8px;line-height:1.6;} .fx-msg .gr{color:#3BF08F;} .fx-msg .red{color:#FF5C7A;}
 </style>
 </head>
 <body>
@@ -566,7 +568,7 @@ function openSetupGuide(){
 }
 
 /* ================= BOOTSTRAP ================= */
-const APP_BUILD = 'SOLIX_FINANCE_BUILD_62';
+const APP_BUILD = 'SOLIX_FINANCE_BUILD_63';
 console.log(APP_BUILD);
 
 function cleanStr(s){ return (s||'').replace(/[^\x20-\x7E]/g, '').trim().replace(/\/+$/,''); }
@@ -4317,7 +4319,10 @@ async function siteSetAutoFx(patch){
   throw new Error('تعذّر الحفظ — جرّب مرة ثانية');
 }
 async function fxRunNow(){
-  const r = await fetch(FX_API+'fx-run?force=1'); const j = await r.json().catch(()=>({error:'HTTP '+r.status}));
+  let r;
+  try{ r = await fetch(FX_API+'fx-run?force=1', {signal: AbortSignal.timeout ? AbortSignal.timeout(40000) : undefined}); }
+  catch(e){ throw new Error(/abort|timeout/i.test(String(e&&e.name)+e) ? 'السيرفر ما رد خلال 40 ثانية' : 'ما قدرت أوصل للسيرفر: '+(e.message||e)); }
+  const txt = await r.text(); let j; try{ j = JSON.parse(txt); }catch(e){ j = {error:'رد غير متوقع من السيرفر (HTTP '+r.status+'): '+txt.replace(/<[^>]+>/g,' ').replace(/\s+/g,' ').trim().slice(0,90)}; }
   if(j.error) throw new Error(j.error);
   await siteSync({silent:true});
   return j;
@@ -4338,6 +4343,7 @@ function fxCardHtml(){
       <div class="fx-plus">=</div>
       <div class="main"><small>سعر الموقع</small><b>${sell?(+sell).toFixed(3):'—'}</b></div>
     </div>
+    <div class="fx-msg" id="fx-msg">${S.fxMsg?S.fxMsg:''}</div>
     <div class="fx-meta">${errNew?`<span class="red">⚠️ ${String(a.err).slice(0,120)}</span>`:`آخر تحديث: ${fxAgo(a.at)}${a.jump?` · ${a.jump>0?'▲':'▼'} ${Math.abs(a.jump)}%`:''}`}</div>
     <button class="secondary" id="fx-run" style="width:100%;margin-top:10px;">⟳ حدّث الآن</button>
   </div>`;
@@ -4359,10 +4365,14 @@ function bindFxCard(){
       };
     });
   };
-  document.getElementById('fx-run').onclick = async (e) => { const b = e.currentTarget; b.disabled = true; b.textContent = '… جاري التحديث';
-    try{ const r = await fxRunNow(); toast(r.applied ? '✓ سعر الموقع صار '+r.sell+' (P2P '+r.p2p+')' : r.skipped ? '⏸ '+r.skipped : '✓ السعر نفسه '+r.sell); }
-    catch(err){ toast('⚠️ '+err.message, 'bad'); }
+  document.getElementById('fx-run').onclick = async (e) => { const b = e.currentTarget; b.disabled = true; b.textContent = '… جاري التحديث (ممكن ياخذ 20 ثانية)';
+    const m = document.getElementById('fx-msg'); if(m){ m.className = 'fx-msg'; m.textContent = '⏳ يتصل بـ Binance والموقع…'; }
+    try{ const r = await fxRunNow(); S.fxMsg = r.applied ? '<span class="gr">✓ سعر الموقع صار '+r.sell+' (P2P '+r.p2p+')</span>' : r.skipped ? '⏸ '+r.skipped : '<span class="gr">✓ السعر نفسه '+r.sell+' (P2P '+r.p2p+')</span>'; }
+    catch(err){ S.fxMsg = '<span class="red">⚠️ '+String(err.message).replace(/</g,'&lt;')+'</span>'; }
     render(); };
+  // فحص الأسرار في Cloudflare
+  fetch(FX_API+'status').then(r=>r.json()).then(j=>{ const m = document.getElementById('fx-msg'); if(m && !S.fxMsg && j && j.secrets===false) m.innerHTML = '<span class="red">⚠️ ناقص: أضف SITE_EMAIL و SITE_PASSWORD كأسرار في Cloudflare (solix-finance ← Settings ← Variables and Secrets)</span>'; })
+    .catch(()=>{ const m = document.getElementById('fx-msg'); if(m && !S.fxMsg) m.innerHTML = '<span class="red">⚠️ السيرفر ما يرد — افتح المنظومة من الرابط الجديد</span>'; });
   // سعر P2P الحي
   fetch(FX_API+'p2p').then(r=>r.json()).then(j=>{ const el = document.getElementById('fx-p2p'); if(el && j.avg) el.textContent = (+j.avg).toFixed(3); }).catch(()=>{});
 }

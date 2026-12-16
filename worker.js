@@ -20,7 +20,7 @@ async function getP2P(){
   let lastErr = '';
   for(const h of hosts){
     try{
-      const r = await fetch(h+'/bapi/c2c/v2/friendly/c2c/adv/search', {method:'POST', body,
+      const r = await fetch(h+'/bapi/c2c/v2/friendly/c2c/adv/search', {method:'POST', body, signal: AbortSignal.timeout(9000),
         headers:{'content-type':'application/json', 'accept':'application/json', 'user-agent':'Mozilla/5.0 (iPhone; CPU iPhone OS 17_0 like Mac OS X)', 'clienttype':'web'}});
       if(!r.ok){ lastErr = h+' HTTP '+r.status; continue; }
       const j = await r.json();
@@ -136,6 +136,9 @@ export default {
   async fetch(req, env, ctx){
     const u = new URL(req.url);
     if(req.method==='OPTIONS' && u.pathname.startsWith('/api/')) return new Response(null, {headers:CORS});
+    if(u.pathname==='/api/status'){
+      return json({secrets: !!(env.SITE_EMAIL && env.SITE_PASSWORD), worker:'ok', at:new Date().toISOString()});
+    }
     if(u.pathname==='/api/p2p'){
       try{ return json(await getP2P()); }catch(e){ return json({error:e.message}, 502); }
     }
