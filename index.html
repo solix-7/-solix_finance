@@ -566,7 +566,7 @@ function openSetupGuide(){
 }
 
 /* ================= BOOTSTRAP ================= */
-const APP_BUILD = 'SOLIX_FINANCE_BUILD_61';
+const APP_BUILD = 'SOLIX_FINANCE_BUILD_62';
 console.log(APP_BUILD);
 
 function cleanStr(s){ return (s||'').replace(/[^\x20-\x7E]/g, '').trim().replace(/\/+$/,''); }
@@ -5401,11 +5401,12 @@ function openUsdtRateForm(){
   });
 }
 
-function openUsdtSaleForm(){
-  const costRate = avgUsdCost() || Number(S.settings?.current_exchange_rate) || 0;
+function openUsdtSaleForm(edit){
+  const costRate = edit ? Number(edit.cost_rate) : (avgUsdCost() || Number(S.settings?.current_exchange_rate) || 0);
   const sellRate = Number(S.settings?.usdt_sell_rate) || 0;
   const r2 = n => Math.round((Number(n)+Number.EPSILON)*100)/100;
-  openModal('بيع USDT', `
+  openModal(edit?'تعديل بيع USDT':'بيع USDT', `
+    ${edit?'<div class="help" style="margin-bottom:8px;">✎ عدّل اللي تبيه واحفظ — العملية القديمة تنحذف وتنسجّل بالقيم الجديدة، وتكلفتها تبقى على سعرها الأصلي.</div>':''}
     <div class="card"><div class="label">رأس المال (USDT) المتوفر</div><div class="big gold-text">${fmtUSD(usdBalance())}</div></div>
     <label class="field">الكمية (USDT)</label>
     <input id="us-qty" type="number" step="0.01" max="${usdBalance()}">
@@ -5453,11 +5454,26 @@ function openUsdtSaleForm(){
     <input id="us-date" type="date" value="${todayISO()}">
     <label class="field">ملاحظات (اختياري)</label>
     <textarea id="us-notes" rows="2"></textarea>
-    <button class="primary" id="us-save">تسجيل البيع</button>
+    <button class="primary" id="us-save">${edit?'حفظ التعديل':'تسجيل البيع'}</button>
   `, ()=>{
     let status = 'paid';
     let lydManuallyEdited = false;
     const num = id => Number(document.getElementById(id).value||0);
+    if(edit){
+      const $ = id => document.getElementById(id);
+      const usdv = Number(edit.usd_received)||0, usdValE = usdv>0 ? r2(usdv*Number(edit.usd_rate||costRate)) : 0;
+      $('us-qty').value = edit.quantity_usdt; $('us-qty').removeAttribute('max');
+      if(usdv>0) $('us-usd').value = usdv;
+      $('us-total').value = r2(Number(edit.total_sales_lyd) - usdValE); lydManuallyEdited = true;
+      const paidL = r2(Number(edit.paid_amount||0) - usdValE);
+      status = Number(edit.remaining_amount)>0 ? (paidL>0 ? 'partial' : 'debt') : 'paid';
+      document.querySelectorAll('#us-status button').forEach(x=>x.classList.toggle('active', x.dataset.v===status));
+      if(status==='partial') $('us-paid').value = paidL;
+      if(edit.payment_account){ $('us-account').value = edit.payment_account; document.querySelectorAll('.acc-chips[data-for="us-account"] button').forEach(x=>x.classList.toggle('on', x.dataset.v===edit.payment_account)); }
+      $('us-cname').value = edit.customer_name||''; $('us-cphone').value = edit.customer_phone||'';
+      $('us-date').value = edit.sale_date; $('us-notes').value = edit.notes||'';
+      setTimeout(()=>{ try{ $('us-qty').dispatchEvent(new Event('input')); }catch(e){} }, 0);
+    }
     const updatePreview = () => {
       const qty = num('us-qty');
       const cost = qty*costRate;
@@ -5514,7 +5530,12 @@ function openUsdtSaleForm(){
         p_usd_received: usd, p_usd_rate: usd>0 ? usdRate : null
       });
       if(error){ modalErr('رفض من قاعدة البيانات (Supabase): '+error.message); return; }
+      if(edit){
+        const { error: e2 } = await supa.rpc('fn_delete_usdt_sale', {p_id: edit.id});
+        if(e2){ modalErr('انسجلت النسخة الجديدة لكن ما انحذفت القديمة: '+e2.message+' — احذفها يدوياً'); await refresh(); return; }
+      }
       closeModal(); await refresh();
+      if(edit) toast('✓ تم تعديل العملية');
     };
   });
 }
@@ -5537,8 +5558,10 @@ function openUsdtSaleDetail(id){
       ${u.notes?`<div class="sub-row"><span>ملاحظات</span><span>${u.notes}</span></div>`:''}
     </div>
     ${u.remaining_amount>0?`<button class="primary" id="us-pay">تسديد المتبقي</button><div style="height:8px;"></div>`:''}
+    <button class="secondary" id="us-edit" style="width:100%;margin-bottom:8px;">✎ تعديل العملية</button>
     <button class="danger" id="us-delete" style="width:100%;">حذف العملية</button>
   `, ()=>{
+    document.getElementById('us-edit').onclick = () => { closeModal(); setTimeout(()=>openUsdtSaleForm(u), 120); };
     if(u.remaining_amount>0){
       document.getElementById('us-pay').onclick = () => { closeModal(); openPayUsdtSaleForm(u); };
     }
