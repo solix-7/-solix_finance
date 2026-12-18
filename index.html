@@ -568,7 +568,7 @@ function openSetupGuide(){
 }
 
 /* ================= BOOTSTRAP ================= */
-const APP_BUILD = 'SOLIX_FINANCE_BUILD_65';
+const APP_BUILD = 'SOLIX_FINANCE_BUILD_66';
 console.log(APP_BUILD);
 
 function cleanStr(s){ return (s||'').replace(/[^\x20-\x7E]/g, '').trim().replace(/\/+$/,''); }
@@ -4343,7 +4343,7 @@ function fxCardHtml(){
     <div class="fx-h"><span class="fx-ic">💱</span><div style="flex:1;"><b>سعر بيع الدولار في الموقع</b><small>${on?'تلقائي كل 30 دقيقة: متوسط أفضل 5 في Binance P2P + الفرق':'⏸ التحديث التلقائي متوقف'}</small></div>
       <button class="fx-tg ${on?'on':''}" id="fx-toggle" aria-label="تشغيل/إيقاف"><i></i></button></div>
     <div class="fx-row">
-      <div><small id="fx-src">${a.src&&a.src!=='Binance'?a.src:'Binance'} P2P</small><b id="fx-p2p">${a.p2p?(+a.p2p).toFixed(3):'—'}</b></div>
+      <div class="tap" id="fx-p2pbox"><small id="fx-src">${a.src==='يدوي'?'P2P يدوي ✎':'Binance P2P ✎'}</small><b id="fx-p2p">${a.p2p?(+a.p2p).toFixed(3):'—'}</b></div>
       <div class="fx-plus">+</div>
       <div class="tap" id="fx-diff"><small>الفرق ✎</small><b>${(+diff).toFixed(2)}</b></div>
       <div class="fx-plus">=</div>
@@ -4362,6 +4362,21 @@ function bindFxCard(){
     try{ await siteSetAutoFx({on}); toast(on?'▶️ التحديث التلقائي شغّال':'⏸ التحديث التلقائي متوقف'); if(on) await fxRunNow().catch(()=>{}); }catch(e){ toast('⚠️ '+e.message,'bad'); }
     render(); };
   }
+  const pb = document.getElementById('fx-p2pbox'); if(pb) pb.onclick = () => {
+    const a = fxState()||{};
+    openModal('سعر Binance P2P يدوي', `<div class="help" style="margin-bottom:10px;">افتح Binance P2P (شراء USDT بالدينار) وحط متوسط أفضل الأسعار. المنظومة تضيف الفرق وتحدّث أسعار الموقع فورًا.</div>
+      <div class="qb-rate"><label>سعر P2P</label><input id="fx-mp" type="number" step="0.001" inputmode="decimal" value="${a.p2p||''}"><span>د.ل</span></div>
+      <button class="primary" id="fx-msave" style="margin-top:12px;">طبّق على الموقع</button>`, ()=>{
+      document.getElementById('fx-msave').onclick = async () => {
+        const v = numVal('fx-mp'); const b = document.getElementById('fx-msave');
+        if(!(v>3 && v<40)) return modalErr('اكتب سعر صحيح');
+        b.disabled = true; b.textContent = '… جاري التطبيق';
+        try{ await siteSetAutoFx({manual:{v, at:new Date().toISOString()}}); const r = await fxRunNow(); closeModal();
+          S.fxMsg = '<span class="gr">✓ سعر الموقع صار '+(r.sell||'')+' (يدوي '+v+')</span>'; render(); }
+        catch(e){ b.disabled = false; b.textContent = 'طبّق على الموقع'; modalErr(e.message); }
+      };
+    });
+  };
   const fd = document.getElementById('fx-diff'); if(fd) fd.onclick = () => {
     const a = fxState()||{}; const cur = (a.diff===0||a.diff) ? a.diff : 1;
     openModal('الفرق فوق سعر P2P', `<div class="help" style="margin-bottom:10px;">سعر بيع الدولار في الموقع = متوسط Binance P2P + هذا الفرق.</div>
@@ -4383,7 +4398,7 @@ function bindFxCard(){
   fetch(FX_API+'status').then(r=>r.json()).then(j=>{ const m = document.getElementById('fx-msg'); if(m && !S.fxMsg && j && j.secrets===false) m.innerHTML = '<span class="red">⚠️ ناقص: أضف SITE_EMAIL و SITE_PASSWORD كأسرار في Cloudflare (solix-finance ← Settings ← Variables and Secrets)</span>'; })
     .catch(()=>{ const m = document.getElementById('fx-msg'); if(m && !S.fxMsg) m.innerHTML = '<span class="red">⚠️ السيرفر ما يرد — افتح المنظومة من الرابط الجديد</span>'; });
   // سعر P2P الحي
-  fetch(FX_API+'p2p').then(r=>r.json()).then(j=>{ const el = document.getElementById('fx-p2p'); if(el && j.avg) el.textContent = (+j.avg).toFixed(3); const s = document.getElementById('fx-src'); if(s && j.source) s.textContent = j.source+' P2P'; }).catch(()=>{});
+  fetch(FX_API+'p2p').then(r=>r.json()).then(j=>{ const el = document.getElementById('fx-p2p'); if(el && j.avg) el.textContent = (+j.avg).toFixed(3); }).catch(()=>{});
 }
 /* تنبيهات سعر الدولار */
 { const _sa = smartAlerts; smartAlerts = function(){

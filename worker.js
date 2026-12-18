@@ -12,7 +12,7 @@ const PUB_KEYS = ['products','rates','paymentMethods','deal','halqa','waNumber',
 const CORS = {'access-control-allow-origin':'*','access-control-allow-headers':'content-type','access-control-allow-methods':'GET,POST,OPTIONS'};
 const json = (o, s) => new Response(JSON.stringify(o), {status:s||200, headers:{'content-type':'application/json; charset=utf-8', ...CORS}});
 
-/* ---------- سعر P2P: Binance أولاً، وإذا انحجب → Bybit ثم OKX ---------- */
+/* ---------- سعر Binance P2P (وإذا انحجب: السعر اليدوي من المنظومة صالح 15 دقيقة) ---------- */
 const UA = 'Mozilla/5.0 (iPhone; CPU iPhone OS 17_0 like Mac OS X) AppleWebKit/605.1.15 (KHTML, like Gecko) Version/17.0 Mobile/15E148 Safari/604.1';
 function topAvg(prices, src){
   prices = prices.filter(x=>x>3 && x<40).sort((a,b)=>a-b);
@@ -26,40 +26,23 @@ async function p2pBinance(h){
   const r = await fetch(h+'/bapi/c2c/v2/friendly/c2c/adv/search', {method:'POST', body, signal: AbortSignal.timeout(8000),
     headers:{'content-type':'application/json', 'accept':'application/json, text/plain, */*', 'user-agent':UA, 'clienttype':'web', 'lang':'ar',
       'origin':'https://p2p.binance.com', 'referer':'https://p2p.binance.com/ar/trade/all-payments/USDT?fiat=LYD'}});
-  if(!r.ok) throw new Error('HTTP '+r.status);
+  if(!r.ok){ const tx = (await r.text().catch(()=>'')).replace(/<[^>]*>/g,' ').replace(/\s+/g,' ').trim().slice(0,70);
+    throw new Error('HTTP '+r.status+(r.headers.get('server')?' ['+r.headers.get('server')+']':'')+(tx?' '+tx:'')); }
   const j = await r.json();
   return topAvg((j.data||[]).map(a=>Number(a && a.adv && a.adv.price)), 'Binance');
-}
-async function p2pBybit(){
-  const r = await fetch('https://api2.bybit.com/fiat/otc/item/online', {method:'POST', signal: AbortSignal.timeout(8000),
-    headers:{'content-type':'application/json', 'accept':'application/json', 'user-agent':UA, 'origin':'https://www.bybit.com', 'referer':'https://www.bybit.com/'},
-    body: JSON.stringify({userId:'', tokenId:'USDT', currencyId:'LYD', payment:[], side:'1', size:'10', page:'1', amount:'', authMaker:false, canTrade:false})});
-  if(!r.ok) throw new Error('HTTP '+r.status);
-  const j = await r.json();
-  return topAvg(((j.result||{}).items||[]).map(a=>Number(a && a.price)), 'Bybit');
-}
-async function p2pOkx(){
-  const r = await fetch('https://www.okx.com/v3/c2c/tradingOrders/books?quoteCurrency=lyd&baseCurrency=usdt&side=sell&paymentMethod=all&userType=all&showTrade=false&showFollow=false&showAlreadyTraded=false&isAbleFilter=false&receivingAds=false&t='+Date.now(),
-    {signal: AbortSignal.timeout(8000), headers:{'accept':'application/json', 'user-agent':UA}});
-  if(!r.ok) throw new Error('HTTP '+r.status);
-  const j = await r.json();
-  return topAvg(((j.data||{}).sell||[]).map(a=>Number(a && a.price)), 'OKX');
 }
 async function getP2P(){
   const tries = [
     ['Binance', ()=>p2pBinance('https://p2p.binance.com')],
     ['Binance', ()=>p2pBinance('https://www.binance.com')],
     ['Binance', ()=>p2pBinance('https://c2c.binance.com')],
-    ['Binance', ()=>p2pBinance('https://www.binance.info')],
-    ['Bybit', p2pBybit],
-    ['OKX', p2pOkx],
   ];
   const errs = [];
   for(const [n, f] of tries){
     try{ const r = await f(); r.errs = errs; return r; }
-    catch(e){ errs.push(n+' '+String(e.message||e).slice(0,60)); }
+    catch(e){ errs.push(String(e.message||e).slice(0,110)); }
   }
-  throw new Error('P2P: '+errs.join(' · '));
+  throw new Error('Binance P2P محجوب عن السيرفر: '+errs[errs.length-1]);
 }
 
 /* ---------- Firebase ---------- */
@@ -126,7 +109,8 @@ async function runFx(env, opts){
     if(cfg.on === false) return {skipped:'متوقف'};
     const diff = (cfg.diff===0 || cfg.diff) ? Number(cfg.diff) : 1;
     let p2p;
-    try{ p2p = await getP2P(); }
+    const man = cfg.manual && Number(cfg.manual.v) > 3 && (Date.now() - new Date(cfg.manual.at).getTime()) < 15*60e3 ? cfg.manual : null;
+    try{ p2p = man ? {avg:Number(man.v), top:[Number(man.v)], source:'يدوي'} : await getP2P(); }
     catch(e){
       d.autoFx = Object.assign({}, cfg, {err:e.message, errAt:new Date().toISOString()});
       try{ await putDoc('private', token, d, priv.updateTime); }catch(_){}
