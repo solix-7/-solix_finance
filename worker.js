@@ -12,26 +12,54 @@ const PUB_KEYS = ['products','rates','paymentMethods','deal','halqa','waNumber',
 const CORS = {'access-control-allow-origin':'*','access-control-allow-headers':'content-type','access-control-allow-methods':'GET,POST,OPTIONS'};
 const json = (o, s) => new Response(JSON.stringify(o), {status:s||200, headers:{'content-type':'application/json; charset=utf-8', ...CORS}});
 
-/* ---------- Binance P2P ---------- */
-async function getP2P(){
+/* ---------- سعر P2P: Binance أولاً، وإذا انحجب → Bybit ثم OKX ---------- */
+const UA = 'Mozilla/5.0 (iPhone; CPU iPhone OS 17_0 like Mac OS X) AppleWebKit/605.1.15 (KHTML, like Gecko) Version/17.0 Mobile/15E148 Safari/604.1';
+function topAvg(prices, src){
+  prices = prices.filter(x=>x>3 && x<40).sort((a,b)=>a-b);
+  if(prices.length < 3) throw new Error(src+': إعلانات قليلة ('+prices.length+')');
+  const top = prices.slice(0,5);
+  return {avg: Math.round(top.reduce((a,x)=>a+x,0)/top.length*1000)/1000, top, source:src};
+}
+async function p2pBinance(h){
   const body = JSON.stringify({fiat:'LYD', page:1, rows:10, tradeType:'BUY', asset:'USDT', countries:[], proMerchantAds:false,
     shieldMerchantAds:false, filterType:'all', periods:[], additionalKycVerifyFilter:0, publisherType:null, payTypes:[], classifies:['mass','profession','fiat_trade']});
-  const hosts = ['https://p2p.binance.com', 'https://www.binance.com'];
-  let lastErr = '';
-  for(const h of hosts){
-    try{
-      const r = await fetch(h+'/bapi/c2c/v2/friendly/c2c/adv/search', {method:'POST', body, signal: AbortSignal.timeout(9000),
-        headers:{'content-type':'application/json', 'accept':'application/json', 'user-agent':'Mozilla/5.0 (iPhone; CPU iPhone OS 17_0 like Mac OS X)', 'clienttype':'web'}});
-      if(!r.ok){ lastErr = h+' HTTP '+r.status; continue; }
-      const j = await r.json();
-      const prices = (j.data||[]).map(a=>Number(a && a.adv && a.adv.price)).filter(x=>x>0).sort((a,b)=>a-b);
-      if(prices.length < 3){ lastErr = 'إعلانات قليلة ('+prices.length+')'; continue; }
-      const top = prices.slice(0,5);
-      const avg = top.reduce((a,x)=>a+x,0)/top.length;
-      return {avg: Math.round(avg*1000)/1000, top, source:h};
-    }catch(e){ lastErr = h+' '+(e.message||e); }
+  const r = await fetch(h+'/bapi/c2c/v2/friendly/c2c/adv/search', {method:'POST', body, signal: AbortSignal.timeout(8000),
+    headers:{'content-type':'application/json', 'accept':'application/json, text/plain, */*', 'user-agent':UA, 'clienttype':'web', 'lang':'ar',
+      'origin':'https://p2p.binance.com', 'referer':'https://p2p.binance.com/ar/trade/all-payments/USDT?fiat=LYD'}});
+  if(!r.ok) throw new Error('HTTP '+r.status);
+  const j = await r.json();
+  return topAvg((j.data||[]).map(a=>Number(a && a.adv && a.adv.price)), 'Binance');
+}
+async function p2pBybit(){
+  const r = await fetch('https://api2.bybit.com/fiat/otc/item/online', {method:'POST', signal: AbortSignal.timeout(8000),
+    headers:{'content-type':'application/json', 'accept':'application/json', 'user-agent':UA, 'origin':'https://www.bybit.com', 'referer':'https://www.bybit.com/'},
+    body: JSON.stringify({userId:'', tokenId:'USDT', currencyId:'LYD', payment:[], side:'1', size:'10', page:'1', amount:'', authMaker:false, canTrade:false})});
+  if(!r.ok) throw new Error('HTTP '+r.status);
+  const j = await r.json();
+  return topAvg(((j.result||{}).items||[]).map(a=>Number(a && a.price)), 'Bybit');
+}
+async function p2pOkx(){
+  const r = await fetch('https://www.okx.com/v3/c2c/tradingOrders/books?quoteCurrency=lyd&baseCurrency=usdt&side=sell&paymentMethod=all&userType=all&showTrade=false&showFollow=false&showAlreadyTraded=false&isAbleFilter=false&receivingAds=false&t='+Date.now(),
+    {signal: AbortSignal.timeout(8000), headers:{'accept':'application/json', 'user-agent':UA}});
+  if(!r.ok) throw new Error('HTTP '+r.status);
+  const j = await r.json();
+  return topAvg(((j.data||{}).sell||[]).map(a=>Number(a && a.price)), 'OKX');
+}
+async function getP2P(){
+  const tries = [
+    ['Binance', ()=>p2pBinance('https://p2p.binance.com')],
+    ['Binance', ()=>p2pBinance('https://www.binance.com')],
+    ['Binance', ()=>p2pBinance('https://c2c.binance.com')],
+    ['Binance', ()=>p2pBinance('https://www.binance.info')],
+    ['Bybit', p2pBybit],
+    ['OKX', p2pOkx],
+  ];
+  const errs = [];
+  for(const [n, f] of tries){
+    try{ const r = await f(); r.errs = errs; return r; }
+    catch(e){ errs.push(n+' '+String(e.message||e).slice(0,60)); }
   }
-  throw new Error('Binance P2P: '+lastErr);
+  throw new Error('P2P: '+errs.join(' · '));
 }
 
 /* ---------- Firebase ---------- */
@@ -108,7 +136,11 @@ async function runFx(env, opts){
     const old = Number(d.sell)||0;
     const buyChanged = Number(cfg.buy||0) !== Number(d.buy||0);
     if(Math.abs(old-target) < 0.0005 && !buyChanged && !opts.force){
-      return {unchanged:true, p2p:p2p.avg, sell:old};
+      if(cfg.err || cfg.p2p !== p2p.avg || cfg.src !== p2p.source){
+        d.autoFx = Object.assign({}, cfg, {p2p:p2p.avg, top:p2p.top, src:p2p.source, err:null, at:new Date().toISOString()});
+        try{ await putDoc('private', token, d, priv.updateTime); }catch(_){}
+      }
+      return {unchanged:true, p2p:p2p.avg, sell:old, src:p2p.source};
     }
     if(!(Number(d.buy)>0)) throw new Error('سعر شراء الدولار في الموقع فاضي');
     d.sell = target;
@@ -122,12 +154,12 @@ async function runFx(env, opts){
     catch(e){ if(e.conflict) continue; throw e; }
     // 2) لوحة الأسعار الخاصة
     const jump = old>0 ? (target-old)/old*100 : 0;
-    d.autoFx = {on: cfg.on!==false, diff, p2p:p2p.avg, top:p2p.top, sell:target, prev:old, buy:Number(d.buy)||0,
+    d.autoFx = {on: cfg.on!==false, diff, p2p:p2p.avg, top:p2p.top, src:p2p.source, sell:target, prev:old, buy:Number(d.buy)||0,
       jump: Math.round(jump*100)/100, at:new Date().toISOString(), err:null,
       bigAt: Math.abs(jump)>=3 ? new Date().toISOString() : (cfg.bigAt||null), bigJump: Math.abs(jump)>=3 ? Math.round(jump*100)/100 : (cfg.bigJump||null), bigFrom: Math.abs(jump)>=3 ? old : (cfg.bigFrom||null)};
     try{ await putDoc('private', token, d, priv.updateTime); }
     catch(e){ if(e.conflict) continue; throw e; }
-    return {applied:true, p2p:p2p.avg, from:old, sell:target, jump};
+    return {applied:true, p2p:p2p.avg, from:old, sell:target, jump, src:p2p.source};
   }
   throw new Error('أسعار الموقع كانت تتعدل في نفس اللحظة — المحاولة الجاية بعد 30 دقيقة');
 }
