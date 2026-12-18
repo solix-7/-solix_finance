@@ -180,10 +180,11 @@ export default {
       if(!env.FX_PUSH_KEY) return say(false, 'FX_PUSH_KEY مش مضاف في Cloudflare', 500);
       if((u.searchParams.get('k')||'') !== env.FX_PUSH_KEY) return say(false, 'الرمز غلط', 403);
       try{
-        const raw = await req.text();
+        const raw = (u.searchParams.get('p')||'') + ' ' + (req.method==='POST' ? await req.text() : '');
         let prices = [];
         try{ const j = JSON.parse(raw); prices = (j.data||[]).map(a=>Number(a && a.adv && a.adv.price)); }catch(_){}
         if(prices.filter(x=>x>0).length < 3) prices = [...raw.matchAll(/"price"\s*:\s*"?([0-9]+(?:\.[0-9]+)?)/g)].map(m=>Number(m[1]));
+        if(prices.filter(x=>x>0).length < 3) prices = (raw.match(/[0-9]+\.[0-9]+/g)||[]).map(Number);
         const p2p = topAvg(prices, 'Binance (الجوال)');
         const r = await runFx(env, {force:true, pushed:p2p});
         if(r.skipped) return say(true, 'التحديث متوقف من المنظومة');
