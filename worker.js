@@ -109,6 +109,9 @@ function applyUsdt(state, p2p, buy, cfg){
     const df = diffs.length ? diffs[Math.min(i, diffs.length-1)] : 0.3;
     t.rate = Math.max(up(p2p + df), floor);
   });
+  // نفس نموذج لوحة التحكم: سعر أساسي (أصغر شريحة) + فرق كل شريحة عنه
+  p.ubase = +p.tiers[0].rate;
+  p.tiers.forEach(t=>{ t.off = Math.round((+t.rate - p.ubase)*1e4)/1e4; });
   return p.tiers.map(t=>({from:+t.from, to:+t.to, rate:+t.rate}));
 }
 
