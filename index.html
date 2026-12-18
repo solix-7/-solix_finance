@@ -488,6 +488,21 @@ input:focus,select:focus,textarea:focus{border-color:#00D4FF;box-shadow:0 0 0 3p
 .so-it.ok{opacity:.55;} .so-it .mt:has(+*){}
 .so-f{display:flex;align-items:center;justify-content:space-between;gap:8px;border-top:1px solid var(--border);padding-top:9px;margin-top:2px;font-size:12px;color:var(--sub);}
 button.sm{padding:7px 12px;font-size:12.5px;width:auto;}
+/* Build 71: خدمة السحب */
+.wd-hero{background:linear-gradient(140deg,rgba(255,107,157,.14),rgba(0,212,255,.06));border-color:rgba(255,107,157,.35);}
+.wd-h1{text-align:center;margin-bottom:12px;} .wd-h1 span{display:block;font-size:12px;color:var(--sub);font-weight:700;}
+.wd-h1 b{display:block;font-size:30px;font-weight:900;direction:ltr;} .wd-h1 small{font-size:11.5px;color:var(--sub);}
+.wd-g{display:grid;grid-template-columns:1fr 1fr;gap:8px;} .wd-g3{display:grid;grid-template-columns:1fr 1fr 1fr;gap:6px;}
+.wd-g>div,.wd-g3>div{background:rgba(7,18,31,.55);border:1px solid var(--border);border-radius:12px;padding:8px 6px;text-align:center;display:flex;flex-direction:column;gap:2px;}
+.wd-g small,.wd-g3 small{font-size:10.5px;color:var(--sub);font-weight:700;} .wd-g b,.wd-g3 b{font-size:15px;font-weight:900;} .wd-g3 i{font-style:normal;font-size:9.5px;color:var(--sub);}
+.wd-ft{font-weight:900;margin-bottom:10px;font-size:14px;}
+.wd-acts{display:grid;grid-template-columns:1fr 1fr;gap:8px;margin:12px 0;} .wd-acts .primary{grid-column:1/-1;} .wd-acts button{margin:0;}
+.wd-tabs{margin-bottom:10px;}
+.wd-row{display:grid;grid-template-columns:1fr 70px;gap:4px 8px;align-items:center;padding:8px 0;border-top:1px solid var(--border);}
+.wd-row .t{grid-column:1/-1;display:flex;justify-content:space-between;gap:8px;font-size:12.5px;} .wd-row .t span{color:var(--sub);font-size:11px;}
+.wd-row .bar{height:8px;border-radius:6px;background:rgba(255,255,255,.06);overflow:hidden;} .wd-row .bar i{display:block;height:100%;border-radius:6px;}
+.wd-row em{font-style:normal;font-size:12px;font-weight:800;text-align:left;direction:ltr;}
+.wd-ic{width:34px;height:34px;border-radius:10px;display:inline-flex;align-items:center;justify-content:center;font-size:16px;margin-inline-end:10px;flex-shrink:0;}
 </style>
 </head>
 <body>
@@ -589,7 +604,7 @@ function openSetupGuide(){
 }
 
 /* ================= BOOTSTRAP ================= */
-const APP_BUILD = 'SOLIX_FINANCE_BUILD_70';
+const APP_BUILD = 'SOLIX_FINANCE_BUILD_71';
 console.log(APP_BUILD);
 
 function cleanStr(s){ return (s||'').replace(/[^\x20-\x7E]/g, '').trim().replace(/\/+$/,''); }
@@ -854,12 +869,12 @@ function render(){
   const views = {
     dashboard: viewDashboard, sales: viewSales, products: viewProducts, usd: viewUsd,
     balances: viewBalances, debts: viewDebts, expenses: viewExpenses, withdrawals: viewWithdrawals,
-    reports: viewReports, ledger: viewLedger, settings: viewSettings, balanceSales: viewBalanceSales, visa: viewVisa, salaries: viewSalaries, dayClose: viewDayClose, yearClose: viewYearClose, photoReport: viewPhotoReport, alerts: viewAlerts, siteOrders: viewSiteOrders,
+    reports: viewReports, ledger: viewLedger, settings: viewSettings, balanceSales: viewBalanceSales, visa: viewVisa, salaries: viewSalaries, dayClose: viewDayClose, yearClose: viewYearClose, photoReport: viewPhotoReport, alerts: viewAlerts, siteOrders: viewSiteOrders, withdraw: viewWithdraw,
     usdtSales: viewUsdtSales, charts: viewCharts, cashUsd: viewCashUsd,
   };
   const titleMap = {dashboard:'SOLIX Finance', sales:'المبيعات', products:'المنتجات', usd:'رأس المال بالدولار',
     balances:'أرصدة الدينار', debts:'الديون', expenses:'مصروفات المتجر', withdrawals:'السحوبات الشخصية',
-    reports:'التقارير', ledger:'سجل العمليات', settings:'الإعدادات', balanceSales:'محفظة رصيد ليبيانا', visa:'محفظة الفيزا', salaries:'الرواتب', dayClose:'إقفال اليوم', yearClose:'الجرد السنوي', photoReport:'تقرير مصوّر', alerts:'التنبيهات', siteOrders:'طلبات الموقع',
+    reports:'التقارير', ledger:'سجل العمليات', settings:'الإعدادات', balanceSales:'محفظة رصيد ليبيانا', visa:'محفظة الفيزا', salaries:'الرواتب', dayClose:'إقفال اليوم', yearClose:'الجرد السنوي', photoReport:'تقرير مصوّر', alerts:'التنبيهات', siteOrders:'طلبات الموقع', withdraw:'خدمة السحب',
     usdtSales:'بيع USDT', charts:'الرسوم البيانية', cashUsd:'الدولار الكاش'};
   const showBack = S.view !== 'dashboard';
   app.innerHTML = `
@@ -3144,6 +3159,7 @@ function drawerSections(){
       {v:'dayClose', icon:ic('⟲','linear-gradient(140deg,#00D4FF,#7B61FF)'), t:'إقفال اليوم', s:(()=>{ const x=dayCloseData(todayISO()); return x.missing>=0.01?'باقي '+fmtUSD(x.missing):'✓ مقفل'; })(), cls:''},
       {v:'usdtSales', icon:ic('💱','linear-gradient(140deg,#26A17B,#0D5C3E)'), t:'بيع USDT', s:S.usdtSales.filter(u=>u.sale_date>=m).length+' هذا الشهر'},
       {v:'siteOrders', icon:ic('🛒','linear-gradient(140deg,#00D4FF,#0A5C8A)'), t:'طلبات الموقع', s:(()=>{ const n = typeof soCount==='function' ? soCount() : 0; return n? n+' بانتظار التسجيل' : '✓ كلها مسجّلة'; })(), badge:(typeof soCount==='function' ? soCount() : 0), cls:''},
+      {v:'withdraw', icon:ic('💸','linear-gradient(140deg,#FF6B9D,#7A1F4A)'), t:'خدمة السحب', s:(typeof wdSummary==='function'?wdSummary():'')},
       {v:'debts', icon:ic('🧾','linear-gradient(140deg,#FF2D55,#7A0A22)'), t:'الديون', s:fmtLYD(totalDebtRemaining()), cls: totalDebtRemaining()>0?'red':''},
     ]},
     {t:'المصاريف', items:[
@@ -4610,6 +4626,239 @@ function soCount(){ try{ return soPending().length; }catch(e){ return 0; } }
 setTimeout(()=>{ soFetch(true).catch(()=>{}); }, 4000);
 setInterval(()=>{ if(document.visibilityState==='visible') soFetch(true).catch(()=>{}); }, 5*60000);
 document.addEventListener('visibilitychange', ()=>{ if(document.visibilityState==='visible') soFetch(false).catch(()=>{}); });
+/* ================= BUILD 71: خدمة السحب (شراء USDT من الزبائن) — دفتر مستقل =================
+   - الدينار اللي ينصرف للزبون من فلوس الوالد ← يتسجل "مستحق للوالد".
+   - USDT المستلم يدخل "محفظة السحب" بمتوسط تكلفة خاص فيها.
+   - البيع: يرجّع رأس المال للوالد تلقائياً، والربح يدخل "صندوق أرباح السحب".
+   - النقل لرأس مالي: بسعر الشراء (بدون ربح)، يدخل رأس المال كتمويل خارجي، ودين الوالد يبقى لين ترجّعه.
+   - سحب الأرباح: لمين (أنا / الوالد) — والباقي = الإجمالي − المسحوب.
+   التخزين: audit_logs (entity_type = 'wd') — ما يحتاج جداول جديدة. */
+const WD = { rows:[], loaded:false };
+const WD_DIFF_KEY = 'solix_wd_diff';
+async function wdLoad(){
+  const r = await supa.from('audit_logs').select('id,created_at,action,new_value').eq('entity_type','wd').order('created_at',{ascending:true});
+  if(r.error) throw r.error;
+  WD.rows = (r.data||[]).map(e=>Object.assign({_lid:e.id, _at:e.created_at, k:e.action}, e.new_value||{}));
+  WD.loaded = true;
+}
+{ const _yl = yearLoadHook; yearLoadHook = async function(){ await _yl.apply(this, arguments); try{ await wdLoad(); }catch(e){ debugLog('error','wd: '+(e.message||e)); } }; }
+async function wdAdd(kind, v){
+  v = Object.assign({id: Date.now().toString(36)+Math.random().toString(36).slice(2,6)}, v);
+  const { error } = await supa.from('audit_logs').insert({entity_type:'wd', action:kind, new_value:v});
+  if(error) throw error;
+  await wdLoad();
+  return v;
+}
+const r2w = n => Math.round((Number(n)+Number.EPSILON)*100)/100;
+/* الحالة الكاملة: نمشي على العمليات بالترتيب */
+function wdState(){
+  const del = new Set(WD.rows.filter(x=>x.k==='del').map(x=>x.ref));
+  const L = WD.rows.filter(x=>x.k!=='del' && !del.has(x.id)).sort((a,b)=>String(a.date||'').localeCompare(String(b.date||'')) || String(a._at).localeCompare(String(b._at)));
+  let qty = 0, cost = 0, debt = 0, profit = 0, pwMe = 0, pwDad = 0;
+  const ops = [];
+  L.forEach(x=>{
+    const o = Object.assign({}, x);
+    if(x.k==='buy'){ qty += +x.qty; cost += +x.lyd; debt += +x.lyd; }
+    else if(x.k==='sell' || x.k==='xfer'){
+      const avg = qty>0 ? cost/qty : 0, q = Math.min(+x.qty, qty), c = r2w(avg*q);
+      qty -= q; cost -= c; if(qty < 1e-9){ qty = 0; cost = 0; }
+      o.cost = c; o.avg = avg;
+      if(x.k==='sell'){ o.profit = r2w(+x.lyd - c); profit += o.profit; debt -= c; }
+    }
+    else if(x.k==='repay'){ debt -= +x.lyd; }
+    else if(x.k==='pw'){ if(x.who==='dad') pwDad += +x.lyd; else pwMe += +x.lyd; }
+    ops.push(o);
+  });
+  return { qty:r2w(qty), cost:r2w(cost), avg: qty>0 ? cost/qty : 0, debt:r2w(debt), profit:r2w(profit), pwMe:r2w(pwMe), pwDad:r2w(pwDad), left:r2w(profit-pwMe-pwDad), ops };
+}
+function wdP2P(){ const a = (typeof SITE!=='undefined' && SITE.pricing && SITE.pricing.autoFx) || null; return a && +a.p2p>0 ? +a.p2p : 0; }
+function wdDiff(){ const v = Number(localStorage.getItem(WD_DIFF_KEY)); return v>=0 && localStorage.getItem(WD_DIFF_KEY)!==null ? v : 0.3; }
+const WD_K = { buy:['💸','سحب زبون','#00D4FF'], sell:['💱','بيع USDT','#00E676'], xfer:['↪','نقل لرأس مالي','#B388FF'], repay:['🤝','ترجيع للوالد','#FFB300'], pw:['👛','سحب أرباح','#FF6B9D'] };
+
+/* ---------- الشاشة ---------- */
+function viewWithdraw(){
+  const c = document.getElementById('content');
+  if(!WD.loaded){ c.innerHTML = '<div class="card" style="text-align:center;padding:30px;">… يحمّل</div>'; wdLoad().then(()=>viewWithdraw()).catch(e=>{ c.innerHTML = `<div class="card" style="color:var(--red);">⚠️ ${e.message||e}</div>`; }); return; }
+  const s = wdState(), p2p = wdP2P(), unreal = p2p && s.qty ? r2w(s.qty*p2p - s.cost) : 0;
+  const tab = S.wdTab || 'day';
+  c.innerHTML = `
+  <div class="wd-hero card">
+    <div class="wd-h1"><span>محفظة السحب</span><b>${fmtUSD(s.qty)}</b><small>متوسط الشراء ${s.qty?s.avg.toFixed(3):'—'} د.ل · التكلفة ${fmtLYD(s.cost)}</small></div>
+    <div class="wd-g">
+      <div><small>🤝 مستحق للوالد</small><b class="${s.debt>0.5?'gold-text':''}">${fmtLYD(s.debt)}</b></div>
+      <div><small>📈 ربح متوقع ${p2p?'(P2P '+p2p.toFixed(2)+')':''}</small><b class="${unreal>=0?'green':'red'}">${s.qty&&p2p?fmtLYD(unreal):'—'}</b></div>
+    </div>
+  </div>
+  <div class="card wd-fund">
+    <div class="wd-ft">💰 صندوق أرباح السحب</div>
+    <div class="wd-g3">
+      <div><small>الربح الإجمالي</small><b class="green">${fmtLYD(s.profit)}</b></div>
+      <div><small>المسحوب</small><b>${fmtLYD(s.pwMe+s.pwDad)}</b><i>أنا ${fmtLYD(s.pwMe)} · الوالد ${fmtLYD(s.pwDad)}</i></div>
+      <div><small>الباقي</small><b class="gold-text">${fmtLYD(s.left)}</b></div>
+    </div>
+  </div>
+  <div class="wd-acts">
+    <button class="primary" data-wa="buy">💸 سحب زبون</button>
+    <button class="secondary" data-wa="sell">💱 بيع USDT</button>
+    <button class="secondary" data-wa="xfer">↪ نقل لرأس مالي</button>
+    <button class="secondary" data-wa="repay">🤝 ترجيع للوالد</button>
+    <button class="secondary" data-wa="pw">👛 سحب أرباح</button>
+  </div>
+  <div class="section-title">📊 تحليل الأرباح</div>
+  <div class="seg wd-tabs">${[['day','يومي'],['week','أسبوعي'],['month','شهري']].map(([k,l])=>`<button data-wt="${k}" class="${tab===k?'active':''}">${l}</button>`).join('')}</div>
+  ${wdAnalysisHtml(s, tab)}
+  <div class="section-title">🧾 السجل</div>
+  <div class="card" style="padding:4px 12px;">${s.ops.length ? s.ops.slice().reverse().slice(0,60).map(wdOpHtml).join('') : '<div class="empty" style="padding:18px 0;">ما فيه عمليات بعد — ابدأ بـ "سحب زبون"</div>'}</div>`;
+  c.querySelectorAll('[data-wa]').forEach(b=> b.onclick = () => wdForm(b.dataset.wa));
+  c.querySelectorAll('[data-wt]').forEach(b=> b.onclick = () => { S.wdTab = b.dataset.wt; viewWithdraw(); });
+  c.querySelectorAll('[data-wop]').forEach(b=> b.onclick = () => wdOpDetail(b.dataset.wop));
+}
+function wdOpHtml(o){
+  const k = WD_K[o.k] || ['•',o.k,'#888'];
+  const sub = o.k==='buy' ? `${fmtUSD(o.qty)} × ${(+o.rate).toFixed(3)}${o.cust?' · '+o.cust:''}`
+    : o.k==='sell' ? `${fmtUSD(o.qty)} × ${(+o.rate).toFixed(3)} · ربح <span class="${o.profit>=0?'green':'red'}">${fmtLYD(o.profit)}</span>`
+    : o.k==='xfer' ? `${fmtUSD(o.qty)} بسعر ${(o.avg||0).toFixed(3)}`
+    : o.k==='pw' ? (o.who==='dad'?'للوالد':'لي') : (o.note||'');
+  const amt = o.k==='buy' ? '−'+fmtLYD(o.lyd) : o.k==='sell' ? '+'+fmtLYD(o.lyd) : o.k==='xfer' ? fmtLYD(o.cost) : fmtLYD(o.lyd);
+  return `<div class="list-item tap" data-wop="${o.id}"><span class="wd-ic" style="background:${k[2]}22;color:${k[2]}">${k[0]}</span>
+    <div class="l"><div class="name">${k[1]}</div><div class="meta">${o.date||''} · ${sub}</div></div><div class="amt">${amt}</div></div>`;
+}
+function wdOpDetail(id){
+  const o = wdState().ops.find(x=>x.id===id); if(!o) return;
+  const k = WD_K[o.k]||['•',o.k];
+  const row = (a,b) => b===undefined||b===null||b==='' ? '' : `<div class="sub-row"><span>${a}</span><span>${b}</span></div>`;
+  openModal(k[0]+' '+k[1], `<div class="card">
+      ${row('التاريخ', o.date)}${row('الكمية', o.qty!=null?fmtUSD(o.qty):'')}${row('السعر', o.rate?(+o.rate).toFixed(3)+' د.ل':'')}
+      ${row('المبلغ', o.lyd!=null?fmtLYD(o.lyd):'')}${row('التكلفة', o.cost!=null?fmtLYD(o.cost):'')}${row('الربح', o.profit!=null?fmtLYD(o.profit):'')}
+      ${row('الزبون', o.cust)}${row('الهاتف', o.phone?'<span dir="ltr">'+o.phone+'</span>':'')}${row('الاستلام', o.net)}${row('TXID', o.tx?'<span dir="ltr" style="word-break:break-all;font-size:11px;">'+o.tx+'</span>':'')}
+      ${row('لمين', o.k==='pw'?(o.who==='dad'?'الوالد':'أنا'):'')}${row('ملاحظة', o.note)}
+    </div>
+    ${o.k==='xfer'?'<div class="help">⚠️ الحذف هنا ما يحذف عملية الشراء اللي انضافت لرأس مالك — احذفها من سجل شراء الدولار.</div>':''}
+    <button class="danger" id="wd-del" style="width:100%;margin-top:10px;">حذف العملية</button>`, ()=>{
+    document.getElementById('wd-del').onclick = async () => {
+      if(!confirm('حذف هذي العملية؟')) return;
+      try{ await wdAdd('del', {ref:o.id}); closeModal(); render(); toast('✓ انحذفت'); }catch(e){ modalErr(e.message||String(e)); }
+    };
+  });
+}
+function wdAnalysisHtml(s, tab){
+  const key = d => { d = String(d||''); if(tab==='month') return d.slice(0,7);
+    if(tab==='week'){ const dt = new Date(d+'T12:00:00'); const wd = (dt.getDay()+1)%7; dt.setDate(dt.getDate()-wd); return isoOf(dt); } return d; };   // الأسبوع يبدأ السبت
+  const G = {};
+  s.ops.forEach(o=>{ if(!o.date) return; const g = G[key(o.date)] = G[key(o.date)] || {n:0, inQ:0, inL:0, outQ:0, profit:0};
+    if(o.k==='buy'){ g.n++; g.inQ += +o.qty; g.inL += +o.lyd; }
+    if(o.k==='sell'){ g.outQ += +o.qty; g.profit += +o.profit; } });
+  const keys = Object.keys(G).sort().reverse().slice(0, tab==='day'?14:tab==='week'?10:12);
+  if(!keys.length) return '<div class="card empty" style="padding:18px;">ما فيه بيانات بعد</div>';
+  const mx = Math.max(1, ...keys.map(k=>Math.abs(G[k].profit)));
+  const lbl = k => tab==='month' ? monthTitle(k) : tab==='week' ? 'أسبوع '+dayTitleAr(k).replace(/ \d{4}$/,'') : dayTitleAr(k).replace(/ \d{4}$/,'');
+  const tot = keys.reduce((a,k)=>({n:a.n+G[k].n, q:a.q+G[k].inQ, p:a.p+G[k].profit}), {n:0,q:0,p:0});
+  return `<div class="card wd-an">
+    <div class="wd-g3" style="margin-bottom:10px;"><div><small>عمليات سحب</small><b>${tot.n}</b></div><div><small>حجم USDT</small><b>${fmtUSD(tot.q)}</b></div><div><small>ربح محقق</small><b class="green">${fmtLYD(tot.p)}</b></div></div>
+    ${keys.map(k=>{ const g = G[k], avg = g.inQ ? g.inL/g.inQ : 0;
+      return `<div class="wd-row"><div class="t"><b>${lbl(k)}</b><span>${g.n} سحب · ${fmtUSD(g.inQ)}${avg?' · متوسط '+avg.toFixed(3):''}</span></div>
+        <div class="bar"><i style="width:${Math.max(2,Math.abs(g.profit)/mx*100)}%;background:${g.profit>=0?'#00E676':'#FF5252'}"></i></div><em class="${g.profit>=0?'green':'red'}">${g.profit?fmtLYD(g.profit):'—'}</em></div>`; }).join('')}
+  </div>`;
+}
+
+/* ---------- النماذج ---------- */
+function wdForm(kind){
+  const s = wdState(), p2p = wdP2P(), today = todayISO();
+  const $ = id => document.getElementById(id);
+  const dateF = `<label class="field">التاريخ</label><input id="wd-date" type="date" value="${today}">`;
+  const noteF = `<label class="field">ملاحظة (اختياري)</label><input id="wd-note">`;
+  if(kind==='buy'){
+    const dr = wdDiff(), rate0 = p2p ? r2w(p2p - dr) : '';
+    openModal('💸 سحب زبون (شراء USDT)', `
+      ${p2p?`<div class="help" style="margin-bottom:8px;">سعر P2P الحالي ${p2p.toFixed(3)} − الفرق <b>${dr}</b> = ${rate0} <button type="button" id="wd-dr" style="background:none;border:none;color:var(--gold);text-decoration:underline;font:inherit;cursor:pointer;">تعديل الفرق</button></div>`:''}
+      <label class="field">الكمية المستلمة (USDT)</label><input id="wd-q" type="number" step="0.01" inputmode="decimal">
+      <label class="field">سعر الشراء (د.ل لكل 1$)</label><input id="wd-r" type="number" step="0.001" inputmode="decimal" value="${rate0}">
+      <label class="field">المبلغ المدفوع للزبون (د.ل) — من فلوس الوالد</label><input id="wd-l" type="number" step="0.01" inputmode="decimal">
+      <label class="field">الاستلام</label><div class="seg" id="wd-net"><button data-v="Binance Pay" class="active">Binance Pay</button><button data-v="TRC20">TRC20</button><button data-v="BEP20">BEP20</button></div>
+      <label class="field">اسم الزبون</label><input id="wd-c">
+      <label class="field">رقم الزبون (اختياري)</label><input id="wd-p" dir="ltr" inputmode="tel">
+      <label class="field">TXID / رقم العملية (اختياري)</label><input id="wd-tx" dir="ltr">
+      ${dateF}${noteF}
+      <div class="card" style="margin-top:12px;"><div class="sub-row" style="margin-top:0;"><span>ربح متوقع (بسعر P2P)</span><span id="wd-exp">—</span></div></div>
+      <button class="primary" id="wd-save">تسجيل السحب</button>`, ()=>{
+      let net = 'Binance Pay', lydTouched = false;
+      $('wd-net').querySelectorAll('button').forEach(b=> b.onclick = () => { net = b.dataset.v; $('wd-net').querySelectorAll('button').forEach(x=>x.classList.toggle('active', x===b)); });
+      const upd = () => { const q = numVal('wd-q'), r = numVal('wd-r'); if(!lydTouched) $('wd-l').value = q>0&&r>0 ? r2w(q*r) : '';
+        const l = numVal('wd-l'); $('wd-exp').innerHTML = p2p && q>0 && l>0 ? '<span class="'+(q*p2p-l>=0?'green':'red')+'">'+fmtLYD(r2w(q*p2p-l))+'</span>' : '—'; };
+      $('wd-q').oninput = upd; $('wd-r').oninput = () => { lydTouched = false; upd(); }; $('wd-l').oninput = () => { lydTouched = true; upd(); };
+      if($('wd-dr')) $('wd-dr').onclick = () => { const v = prompt('الفرق تحت سعر P2P (د.ل)', String(dr)); if(v===null) return; const n = Number(String(v).replace(',','.')); if(!(n>=0 && n<5)) return toast('رقم غير صحيح','bad'); try{ localStorage.setItem(WD_DIFF_KEY, String(n)); }catch(e){} $('wd-r').value = r2w(p2p-n); lydTouched = false; upd(); };
+      $('wd-save').onclick = async () => {
+        const q = numVal('wd-q'), r = numVal('wd-r'), l = numVal('wd-l');
+        if(!(q>0) || !(l>0)) return modalErr('أدخل الكمية والمبلغ.');
+        const b = $('wd-save'); b.disabled = true;
+        try{ await wdAdd('buy', {date:$('wd-date').value||today, qty:q, rate: r>0?r:r2w(l/q), lyd:l, net, cust:$('wd-c').value.trim(), phone:$('wd-p').value.trim(), tx:$('wd-tx').value.trim(), note:$('wd-note').value.trim()});
+          closeModal(); render(); toast('✓ انسجل السحب'); }catch(e){ b.disabled = false; modalErr(e.message||String(e)); }
+      };
+    });
+    return;
+  }
+  if(kind==='sell' || kind==='xfer'){
+    if(!(s.qty>0)) return toast('محفظة السحب فاضية', 'bad');
+    const isSell = kind==='sell';
+    openModal(isSell?'💱 بيع USDT من محفظة السحب':'↪ نقل لرأس مالي', `
+      <div class="card"><div class="sub-row" style="margin-top:0;"><span>المتوفر</span><span>${fmtUSD(s.qty)}</span></div><div class="sub-row"><span>متوسط الشراء</span><span>${s.avg.toFixed(3)} د.ل</span></div></div>
+      <label class="field">الكمية (USDT)</label><input id="wd-q" type="number" step="0.01" inputmode="decimal" value="${s.qty}">
+      ${isSell?`<label class="field">سعر البيع (د.ل لكل 1$)</label><input id="wd-r" type="number" step="0.001" inputmode="decimal" value="${p2p?p2p.toFixed(3):''}">
+      <label class="field">المبلغ المستلم (د.ل)</label><input id="wd-l" type="number" step="0.01" inputmode="decimal">`
+      :`<div class="help" style="margin-top:8px;">ينضاف لرأس مالك USDT بسعر الشراء نفسه (${s.avg.toFixed(3)}) كتمويل من خارج المنظومة. دين الوالد يبقى مسجّل لين ترجّعه.</div>`}
+      ${dateF}${noteF}
+      <div class="card" style="margin-top:12px;"><div class="sub-row" style="margin-top:0;"><span>التكلفة</span><span id="wd-c">—</span></div>${isSell?'<div class="sub-row"><span>الربح → صندوق السحب</span><span id="wd-pf">—</span></div><div class="sub-row"><span>يرجع للوالد</span><span id="wd-bk">—</span></div>':''}</div>
+      <button class="primary" id="wd-save">${isSell?'تسجيل البيع':'نقل لرأس مالي'}</button>`, ()=>{
+      let lydTouched = false;
+      const upd = () => { const q = Math.min(numVal('wd-q'), s.qty), c = r2w(s.avg*q); $('wd-c').textContent = q>0 ? fmtLYD(c) : '—';
+        if(isSell){ const r = numVal('wd-r'); if(!lydTouched) $('wd-l').value = q>0&&r>0 ? r2w(q*r) : ''; const l = numVal('wd-l');
+          $('wd-pf').innerHTML = q>0&&l>0 ? '<span class="'+(l-c>=0?'green':'red')+'">'+fmtLYD(r2w(l-c))+'</span>' : '—'; $('wd-bk').textContent = q>0 ? fmtLYD(c) : '—'; } };
+      $('wd-q').oninput = upd; if(isSell){ $('wd-r').oninput = () => { lydTouched = false; upd(); }; $('wd-l').oninput = () => { lydTouched = true; upd(); }; }
+      upd();
+      $('wd-save').onclick = async () => {
+        const q = numVal('wd-q'); if(!(q>0) || q > s.qty + 1e-6) return modalErr('الكمية لازم تكون بين 0 و '+s.qty);
+        const date = $('wd-date').value||today, note = $('wd-note').value.trim();
+        const b = $('wd-save'); b.disabled = true;
+        try{
+          if(isSell){ const l = numVal('wd-l'), r = numVal('wd-r'); if(!(l>0)) throw new Error('أدخل المبلغ المستلم.');
+            await wdAdd('sell', {date, qty:q, rate: r>0?r:r2w(l/q), lyd:l, note}); }
+          else {
+            const rate = r2w(s.avg*1000)/1000, l = r2w(q*s.avg);
+            await bumpBalance('bank', l);
+            const { error } = await supa.rpc('fn_buy_usd', {p_amount_usd:q, p_rate:rate, p_total_paid_lyd:l, p_source_account:'bank', p_purchase_date:date, p_note:(FUND_TAG+' نقل من محفظة السحب '+note).trim()});
+            if(error){ await bumpBalance('bank', -l); throw error; }
+            await supa.from('audit_logs').insert({entity_type:'owner_deposit', action:'created', new_value:{kind:'usdt_direct', amount:l, usd:q, rate, account:'bank', date, note:'نقل من محفظة السحب'}});
+            await wdAdd('xfer', {date, qty:q, rate, note});
+            await refresh();
+          }
+          closeModal(); render(); toast(isSell?'✓ انسجل البيع':'✓ انضاف لرأس مالك');
+        }catch(e){ b.disabled = false; modalErr(e.message||String(e)); }
+      };
+    });
+    return;
+  }
+  if(kind==='repay' || kind==='pw'){
+    const isPw = kind==='pw';
+    if(isPw && !(s.left>0)) return toast('ما فيه أرباح باقية في الصندوق', 'bad');
+    openModal(isPw?'👛 سحب من أرباح السحب':'🤝 ترجيع فلوس للوالد', `
+      <div class="card"><div class="sub-row" style="margin-top:0;"><span>${isPw?'الأرباح الباقية':'المستحق للوالد'}</span><span>${fmtLYD(isPw?s.left:s.debt)}</span></div></div>
+      ${isPw?`<label class="field">لمين</label><div class="seg" id="wd-who"><button data-v="me" class="active">أنا</button><button data-v="dad">الوالد</button></div>`:''}
+      <label class="field">المبلغ (د.ل)</label><input id="wd-l" type="number" step="0.01" inputmode="decimal" value="${isPw?'':(s.debt>0?s.debt:'')}">
+      ${dateF}${noteF}
+      <button class="primary" id="wd-save" style="margin-top:12px;">حفظ</button>`, ()=>{
+      let who = 'me';
+      if(isPw) $('wd-who').querySelectorAll('button').forEach(b=> b.onclick = () => { who = b.dataset.v; $('wd-who').querySelectorAll('button').forEach(x=>x.classList.toggle('active', x===b)); });
+      $('wd-save').onclick = async () => {
+        const l = numVal('wd-l'); if(!(l>0)) return modalErr('أدخل المبلغ.');
+        if(isPw && l > s.left + 0.01) return modalErr('أكثر من الأرباح الباقية ('+fmtLYD(s.left)+')');
+        const b = $('wd-save'); b.disabled = true;
+        try{ await wdAdd(kind, Object.assign({date:$('wd-date').value||today, lyd:l, note:$('wd-note').value.trim()}, isPw?{who}:{}));
+          closeModal(); render(); toast('✓ انحفظ'); }catch(e){ b.disabled = false; modalErr(e.message||String(e)); }
+      };
+    });
+  }
+}
+function wdSummary(){ try{ const s = wdState(); return s.qty>0 ? fmtUSD(s.qty)+' بالمحفظة' : (s.left>0 ? 'أرباح '+fmtLYD(s.left) : 'شراء USDT من الزبائن'); }catch(e){ return ''; } }
 
 async function moveCategory(name, dir){
   const cats = productCategories().filter(c=>c.name!==UNCATEGORIZED).map(c=>c.name);
