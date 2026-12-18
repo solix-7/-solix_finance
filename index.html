@@ -476,6 +476,18 @@ input:focus,select:focus,textarea:focus{border-color:#00D4FF;box-shadow:0 0 0 3p
 .fx-ur small{font-size:10px;color:var(--sub);font-weight:700;direction:ltr;}
 .fx-ur b{font-size:15px;font-weight:900;color:var(--text);direction:ltr;}
 .fx-ur i{font-style:normal;font-size:10px;color:#26A17B;font-weight:800;direction:ltr;}
+/* Build 70: طلبات الموقع */
+.so-pre{background:rgba(0,212,255,.1);border:1px solid rgba(0,212,255,.35);color:var(--text);border-radius:10px;padding:8px 10px;font-size:12.5px;margin-bottom:10px;}
+.so-c{padding:12px;}
+.so-h{display:flex;align-items:center;gap:8px;margin-bottom:8px;}
+.so-h b{font-size:14px;} .so-h small{margin-inline-start:auto;color:var(--sub);font-size:11px;}
+.so-st{font-size:11px;font-weight:800;padding:2px 8px;border-radius:8px;} .so-st.g{background:rgba(0,230,118,.12);color:#00E676;} .so-st.b{background:rgba(0,212,255,.12);color:#00D4FF;}
+.so-it{display:flex;align-items:center;gap:8px;padding:8px 0;border-top:1px solid var(--border);}
+.so-it .l{flex:1;min-width:0;} .so-it .nm{font-weight:800;font-size:13.5px;} .so-it .mt{font-size:11.5px;color:var(--sub);margin-top:2px;}
+.so-it .r{display:flex;flex-direction:column;align-items:flex-end;gap:6px;} .so-it .r b{font-size:13px;white-space:nowrap;}
+.so-it.ok{opacity:.55;} .so-it .mt:has(+*){}
+.so-f{display:flex;align-items:center;justify-content:space-between;gap:8px;border-top:1px solid var(--border);padding-top:9px;margin-top:2px;font-size:12px;color:var(--sub);}
+button.sm{padding:7px 12px;font-size:12.5px;width:auto;}
 </style>
 </head>
 <body>
@@ -577,7 +589,7 @@ function openSetupGuide(){
 }
 
 /* ================= BOOTSTRAP ================= */
-const APP_BUILD = 'SOLIX_FINANCE_BUILD_69';
+const APP_BUILD = 'SOLIX_FINANCE_BUILD_70';
 console.log(APP_BUILD);
 
 function cleanStr(s){ return (s||'').replace(/[^\x20-\x7E]/g, '').trim().replace(/\/+$/,''); }
@@ -842,12 +854,12 @@ function render(){
   const views = {
     dashboard: viewDashboard, sales: viewSales, products: viewProducts, usd: viewUsd,
     balances: viewBalances, debts: viewDebts, expenses: viewExpenses, withdrawals: viewWithdrawals,
-    reports: viewReports, ledger: viewLedger, settings: viewSettings, balanceSales: viewBalanceSales, visa: viewVisa, salaries: viewSalaries, dayClose: viewDayClose, yearClose: viewYearClose, photoReport: viewPhotoReport, alerts: viewAlerts,
+    reports: viewReports, ledger: viewLedger, settings: viewSettings, balanceSales: viewBalanceSales, visa: viewVisa, salaries: viewSalaries, dayClose: viewDayClose, yearClose: viewYearClose, photoReport: viewPhotoReport, alerts: viewAlerts, siteOrders: viewSiteOrders,
     usdtSales: viewUsdtSales, charts: viewCharts, cashUsd: viewCashUsd,
   };
   const titleMap = {dashboard:'SOLIX Finance', sales:'المبيعات', products:'المنتجات', usd:'رأس المال بالدولار',
     balances:'أرصدة الدينار', debts:'الديون', expenses:'مصروفات المتجر', withdrawals:'السحوبات الشخصية',
-    reports:'التقارير', ledger:'سجل العمليات', settings:'الإعدادات', balanceSales:'محفظة رصيد ليبيانا', visa:'محفظة الفيزا', salaries:'الرواتب', dayClose:'إقفال اليوم', yearClose:'الجرد السنوي', photoReport:'تقرير مصوّر', alerts:'التنبيهات',
+    reports:'التقارير', ledger:'سجل العمليات', settings:'الإعدادات', balanceSales:'محفظة رصيد ليبيانا', visa:'محفظة الفيزا', salaries:'الرواتب', dayClose:'إقفال اليوم', yearClose:'الجرد السنوي', photoReport:'تقرير مصوّر', alerts:'التنبيهات', siteOrders:'طلبات الموقع',
     usdtSales:'بيع USDT', charts:'الرسوم البيانية', cashUsd:'الدولار الكاش'};
   const showBack = S.view !== 'dashboard';
   app.innerHTML = `
@@ -3131,6 +3143,7 @@ function drawerSections(){
       {v:'products', icon:ic('📦','linear-gradient(140deg,#00D4FF,#006C99)'), t:'المنتجات', s:S.products.filter(p=>p.active).length+' فئة'},
       {v:'dayClose', icon:ic('⟲','linear-gradient(140deg,#00D4FF,#7B61FF)'), t:'إقفال اليوم', s:(()=>{ const x=dayCloseData(todayISO()); return x.missing>=0.01?'باقي '+fmtUSD(x.missing):'✓ مقفل'; })(), cls:''},
       {v:'usdtSales', icon:ic('💱','linear-gradient(140deg,#26A17B,#0D5C3E)'), t:'بيع USDT', s:S.usdtSales.filter(u=>u.sale_date>=m).length+' هذا الشهر'},
+      {v:'siteOrders', icon:ic('🛒','linear-gradient(140deg,#00D4FF,#0A5C8A)'), t:'طلبات الموقع', s:(()=>{ const n = typeof soCount==='function' ? soCount() : 0; return n? n+' بانتظار التسجيل' : '✓ كلها مسجّلة'; })(), badge:(typeof soCount==='function' ? soCount() : 0), cls:''},
       {v:'debts', icon:ic('🧾','linear-gradient(140deg,#FF2D55,#7A0A22)'), t:'الديون', s:fmtLYD(totalDebtRemaining()), cls: totalDebtRemaining()>0?'red':''},
     ]},
     {t:'المصاريف', items:[
@@ -4443,6 +4456,160 @@ function bindFxCard(){
     A.unshift({k:'fxbig|'+a.bigAt, lvl:'amber', ic:'💱', t:'سعر الدولار في الموقع تغيّر '+(a.bigJump>0?'▲ ':'▼ ')+Math.abs(a.bigJump)+'%', s:'من '+a.bigFrom+' إلى '+a.sell+' · '+fxAgo(a.bigAt), go:'usd'});
   return A;
 }; }
+/* ================= BUILD 70: طلبات الموقع ← المبيعات =================
+   يقرأ طلبات الموقع (Firestore: orders) اللي حالتها "مدفوع" أو "مكتمل" وما انسجلت في المنظومة،
+   وكل بند يفتح نموذج البيع معبّأ (المنتج، الكمية، السعر، طريقة الدفع، رقم الطلب) — تراجع وتضغط "تسجيل البيع". */
+const SO = { list:[], at:0, err:null, busy:null };
+const SO_DISMISS_KEY = 'solix_so_dismiss', SO_SINCE_KEY = 'solix_so_since';
+function soDismissed(){ try{ return JSON.parse(localStorage.getItem(SO_DISMISS_KEY)||'{}'); }catch(e){ return {}; } }
+function soDismiss(id){ const d = soDismissed(); d[id] = Date.now(); try{ localStorage.setItem(SO_DISMISS_KEY, JSON.stringify(d)); }catch(e){} }
+function soSince(){ let s = Number(localStorage.getItem(SO_SINCE_KEY)||0);
+  if(!s){ const d = new Date(); d.setHours(0,0,0,0); s = d.getTime(); try{ localStorage.setItem(SO_SINCE_KEY, String(s)); }catch(e){} }
+  return s; }
+function fsVal(v){
+  if(!v || typeof v!=='object') return null;
+  if('stringValue' in v) return v.stringValue;
+  if('integerValue' in v) return Number(v.integerValue);
+  if('doubleValue' in v) return Number(v.doubleValue);
+  if('booleanValue' in v) return !!v.booleanValue;
+  if('timestampValue' in v) return v.timestampValue;
+  if('nullValue' in v) return null;
+  if('arrayValue' in v) return (v.arrayValue.values||[]).map(fsVal);
+  if('mapValue' in v){ const o = {}; Object.entries(v.mapValue.fields||{}).forEach(([k,x])=>o[k]=fsVal(x)); return o; }
+  return null;
+}
+async function soFetch(force){
+  if(!siteConnected()) return SO.list;
+  if(SO.busy) return SO.busy;
+  if(!force && Date.now()-SO.at < 60000) return SO.list;
+  SO.busy = (async()=>{
+    try{
+      const tok = await siteGetToken(); if(!tok) throw new Error('مش متصل بحساب الموقع');
+      const base = `https://firestore.googleapis.com/v1/projects/${SITE_FB.projectId}/databases/(default)/documents/orders?pageSize=300`;
+      let out = [], pt = '', n = 0;
+      do{
+        const r = await fetch(base + (pt?'&pageToken='+encodeURIComponent(pt):''), {headers:{Authorization:'Bearer '+tok}});
+        const j = await r.json().catch(()=>null);
+        if(!r.ok) throw new Error((j&&j.error&&(j.error.status||j.error.message))||('HTTP '+r.status));
+        (j.documents||[]).forEach(d=>{ const o = {}; Object.entries(d.fields||{}).forEach(([k,x])=>o[k]=fsVal(x)); o._id = d.name.split('/').pop(); out.push(o); });
+        pt = j.nextPageToken||''; n++;
+      }while(pt && n<4);
+      SO.list = out.sort((a,b)=>(b.ts||0)-(a.ts||0)); SO.at = Date.now(); SO.err = null;
+    }catch(e){ SO.err = e.message; debugLog('error','site orders: '+e.message); }
+    finally{ SO.busy = null; }
+    return SO.list;
+  })();
+  return SO.busy;
+}
+/* كم بند من الطلب انسجل: مبيعات برقم الطلب + بيع USDT فيه رقم الطلب بالملاحظات */
+function soRecordedCount(o){
+  const id = String(o.id||'').trim(); if(!id) return 0;
+  const all = (S.full && S.full.sales) || S.sales || [], allU = (S.full && S.full.usdtSales) || S.usdtSales || [];
+  return all.filter(s=>!s.deleted && (s.order_id===id || String(s.notes||'').includes(id))).length
+       + allU.filter(u=>!u.deleted && String(u.notes||'').includes(id)).length
+       + (((S.full && S.full.balanceSales) || S.balanceSales || []).filter(b=>!b.deleted && String(b.notes||'').includes(id)).length);
+}
+function soPending(){
+  const since = soSince(), dm = soDismissed();
+  return SO.list.filter(o=>(o.st==='paid'||o.st==='done') && (o.ts||0)>=since && !dm[o._id] && soRecordedCount(o) < (o.items||[]).length);
+}
+function soNum(s){ const m = String(s||'').replace(/,/g,'').match(/[\d.]+/); return m ? Number(m[0]) : 0; }
+function soAccount(o){ const t = String(o.pmn||'')+' '+String(o.pay||'');
+  if(/ليبيانا|libyana|رصيد/i.test(t)) return 'phone'; if(/كاش|نقد|cash/i.test(t)) return 'cash'; return 'bank'; }
+function soIsUsdt(it){ return String(it.coin||'').toUpperCase()==='USDT' || (/USDT/i.test(it.n||'') && Number(it.ca)>0); }
+function soFindProduct(it){
+  if(!it.pn) return null;
+  const act = S.products.filter(p=>p.active!==false);
+  if(it.cx) return act.find(p=>normTxt(p.category)===normTxt(it.pn) && normTxt(p.region)===normTxt(it.cc) && p.pricing_mode==='counter') || null;
+  if(!it.il) return null;
+  const k = prodKey(it.pn, it.cc||'', it.il);
+  return act.find(p=>prodKey(p.category, p.region, p.name)===k) || act.find(p=>prodKey(p.category, '', p.name)===prodKey(it.pn,'',it.il)) || null;
+}
+
+/* تعبئة نموذج البيع بعد ما يتفتح */
+{ const _rsf = renderSaleStepForm;
+  renderSaleStepForm = function(existing, productId, a, b){
+    _rsf.apply(this, arguments);
+    const pre = SO.pre; if(!pre || existing) return;
+    SO.pre = null;
+    try{
+      const $ = id => document.getElementById(id), fire = el => { if(el){ el.dispatchEvent(new Event('input',{bubbles:true})); el.dispatchEvent(new Event('change',{bubbles:true})); } };
+      const ab = document.querySelector('#f-account button[data-v="'+pre.acc+'"]'); if(ab) ab.click();
+      const prod = S.products.find(p=>p.id===productId), counter = prod && prod.pricing_mode==='counter';
+      if($('f-qty')){ $('f-qty').value = counter ? (Number(pre.amt)||'') : pre.q; fire($('f-qty')); }
+      if($('f-price') && pre.total>0){ $('f-price').value = counter ? pre.total : Math.round(pre.total/pre.q*100)/100; fire($('f-price')); }
+      if($('f-order')){ $('f-order').value = pre.oid; fire($('f-order')); }
+      if($('f-notes')) $('f-notes').value = 'طلب الموقع '+pre.oid+(pre.phone?' · '+pre.phone:'');
+      const st = document.getElementById('sale-step');
+      if(st) st.insertAdjacentHTML('afterbegin', `<div class="so-pre">🛒 معبّأ من طلب الموقع <b dir="ltr">${pre.oid}</b> — راجع وأكّد</div>`);
+    }catch(e){ debugLog('error','so prefill: '+e.message); }
+  };
+}
+function soRecord(oid, idx){
+  const o = SO.list.find(x=>x._id===oid); if(!o) return;
+  const it = (o.items||[])[idx]; if(!it) return;
+  const acc = soAccount(o), total = soNum(it.p) || Number(it.lyd)||0;
+  if(soIsUsdt(it)){
+    openUsdtSaleForm();
+    setTimeout(()=>{ try{
+      const $ = id => document.getElementById(id), fire = el => el && el.dispatchEvent(new Event('input',{bubbles:true}));
+      const ab = document.querySelector('.acc-chips[data-for="us-account"] button[data-v="'+acc+'"]'); if(ab) ab.click();
+      if($('us-qty')){ $('us-qty').value = Number(it.ca)||''; fire($('us-qty')); }
+      if($('us-total') && total){ $('us-total').value = total; fire($('us-total')); }
+      if($('us-notes')) $('us-notes').value = 'طلب الموقع '+o.id+(o.phone?' · '+o.phone:'');
+      const body = document.getElementById('modal-body'); if(body) body.insertAdjacentHTML('afterbegin', `<div class="so-pre">🛒 معبّأ من طلب الموقع <b dir="ltr">${o.id}</b> — راجع وأكّد</div>`);
+    }catch(e){ debugLog('error','so usdt: '+e.message); } }, 180);
+    return;
+  }
+  SO.pre = {oid:o.id, q:Number(it.q)||1, amt:Number(it.amt)||0, total, acc, phone:o.phone||''};
+  const p = soFindProduct(it);
+  openModal('تسجيل بيع', '<div id="sale-step"></div>', ()=>{
+    if(p) renderSaleStepForm(null, p.id);
+    else { renderSaleStepCategory(); toast('اختر المنتج: '+(it.n||''), 'warn'); }
+  });
+}
+function soCardHtml(o){
+  const rec = soRecordedCount(o), n = (o.items||[]).length;
+  const st = o.st==='done' ? '<span class="so-st g">✅ مكتمل</span>' : '<span class="so-st b">💰 مدفوع</span>';
+  const t = o.ts ? new Date(o.ts) : null;
+  return `<div class="card so-c">
+    <div class="so-h"><b dir="ltr">${o.id||''}</b>${st}<small>${t? t.toLocaleDateString('ar-LY',{day:'numeric',month:'numeric'})+' '+t.toLocaleTimeString('ar-LY',{hour:'2-digit',minute:'2-digit'}):''}</small></div>
+    ${(o.items||[]).map((it,i)=>{ const u = soIsUsdt(it), p = u ? null : soFindProduct(it), done = i < rec;
+      return `<div class="so-it ${done?'ok':''}"><div class="l"><div class="nm">${it.n||''}${Number(it.q)>1?' × '+it.q:''}</div>
+        <div class="mt">${done?'✓ مسجّل':u?'₮ بيع USDT':p?'✓ مطابق: '+productLabel(p):'⚠ اختر المنتج يدوياً'}</div></div>
+        <div class="r"><b>${it.p||''}</b>${done?'':`<button class="primary sm" data-so="${o._id}" data-i="${i}">سجّل</button>`}</div></div>`; }).join('')}
+    <div class="so-f"><span>${o.pmn||''} · <b>${o.pay||''}</b>${o.phone?' · <span dir="ltr">'+o.phone+'</span>':''}</span>
+      <button class="secondary sm" data-sod="${o._id}">تجاهل</button></div>
+  </div>`;
+}
+function viewSiteOrders(){
+  const c = document.getElementById('content');
+  const draw = () => {
+    if(!siteConnected()){ c.innerHTML = `<div class="card" style="text-align:center;padding:28px 16px;"><div style="font-size:38px;">🔗</div><div style="font-weight:900;margin:8px 0;">اربط حساب الموقع أولاً</div><button class="primary" id="so-link">الإعدادات</button></div>`; document.getElementById('so-link').onclick = () => goToView('settings'); return; }
+    const L = soPending();
+    c.innerHTML = `<div class="help" style="margin-bottom:10px;">طلبات الموقع المدفوعة أو المكتملة اللي ما انسجلت هنا. اضغط <b>سجّل</b> وينفتح نموذج البيع معبّأ — راجعه واضغط تسجيل البيع.</div>
+      ${SO.err?`<div class="card" style="border-color:var(--red);color:var(--red);">⚠️ ${SO.err}</div>`:''}
+      ${L.length ? L.map(soCardHtml).join('') : `<div class="card" style="text-align:center;padding:30px 16px;"><div style="font-size:40px;">✅</div><div style="font-weight:900;font-size:16px;margin-top:8px;">${SO.busy?'… يجيب الطلبات':'كل طلبات الموقع مسجّلة'}</div></div>`}
+      <button class="secondary" id="so-refresh" style="width:100%;margin-top:6px;">⟳ تحديث</button>
+      ${L.length>1?`<button class="secondary" id="so-dall" style="width:100%;margin-top:8px;">تجاهل الكل</button>`:''}`;
+    c.querySelectorAll('[data-so]').forEach(b=> b.onclick = () => soRecord(b.dataset.so, +b.dataset.i));
+    c.querySelectorAll('[data-sod]').forEach(b=> b.onclick = () => { if(confirm('تجاهل هذا الطلب؟ (ما يظهر هنا مرة ثانية)')){ soDismiss(b.dataset.sod); draw(); } });
+    const rf = document.getElementById('so-refresh'); if(rf) rf.onclick = async () => { rf.disabled = true; rf.textContent = '… جاري التحديث'; await soFetch(true); draw(); };
+    const da = document.getElementById('so-dall'); if(da) da.onclick = () => { if(confirm('تجاهل كل الطلبات الظاهرة؟')){ soPending().forEach(o=>soDismiss(o._id)); draw(); } };
+  };
+  draw();
+  soFetch(false).then(()=>{ if(S.view==='siteOrders' || document.getElementById('so-refresh')) draw(); });
+}
+function soCount(){ try{ return soPending().length; }catch(e){ return 0; } }
+/* تنبيه + تحديث دوري */
+{ const _sa = smartAlerts; smartAlerts = function(){
+  const A = _sa(); const n = soCount();
+  if(n) A.unshift({k:'siteorders', lvl:'amber', ic:'🛒', t:n+' طلب من الموقع ما انسجل في المبيعات', s:'اضغط وسجّله بضغطة', go:'siteOrders'});
+  return A;
+}; }
+setTimeout(()=>{ soFetch(true).catch(()=>{}); }, 4000);
+setInterval(()=>{ if(document.visibilityState==='visible') soFetch(true).catch(()=>{}); }, 5*60000);
+document.addEventListener('visibilitychange', ()=>{ if(document.visibilityState==='visible') soFetch(false).catch(()=>{}); });
 
 async function moveCategory(name, dir){
   const cats = productCategories().filter(c=>c.name!==UNCATEGORIZED).map(c=>c.name);
