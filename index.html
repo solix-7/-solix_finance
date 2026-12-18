@@ -467,6 +467,15 @@ input:focus,select:focus,textarea:focus{border-color:#00D4FF;box-shadow:0 0 0 3p
 .fx-meta{font-size:11.5px;color:var(--sub);margin-top:8px;text-align:center;}
 
 .fx-msg{font-size:12px;font-weight:800;text-align:center;margin-top:8px;line-height:1.6;} .fx-msg .gr{color:#3BF08F;} .fx-msg .red{color:#FF5C7A;}
+/* Build 68: أسعار USDT في بطاقة سعر الدولار */
+.fx-usdt{margin-top:10px;background:rgba(7,18,31,.6);border:1px solid rgba(38,161,123,.35);border-radius:12px;padding:8px;cursor:pointer;}
+.fx-uh{display:flex;justify-content:space-between;align-items:center;font-size:12px;font-weight:800;color:#26A17B;margin-bottom:6px;}
+.fx-uh span{font-size:10.5px;color:var(--sub);font-weight:700;}
+.fx-ur{display:flex;gap:6px;}
+.fx-ur>div{flex:1;text-align:center;display:flex;flex-direction:column;gap:1px;}
+.fx-ur small{font-size:10px;color:var(--sub);font-weight:700;direction:ltr;}
+.fx-ur b{font-size:15px;font-weight:900;color:var(--text);direction:ltr;}
+.fx-ur i{font-style:normal;font-size:10px;color:#26A17B;font-weight:800;direction:ltr;}
 </style>
 </head>
 <body>
@@ -568,7 +577,7 @@ function openSetupGuide(){
 }
 
 /* ================= BOOTSTRAP ================= */
-const APP_BUILD = 'SOLIX_FINANCE_BUILD_67';
+const APP_BUILD = 'SOLIX_FINANCE_BUILD_68';
 console.log(APP_BUILD);
 
 function cleanStr(s){ return (s||'').replace(/[^\x20-\x7E]/g, '').trim().replace(/\/+$/,''); }
@@ -4349,12 +4358,35 @@ function fxCardHtml(){
       <div class="fx-plus">=</div>
       <div class="main"><small>سعر الموقع</small><b>${sell?(+sell).toFixed(3):'—'}</b></div>
     </div>
+    ${fxUsdtRow(a)}
     <div class="fx-msg" id="fx-msg">${S.fxMsg?S.fxMsg:''}</div>
     <div class="fx-meta">${errNew&&!S.fxMsg?`<span class="red">⚠️ ${String(a.err).slice(0,120)}</span>`:`${a.p2pAt?'آخر سعر من '+(/الجوال/.test(a.src||'')?'الجوال':a.src==='يدوي'?'الإدخال اليدوي':'Binance')+': '+fxAgo(a.p2pAt):'آخر تحديث: '+fxAgo(a.at)}${a.jump?` · ${a.jump>0?'▲':'▼'} ${Math.abs(a.jump)}%`:''}`}</div>
     <button class="secondary" id="fx-run" style="width:100%;margin-top:10px;">⟳ حدّث الآن</button>
   </div>`;
 }
+function fxUsdtDiffs(a){ const u = (a&&a.usdt) || {}; const d = Array.isArray(u.diffs) && u.diffs.length ? u.diffs : [0.5,0.35,0.2]; return [0,1,2].map(i=>+d[Math.min(i,d.length-1)]); }
+function fxUsdtRow(a){
+  const tiers = (a.usdtTiers && a.usdtTiers.length) ? a.usdtTiers : null, df = fxUsdtDiffs(a);
+  const cells = tiers ? tiers.map((t,i)=>`<div><small>${t.from}-${t.to}$</small><b>${(+t.rate).toFixed(2)}</b><i>+${(+df[Math.min(i,2)]).toFixed(2)}</i></div>`).join('')
+    : df.map((d,i)=>`<div><small>شريحة ${i+1}</small><b>—</b><i>+${d.toFixed(2)}</i></div>`).join('');
+  return `<div class="fx-usdt tap" id="fx-usdt"><div class="fx-uh">₮ أسعار USDT في الموقع <span>الفروق ✎</span></div><div class="fx-ur">${cells}</div></div>`;
+}
 function bindFxCard(){
+  const ue = document.getElementById('fx-usdt'); if(ue) ue.onclick = () => {
+    const a = fxState()||{}; const df = fxUsdtDiffs(a); const tiers = a.usdtTiers || [];
+    const lbl = i => tiers[i] ? tiers[i].from+'-'+tiers[i].to+'$' : 'شريحة '+(i+1);
+    openModal('فروق أسعار USDT', `<div class="help" style="margin-bottom:10px;">سعر كل شريحة = سعر Binance P2P + الفرق (يتقرّب لأعلى 0.05). وما ينزل أبداً تحت متوسط تكلفتك + 0.15.</div>
+      ${df.map((d,i)=>`<div class="qb-rate" style="margin-bottom:8px;"><label>${lbl(i)}</label><input id="fx-u${i}" type="number" step="0.05" inputmode="decimal" value="${d}"><span>د.ل</span></div>`).join('')}
+      <button class="primary" id="fx-usave" style="margin-top:8px;">حفظ وتطبيق الآن</button>`, ()=>{
+      document.getElementById('fx-usave').onclick = async () => {
+        const v = [0,1,2].map(i=>numVal('fx-u'+i)); const b = document.getElementById('fx-usave');
+        if(v.some(x=>!(x>=0 && x<5))) return modalErr('الفرق لازم يكون بين 0 و 5');
+        b.disabled = true; b.textContent = '… جاري التطبيق';
+        try{ await siteSetAutoFx({usdt:{on:true, diffs:v}}); await fxRunNow(); closeModal(); toast('✓ أسعار USDT تحدّثت'); render(); }
+        catch(e){ b.disabled = false; b.textContent = 'حفظ وتطبيق الآن'; modalErr(e.message); }
+      };
+    });
+  };
   const lk = document.getElementById('fx-link'); if(lk) lk.onclick = () => goToView('settings');
   const t = document.getElementById('fx-toggle');
   if(t){

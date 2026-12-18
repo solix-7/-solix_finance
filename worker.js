@@ -97,6 +97,21 @@ function pricing(state){
   return {prApplyRates};
 }
 
+/* ---------- منتج USDT: سعر كل شريحة = P2P + فرقها (مقرّب لأعلى 0.05) وما ينزل تحت التكلفة + 0.15 ---------- */
+function applyUsdt(state, p2p, buy, cfg){
+  if(!cfg || cfg.on === false) return null;
+  const p = (state.products||[]).find(x => String(x.name||'').trim().toUpperCase() === 'USDT' && Array.isArray(x.tiers) && x.tiers.length);
+  if(!p) return null;
+  const diffs = (cfg.diffs||[]).map(Number);
+  const up = v => Math.ceil(v*20 - 1e-9)/20;
+  const floor = buy > 0 ? up(buy + 0.15) : 0;
+  p.tiers.sort((a,b)=>(+a.from)-(+b.from)).forEach((t,i)=>{
+    const df = diffs.length ? diffs[Math.min(i, diffs.length-1)] : 0.3;
+    t.rate = Math.max(up(p2p + df), floor);
+  });
+  return p.tiers.map(t=>({from:+t.from, to:+t.to, rate:+t.rate}));
+}
+
 /* ---------- التحديث ---------- */
 async function runFx(env, opts){
   opts = opts || {};
@@ -129,10 +144,13 @@ async function runFx(env, opts){
       }
     }
     const p2pAt = fresh ? new Date().toISOString() : cfg.p2pAt;
-    const target = Math.round((p2p.avg + diff)*1000)/1000;
+    const minSell = Number(d.buy) > 0 ? Math.round((Number(d.buy) + 0.15)*1000)/1000 : 0;   // ما ينزل تحت التكلفة + 0.15
+    const target = Math.max(Math.round((p2p.avg + diff)*1000)/1000, minSell);
     const old = Number(d.sell)||0;
     const buyChanged = Number(cfg.buy||0) !== Number(d.buy||0);
-    if(Math.abs(old-target) < 0.0005 && !buyChanged && !opts.force){
+    const usdtCfg = cfg.usdt || {on:true, diffs:[0.5, 0.35, 0.2]};
+    const usdtChanged = JSON.stringify(usdtCfg) !== JSON.stringify(cfg.usdtApplied||null);
+    if(Math.abs(old-target) < 0.0005 && !buyChanged && !usdtChanged && !opts.force){
       if(cfg.err || fresh){
         d.autoFx = Object.assign({}, cfg, {p2p:p2p.avg, top:p2p.top, src:p2p.source, p2pAt, err:null, at:new Date().toISOString()});
         try{ await putDoc('private', token, d, priv.updateTime); }catch(_){}
@@ -146,12 +164,13 @@ async function runFx(env, opts){
     const state = main.obj;
     if(!Array.isArray(state.products) || !state.products.length) throw new Error('بيانات الموقع فاضية — ما تطبّق شي');
     pricing(state).prApplyRates(d);
+    const usdtTiers = applyUsdt(state, p2p.avg, Number(d.buy)||0, usdtCfg);
     const pub = {}; PUB_KEYS.forEach(k=>{ if(state[k]!==undefined) pub[k] = state[k]; });
     try{ await putDoc('main', token, pub, main.updateTime); }
     catch(e){ if(e.conflict) continue; throw e; }
     // 2) لوحة الأسعار الخاصة
     const jump = old>0 ? (target-old)/old*100 : 0;
-    d.autoFx = {on: cfg.on!==false, diff, p2p:p2p.avg, top:p2p.top, src:p2p.source, p2pAt, sell:target, prev:old, buy:Number(d.buy)||0,
+    d.autoFx = {on: cfg.on!==false, diff, usdt:usdtCfg, usdtApplied:usdtCfg, usdtTiers, p2p:p2p.avg, top:p2p.top, src:p2p.source, p2pAt, sell:target, prev:old, buy:Number(d.buy)||0,
       jump: Math.round(jump*100)/100, at:new Date().toISOString(), err:null,
       bigAt: Math.abs(jump)>=3 ? new Date().toISOString() : (cfg.bigAt||null), bigJump: Math.abs(jump)>=3 ? Math.round(jump*100)/100 : (cfg.bigJump||null), bigFrom: Math.abs(jump)>=3 ? old : (cfg.bigFrom||null)};
     try{ await putDoc('private', token, d, priv.updateTime); }
