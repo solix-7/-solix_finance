@@ -108,20 +108,33 @@ async function runFx(env, opts){
     const cfg = d.autoFx || {};
     if(cfg.on === false) return {skipped:'متوقف'};
     const diff = (cfg.diff===0 || cfg.diff) ? Number(cfg.diff) : 1;
-    let p2p;
+    let p2p, fresh = true;
     const man = cfg.manual && Number(cfg.manual.v) > 3 && (Date.now() - new Date(cfg.manual.at).getTime()) < 15*60e3 ? cfg.manual : null;
-    try{ p2p = man ? {avg:Number(man.v), top:[Number(man.v)], source:'يدوي'} : await getP2P(); }
-    catch(e){
-      d.autoFx = Object.assign({}, cfg, {err:e.message, errAt:new Date().toISOString()});
-      try{ await putDoc('private', token, d, priv.updateTime); }catch(_){}
-      throw e;
+    if(opts.pushed){
+      p2p = opts.pushed;
+      if(cfg.p2p > 0 && Math.abs(p2p.avg - cfg.p2p)/cfg.p2p > 0.25) throw new Error('السعر الجديد '+p2p.avg+' بعيد جدًا عن الأخير '+cfg.p2p+' — ما طبّقته');
+    } else if(man){
+      p2p = {avg:Number(man.v), top:[Number(man.v)], source:'يدوي'};
+    } else {
+      try{ p2p = await getP2P(); }
+      catch(e){
+        const last = cfg.p2p > 0 && cfg.p2pAt && (Date.now() - new Date(cfg.p2pAt).getTime()) < 12*3600e3;
+        if(last){ p2p = {avg:+cfg.p2p, top:cfg.top||[+cfg.p2p], source:cfg.src||'Binance'}; fresh = false; }
+        else {
+          const msg = 'ما وصل سعر Binance من اختصار الجوال من أكثر من 12 ساعة';
+          d.autoFx = Object.assign({}, cfg, {err:msg, errAt:new Date().toISOString()});
+          if(!opts.quiet || !cfg.err) try{ await putDoc('private', token, d, priv.updateTime); }catch(_){}
+          throw new Error(msg);
+        }
+      }
     }
+    const p2pAt = fresh ? new Date().toISOString() : cfg.p2pAt;
     const target = Math.round((p2p.avg + diff)*1000)/1000;
     const old = Number(d.sell)||0;
     const buyChanged = Number(cfg.buy||0) !== Number(d.buy||0);
     if(Math.abs(old-target) < 0.0005 && !buyChanged && !opts.force){
-      if(cfg.err || cfg.p2p !== p2p.avg || cfg.src !== p2p.source){
-        d.autoFx = Object.assign({}, cfg, {p2p:p2p.avg, top:p2p.top, src:p2p.source, err:null, at:new Date().toISOString()});
+      if(cfg.err || fresh){
+        d.autoFx = Object.assign({}, cfg, {p2p:p2p.avg, top:p2p.top, src:p2p.source, p2pAt, err:null, at:new Date().toISOString()});
         try{ await putDoc('private', token, d, priv.updateTime); }catch(_){}
       }
       return {unchanged:true, p2p:p2p.avg, sell:old, src:p2p.source};
@@ -138,7 +151,7 @@ async function runFx(env, opts){
     catch(e){ if(e.conflict) continue; throw e; }
     // 2) لوحة الأسعار الخاصة
     const jump = old>0 ? (target-old)/old*100 : 0;
-    d.autoFx = {on: cfg.on!==false, diff, p2p:p2p.avg, top:p2p.top, src:p2p.source, sell:target, prev:old, buy:Number(d.buy)||0,
+    d.autoFx = {on: cfg.on!==false, diff, p2p:p2p.avg, top:p2p.top, src:p2p.source, p2pAt, sell:target, prev:old, buy:Number(d.buy)||0,
       jump: Math.round(jump*100)/100, at:new Date().toISOString(), err:null,
       bigAt: Math.abs(jump)>=3 ? new Date().toISOString() : (cfg.bigAt||null), bigJump: Math.abs(jump)>=3 ? Math.round(jump*100)/100 : (cfg.bigJump||null), bigFrom: Math.abs(jump)>=3 ? old : (cfg.bigFrom||null)};
     try{ await putDoc('private', token, d, priv.updateTime); }
@@ -153,7 +166,7 @@ export default {
     const u = new URL(req.url);
     if(req.method==='OPTIONS' && u.pathname.startsWith('/api/')) return new Response(null, {headers:CORS});
     if(u.pathname==='/api/status'){
-      return json({secrets: !!(env.SITE_EMAIL && env.SITE_PASSWORD), worker:'ok', at:new Date().toISOString()});
+      return json({secrets: !!(env.SITE_EMAIL && env.SITE_PASSWORD), push: !!env.FX_PUSH_KEY, worker:'ok', at:new Date().toISOString()});
     }
     if(u.pathname==='/api/p2p'){
       try{ return json(await getP2P()); }catch(e){ return json({error:e.message}, 502); }
@@ -161,9 +174,25 @@ export default {
     if(u.pathname==='/api/fx-run'){
       try{ return json(await runFx(env, {force: u.searchParams.get('force')==='1'})); }catch(e){ return json({error:e.message}, 500); }
     }
+    if(u.pathname==='/api/fx-push'){
+      // اختصار الآيفون يرسل رد Binance P2P كما هو
+      const say = (ok, msg, s) => new Response((ok?'✅ ':'⚠️ ')+msg, {status:s||200, headers:{'content-type':'text/plain; charset=utf-8', ...CORS}});
+      if(!env.FX_PUSH_KEY) return say(false, 'FX_PUSH_KEY مش مضاف في Cloudflare', 500);
+      if((u.searchParams.get('k')||'') !== env.FX_PUSH_KEY) return say(false, 'الرمز غلط', 403);
+      try{
+        const raw = await req.text();
+        let prices = [];
+        try{ const j = JSON.parse(raw); prices = (j.data||[]).map(a=>Number(a && a.adv && a.adv.price)); }catch(_){}
+        if(prices.filter(x=>x>0).length < 3) prices = [...raw.matchAll(/"price"\s*:\s*"?([0-9]+(?:\.[0-9]+)?)/g)].map(m=>Number(m[1]));
+        const p2p = topAvg(prices, 'Binance (الجوال)');
+        const r = await runFx(env, {force:true, pushed:p2p});
+        if(r.skipped) return say(true, 'التحديث متوقف من المنظومة');
+        return say(true, 'سعر الموقع '+r.sell+' (P2P '+p2p.avg+')');
+      }catch(e){ return say(false, e.message, 500); }
+    }
     return env.ASSETS.fetch(req);
   },
   async scheduled(event, env, ctx){
-    ctx.waitUntil(runFx(env).catch(e=>console.log('fx error', e.message)));
+    ctx.waitUntil(runFx(env, {quiet:true}).catch(e=>console.log('fx error', e.message)));
   }
 };

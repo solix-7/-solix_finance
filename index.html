@@ -568,7 +568,7 @@ function openSetupGuide(){
 }
 
 /* ================= BOOTSTRAP ================= */
-const APP_BUILD = 'SOLIX_FINANCE_BUILD_66';
+const APP_BUILD = 'SOLIX_FINANCE_BUILD_67';
 console.log(APP_BUILD);
 
 function cleanStr(s){ return (s||'').replace(/[^\x20-\x7E]/g, '').trim().replace(/\/+$/,''); }
@@ -4340,17 +4340,17 @@ function fxCardHtml(){
   const sell = Number(SITE.pricing && SITE.pricing.sell) || a.sell || 0;
   const errNew = a.err && (!a.at || (a.errAt||'') > a.at);
   return `<div class="card fx-card ${on?'':'off'} ${errNew?'bad':''}">
-    <div class="fx-h"><span class="fx-ic">💱</span><div style="flex:1;"><b>سعر بيع الدولار في الموقع</b><small>${on?'تلقائي كل 30 دقيقة: متوسط أفضل 5 في Binance P2P + الفرق':'⏸ التحديث التلقائي متوقف'}</small></div>
+    <div class="fx-h"><span class="fx-ic">💱</span><div style="flex:1;"><b>سعر بيع الدولار في الموقع</b><small>${on?'تلقائي من اختصار الجوال: متوسط أفضل 5 في Binance P2P + الفرق':'⏸ التحديث التلقائي متوقف'}</small></div>
       <button class="fx-tg ${on?'on':''}" id="fx-toggle" aria-label="تشغيل/إيقاف"><i></i></button></div>
     <div class="fx-row">
-      <div class="tap" id="fx-p2pbox"><small id="fx-src">${a.src==='يدوي'?'P2P يدوي ✎':'Binance P2P ✎'}</small><b id="fx-p2p">${a.p2p?(+a.p2p).toFixed(3):'—'}</b></div>
+      <div class="tap" id="fx-p2pbox"><small id="fx-src">${a.src==='يدوي'?'P2P يدوي ✎':/الجوال/.test(a.src||'')?'Binance P2P 📱':'Binance P2P ✎'}</small><b id="fx-p2p">${a.p2p?(+a.p2p).toFixed(3):'—'}</b></div>
       <div class="fx-plus">+</div>
       <div class="tap" id="fx-diff"><small>الفرق ✎</small><b>${(+diff).toFixed(2)}</b></div>
       <div class="fx-plus">=</div>
       <div class="main"><small>سعر الموقع</small><b>${sell?(+sell).toFixed(3):'—'}</b></div>
     </div>
     <div class="fx-msg" id="fx-msg">${S.fxMsg?S.fxMsg:''}</div>
-    <div class="fx-meta">${errNew&&!S.fxMsg?`<span class="red">⚠️ ${String(a.err).slice(0,120)}</span>`:`آخر تحديث: ${fxAgo(a.at)}${a.jump?` · ${a.jump>0?'▲':'▼'} ${Math.abs(a.jump)}%`:''}`}</div>
+    <div class="fx-meta">${errNew&&!S.fxMsg?`<span class="red">⚠️ ${String(a.err).slice(0,120)}</span>`:`${a.p2pAt?'آخر سعر من '+(/الجوال/.test(a.src||'')?'الجوال':a.src==='يدوي'?'الإدخال اليدوي':'Binance')+': '+fxAgo(a.p2pAt):'آخر تحديث: '+fxAgo(a.at)}${a.jump?` · ${a.jump>0?'▲':'▼'} ${Math.abs(a.jump)}%`:''}`}</div>
     <button class="secondary" id="fx-run" style="width:100%;margin-top:10px;">⟳ حدّث الآن</button>
   </div>`;
 }
@@ -4398,7 +4398,7 @@ function bindFxCard(){
   fetch(FX_API+'status').then(r=>r.json()).then(j=>{ const m = document.getElementById('fx-msg'); if(m && !S.fxMsg && j && j.secrets===false) m.innerHTML = '<span class="red">⚠️ ناقص: أضف SITE_EMAIL و SITE_PASSWORD كأسرار في Cloudflare (solix-finance ← Settings ← Variables and Secrets)</span>'; })
     .catch(()=>{ const m = document.getElementById('fx-msg'); if(m && !S.fxMsg) m.innerHTML = '<span class="red">⚠️ السيرفر ما يرد — افتح المنظومة من الرابط الجديد</span>'; });
   // سعر P2P الحي
-  fetch(FX_API+'p2p').then(r=>r.json()).then(j=>{ const el = document.getElementById('fx-p2p'); if(el && j.avg) el.textContent = (+j.avg).toFixed(3); }).catch(()=>{});
+  // (بايننس يحجب السيرفر — السعر يجي من اختصار الجوال)
 }
 /* تنبيهات سعر الدولار */
 { const _sa = smartAlerts; smartAlerts = function(){
