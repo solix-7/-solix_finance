@@ -606,7 +606,7 @@ function openSetupGuide(){
 }
 
 /* ================= BOOTSTRAP ================= */
-const APP_BUILD = 'SOLIX_FINANCE_BUILD_72';
+const APP_BUILD = 'SOLIX_FINANCE_BUILD_73';
 console.log(APP_BUILD);
 
 function cleanStr(s){ return (s||'').replace(/[^\x20-\x7E]/g, '').trim().replace(/\/+$/,''); }
@@ -4525,7 +4525,8 @@ function soRecordedCount(o){
   const all = (S.full && S.full.sales) || S.sales || [], allU = (S.full && S.full.usdtSales) || S.usdtSales || [];
   return all.filter(s=>!s.deleted && (s.order_id===id || String(s.notes||'').includes(id))).length
        + allU.filter(u=>!u.deleted && String(u.notes||'').includes(id)).length
-       + (((S.full && S.full.balanceSales) || S.balanceSales || []).filter(b=>!b.deleted && String(b.notes||'').includes(id)).length);
+       + (((S.full && S.full.balanceSales) || S.balanceSales || []).filter(b=>!b.deleted && String(b.notes||'').includes(id)).length)
+       + ((typeof WD!=='undefined' && WD.rows) ? (()=>{ const del = new Set(WD.rows.filter(x=>x.k==='del').map(x=>x.ref)); return WD.rows.filter(x=>x.k==='buy' && !del.has(x.id) && String(x.note||'').includes(id)).length; })() : 0);
 }
 function soPending(){
   const since = soSince(), dm = soDismissed();
@@ -4567,6 +4568,17 @@ function soRecord(oid, idx){
   const o = SO.list.find(x=>x._id===oid); if(!o) return;
   const it = (o.items||[])[idx]; if(!it) return;
   const acc = soAccount(o), total = soNum(it.p) || Number(it.lyd)||0;
+  if(o.pm==='wd' || it.wd){
+    wdForm('buy');
+    setTimeout(()=>{ try{
+      const $ = id => document.getElementById(id), set = (id,v) => { const el = $(id); if(el && v!=null && v!==''){ el.value = v; el.dispatchEvent(new Event('input',{bubbles:true})); } };
+      set('wd-q', Number(it.ca)||''); set('wd-r', Number(it.rate)||''); set('wd-l', Number(it.lyd)||total||'');
+      set('wd-c', it.bn||''); set('wd-p', o.phone||''); set('wd-tx', it.tx||''); set('wd-note', 'طلب الموقع '+o.id);
+      const nb = document.querySelector('#wd-net button[data-v="'+(/TRC/i.test(o.net||'')?'TRC20':/BEP|BSC|BNB/i.test(o.net||'')?'BEP20':'Binance Pay')+'"]'); if(nb) nb.click();
+      const body = document.getElementById('modal-body'); if(body) body.insertAdjacentHTML('afterbegin', `<div class="so-pre">🛒 معبّأ من طلب السحب <b dir="ltr">${o.id}</b> — راجع وأكّد</div>`);
+    }catch(e){ debugLog('error','so wd: '+e.message); } }, 150);
+    return;
+  }
   if(soIsUsdt(it)){
     openUsdtSaleForm();
     setTimeout(()=>{ try{
@@ -4588,13 +4600,13 @@ function soRecord(oid, idx){
 }
 function soCardHtml(o){
   const rec = soRecordedCount(o), n = (o.items||[]).length;
-  const st = o.st==='done' ? '<span class="so-st g">✅ مكتمل</span>' : '<span class="so-st b">💰 مدفوع</span>';
+  const st = o.pm==='wd' ? (o.st==='done' ? '<span class="so-st g">💸 سحب · حُوّل</span>' : '<span class="so-st b">💸 سحب · وصل USDT</span>') : o.st==='done' ? '<span class="so-st g">✅ مكتمل</span>' : '<span class="so-st b">💰 مدفوع</span>';
   const t = o.ts ? new Date(o.ts) : null;
   return `<div class="card so-c">
     <div class="so-h"><b dir="ltr">${o.id||''}</b>${st}<small>${t? t.toLocaleDateString('ar-LY',{day:'numeric',month:'numeric'})+' '+t.toLocaleTimeString('ar-LY',{hour:'2-digit',minute:'2-digit'}):''}</small></div>
-    ${(o.items||[]).map((it,i)=>{ const u = soIsUsdt(it), p = u ? null : soFindProduct(it), done = i < rec;
+    ${(o.items||[]).map((it,i)=>{ const w = o.pm==='wd' || it.wd, u = !w && soIsUsdt(it), p = (u||w) ? null : soFindProduct(it), done = i < rec;
       return `<div class="so-it ${done?'ok':''}"><div class="l"><div class="nm">${it.n||''}${Number(it.q)>1?' × '+it.q:''}</div>
-        <div class="mt">${done?'✓ مسجّل':u?'₮ بيع USDT':p?'✓ مطابق: '+productLabel(p):'⚠ اختر المنتج يدوياً'}</div></div>
+        <div class="mt">${done?'✓ مسجّل':w?'💸 سحب زبون → دفتر السحب':u?'₮ بيع USDT':p?'✓ مطابق: '+productLabel(p):'⚠ اختر المنتج يدوياً'}</div></div>
         <div class="r"><b>${it.p||''}</b>${done?'':`<button class="primary sm" data-so="${o._id}" data-i="${i}">سجّل</button>`}</div></div>`; }).join('')}
     <div class="so-f"><span>${o.pmn||''} · <b>${o.pay||''}</b>${o.phone?' · <span dir="ltr">'+o.phone+'</span>':''}</span>
       <button class="secondary sm" data-sod="${o._id}">تجاهل</button></div>

@@ -8,7 +8,7 @@
 const FB_KEY = 'AIzaSyAXFouupTx1AzrJqN_gK6is3SFvc23KOA8';
 const PROJECT = 'solix-33170';
 const DOC = n => `https://firestore.googleapis.com/v1/projects/${PROJECT}/databases/(default)/documents/store/${n}`;
-const PUB_KEYS = ['products','rates','paymentMethods','deal','halqa','waNumber','USD','dataVer','ads','ann','social','nfxq'];
+const PUB_KEYS = ['products','rates','paymentMethods','deal','halqa','waNumber','USD','dataVer','ads','ann','social','nfxq','wd'];
 const CORS = {'access-control-allow-origin':'*','access-control-allow-headers':'content-type','access-control-allow-methods':'GET,POST,OPTIONS'};
 const json = (o, s) => new Response(JSON.stringify(o), {status:s||200, headers:{'content-type':'application/json; charset=utf-8', ...CORS}});
 
@@ -153,7 +153,9 @@ async function runFx(env, opts){
     const buyChanged = Number(cfg.buy||0) !== Number(d.buy||0);
     const usdtCfg = cfg.usdt || {on:true, diffs:[0.5, 0.35, 0.2]};
     const usdtChanged = JSON.stringify(usdtCfg) !== JSON.stringify(cfg.usdtApplied||null);
-    if(Math.abs(old-target) < 0.0005 && !buyChanged && !usdtChanged && !opts.force){
+    const wdDiff = (cfg.wdDiff===0 || cfg.wdDiff) ? Number(cfg.wdDiff) : 0.3;
+    const wdChanged = wdDiff !== (cfg.wdApplied===undefined ? null : cfg.wdApplied);
+    if(Math.abs(old-target) < 0.0005 && !buyChanged && !usdtChanged && !wdChanged && !opts.force){
       if(cfg.err || fresh){
         d.autoFx = Object.assign({}, cfg, {p2p:p2p.avg, top:p2p.top, src:p2p.source, p2pAt, err:null, at:new Date().toISOString()});
         try{ await putDoc('private', token, d, priv.updateTime); }catch(_){}
@@ -168,12 +170,13 @@ async function runFx(env, opts){
     if(!Array.isArray(state.products) || !state.products.length) throw new Error('بيانات الموقع فاضية — ما تطبّق شي');
     pricing(state).prApplyRates(d);
     const usdtTiers = applyUsdt(state, p2p.avg, Number(d.buy)||0, usdtCfg);
+    if(state.wd && typeof state.wd==='object'){ state.wd.rate = Math.round((p2p.avg - wdDiff)*1000)/1000; }   // سعر السحب = P2P − الفرق
     const pub = {}; PUB_KEYS.forEach(k=>{ if(state[k]!==undefined) pub[k] = state[k]; });
     try{ await putDoc('main', token, pub, main.updateTime); }
     catch(e){ if(e.conflict) continue; throw e; }
     // 2) لوحة الأسعار الخاصة
     const jump = old>0 ? (target-old)/old*100 : 0;
-    d.autoFx = {on: cfg.on!==false, diff, usdt:usdtCfg, usdtApplied:usdtCfg, usdtTiers, p2p:p2p.avg, top:p2p.top, src:p2p.source, p2pAt, sell:target, prev:old, buy:Number(d.buy)||0,
+    d.autoFx = {on: cfg.on!==false, diff, usdt:usdtCfg, usdtApplied:usdtCfg, usdtTiers, wdDiff, wdApplied:wdDiff, wdRate: state.wd ? state.wd.rate : null, p2p:p2p.avg, top:p2p.top, src:p2p.source, p2pAt, sell:target, prev:old, buy:Number(d.buy)||0,
       jump: Math.round(jump*100)/100, at:new Date().toISOString(), err:null,
       bigAt: Math.abs(jump)>=3 ? new Date().toISOString() : (cfg.bigAt||null), bigJump: Math.abs(jump)>=3 ? Math.round(jump*100)/100 : (cfg.bigJump||null), bigFrom: Math.abs(jump)>=3 ? old : (cfg.bigFrom||null)};
     try{ await putDoc('private', token, d, priv.updateTime); }
