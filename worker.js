@@ -155,9 +155,17 @@ async function runFx(env, opts){
     const usdtChanged = JSON.stringify(usdtCfg) !== JSON.stringify(cfg.usdtApplied||null);
     const wdDiff = (cfg.wdDiff===0 || cfg.wdDiff) ? Number(cfg.wdDiff) : 0.3;
     const wdChanged = wdDiff !== (cfg.wdApplied===undefined ? null : cfg.wdApplied);
-    if(Math.abs(old-target) < 0.0005 && !buyChanged && !usdtChanged && !wdChanged && !opts.force){
+    // سعر البيع في P2P (اللي يبيع فيه الـUSDT) — يجي من الجوال مع سعر الشراء
+    let sellP = null;
+    if(opts.sell){ sellP = opts.sell; if(cfg.p2pSell > 0 && Math.abs(sellP.avg - cfg.p2pSell)/cfg.p2pSell > 0.25) sellP = null; }
+    const sellAvg = sellP ? sellP.avg : (Number(cfg.p2pSell)||0);
+    const sellAt = sellP ? new Date().toISOString() : (cfg.p2pSellAt||null);
+    const sellChanged = !!sellP && Math.abs(sellP.avg - (Number(cfg.p2pSell)||0)) > 0.0005;
+    const wdBase = sellAvg > 0 ? sellAvg : p2p.avg;
+    const sellFields = {p2pSell: sellAvg||null, sellTop: sellP ? sellP.top : (cfg.sellTop||null), p2pSellAt: sellAt};
+    if(Math.abs(old-target) < 0.0005 && !buyChanged && !usdtChanged && !wdChanged && !sellChanged && !opts.force){
       if(cfg.err || fresh){
-        d.autoFx = Object.assign({}, cfg, {p2p:p2p.avg, top:p2p.top, src:p2p.source, p2pAt, err:null, at:new Date().toISOString()});
+        d.autoFx = Object.assign({}, cfg, sellFields, {p2p:p2p.avg, top:p2p.top, src:p2p.source, p2pAt, err:null, at:new Date().toISOString()});
         try{ await putDoc('private', token, d, priv.updateTime); }catch(_){}
       }
       return {unchanged:true, p2p:p2p.avg, sell:old, src:p2p.source};
@@ -170,13 +178,13 @@ async function runFx(env, opts){
     if(!Array.isArray(state.products) || !state.products.length) throw new Error('بيانات الموقع فاضية — ما تطبّق شي');
     pricing(state).prApplyRates(d);
     const usdtTiers = applyUsdt(state, p2p.avg, Number(d.buy)||0, usdtCfg);
-    if(state.wd && typeof state.wd==='object'){ state.wd.rate = Math.round((p2p.avg - wdDiff)*1000)/1000; }   // سعر السحب = P2P − الفرق
+    if(state.wd && typeof state.wd==='object'){ state.wd.rate = Math.round((wdBase - wdDiff)*1000)/1000; }   // سعر السحب = سعر البيع في P2P − الفرق
     const pub = {}; PUB_KEYS.forEach(k=>{ if(state[k]!==undefined) pub[k] = state[k]; });
     try{ await putDoc('main', token, pub, main.updateTime); }
     catch(e){ if(e.conflict) continue; throw e; }
     // 2) لوحة الأسعار الخاصة
     const jump = old>0 ? (target-old)/old*100 : 0;
-    d.autoFx = {on: cfg.on!==false, diff, usdt:usdtCfg, usdtApplied:usdtCfg, usdtTiers, wdDiff, wdApplied:wdDiff, wdRate: state.wd ? state.wd.rate : null, p2p:p2p.avg, top:p2p.top, src:p2p.source, p2pAt, sell:target, prev:old, buy:Number(d.buy)||0,
+    d.autoFx = {on: cfg.on!==false, diff, usdt:usdtCfg, usdtApplied:usdtCfg, usdtTiers, wdDiff, wdApplied:wdDiff, wdRate: state.wd ? state.wd.rate : null, ...sellFields, p2p:p2p.avg, top:p2p.top, src:p2p.source, p2pAt, sell:target, prev:old, buy:Number(d.buy)||0,
       jump: Math.round(jump*100)/100, at:new Date().toISOString(), err:null,
       bigAt: Math.abs(jump)>=3 ? new Date().toISOString() : (cfg.bigAt||null), bigJump: Math.abs(jump)>=3 ? Math.round(jump*100)/100 : (cfg.bigJump||null), bigFrom: Math.abs(jump)>=3 ? old : (cfg.bigFrom||null)};
     try{ await putDoc('private', token, d, priv.updateTime); }
@@ -211,9 +219,12 @@ export default {
         if(prices.filter(x=>x>0).length < 3) prices = [...raw.matchAll(/"price"\s*:\s*"?([0-9]+(?:\.[0-9]+)?)/g)].map(m=>Number(m[1]));
         if(prices.filter(x=>x>0).length < 3) prices = (raw.match(/[0-9]+\.[0-9]+/g)||[]).map(Number);
         const p2p = topAvg(prices, 'Binance (الجوال)');
-        const r = await runFx(env, {force:true, pushed:p2p});
+        let sell = null;   // s = أسعار إعلانات البيع (أعلى 5 = أفضل سعر تبيع فيه)
+        const sp = ((u.searchParams.get('s')||'').match(/[0-9]+\.[0-9]+|[0-9]+/g)||[]).map(Number).filter(x=>x>3 && x<40).sort((a,b)=>b-a);
+        if(sp.length >= 3){ const tp = sp.slice(0,5); sell = {avg: Math.round(tp.reduce((a,x)=>a+x,0)/tp.length*1000)/1000, top: tp}; }
+        const r = await runFx(env, {force:true, pushed:p2p, sell});
         if(r.skipped) return say(true, 'التحديث متوقف من المنظومة');
-        return say(true, 'سعر الموقع '+r.sell+' (P2P '+p2p.avg+')');
+        return say(true, 'سعر الموقع '+r.sell+' (P2P '+p2p.avg+')'+(sell?' · بيع '+sell.avg:''));
       }catch(e){ return say(false, e.message, 500); }
     }
     return env.ASSETS.fetch(req);
