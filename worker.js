@@ -220,7 +220,7 @@ export default {
         if(prices.filter(x=>x>0).length < 3) prices = (raw.match(/[0-9]+\.[0-9]+/g)||[]).map(Number);
         const p2p = topAvg(prices, 'Binance (الجوال)');
         let sell = null;   // s = أسعار إعلانات البيع (أعلى 5 = أفضل سعر تبيع فيه)
-        const sp = ((u.searchParams.get('s')||'').match(/[0-9]+\.[0-9]+|[0-9]+/g)||[]).map(Number).filter(x=>x>3 && x<40).sort((a,b)=>b-a);
+        const sp = (((u.searchParams.get('s')||'')+' '+(req.headers.get('x-sell')||'')).match(/[0-9]+\.[0-9]+|[0-9]+/g)||[]).map(Number).filter(x=>x>3 && x<40).sort((a,b)=>b-a);
         if(sp.length >= 3){ const tp = sp.slice(0,5); sell = {avg: Math.round(tp.reduce((a,x)=>a+x,0)/tp.length*1000)/1000, top: tp}; }
         const r = await runFx(env, {force:true, pushed:p2p, sell});
         if(r.skipped) return say(true, 'التحديث متوقف من المنظومة');
