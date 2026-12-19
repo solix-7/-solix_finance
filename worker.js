@@ -176,6 +176,8 @@ async function runFx(env, opts){
     const main = await getDoc('main', null);
     const state = main.obj;
     if(!Array.isArray(state.products) || !state.products.length) throw new Error('بيانات الموقع فاضية — ما تطبّق شي');
+    // لو إعدادات السحب ضاعت من الموقع (حفظ من نسخة لوحة قديمة) نرجّعها من النسخة المحفوظة
+    if((!state.wd || typeof state.wd!=='object') && cfg.wdCfg && typeof cfg.wdCfg==='object') state.wd = JSON.parse(JSON.stringify(cfg.wdCfg));
     pricing(state).prApplyRates(d);
     const usdtTiers = applyUsdt(state, p2p.avg, Number(d.buy)||0, usdtCfg);
     if(state.wd && typeof state.wd==='object'){ state.wd.rate = Math.round((wdBase - wdDiff)*1000)/1000; }   // سعر السحب = سعر البيع في P2P − الفرق
@@ -184,7 +186,7 @@ async function runFx(env, opts){
     catch(e){ if(e.conflict) continue; throw e; }
     // 2) لوحة الأسعار الخاصة
     const jump = old>0 ? (target-old)/old*100 : 0;
-    d.autoFx = {on: cfg.on!==false, diff, usdt:usdtCfg, usdtApplied:usdtCfg, usdtTiers, wdDiff, wdApplied:wdDiff, wdRate: state.wd ? state.wd.rate : null, ...sellFields, p2p:p2p.avg, top:p2p.top, src:p2p.source, p2pAt, sell:target, prev:old, buy:Number(d.buy)||0,
+    d.autoFx = {on: cfg.on!==false, diff, usdt:usdtCfg, usdtApplied:usdtCfg, usdtTiers, wdDiff, wdApplied:wdDiff, wdRate: state.wd ? state.wd.rate : null, wdCfg: state.wd ? {on:!!state.wd.on, min:state.wd.min||0, max:state.wd.max||0, nets:state.wd.nets||[]} : (cfg.wdCfg||null), ...sellFields, p2p:p2p.avg, top:p2p.top, src:p2p.source, p2pAt, sell:target, prev:old, buy:Number(d.buy)||0,
       jump: Math.round(jump*100)/100, at:new Date().toISOString(), err:null,
       bigAt: Math.abs(jump)>=3 ? new Date().toISOString() : (cfg.bigAt||null), bigJump: Math.abs(jump)>=3 ? Math.round(jump*100)/100 : (cfg.bigJump||null), bigFrom: Math.abs(jump)>=3 ? old : (cfg.bigFrom||null)};
     try{ await putDoc('private', token, d, priv.updateTime); }
