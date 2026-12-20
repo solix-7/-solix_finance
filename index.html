@@ -584,6 +584,8 @@ button.sm{padding:7px 12px;font-size:12.5px;width:auto;}
 .nw-m{flex:1;min-width:0;} .nw-m b{display:block;font-size:14px;} .nw-m small{color:var(--sub);font-size:11.5px;}
 .nw-v{text-align:left;} .nw-v b{display:block;font-size:14.5px;font-weight:900;} .nw-v small{color:var(--sub);font-size:11px;}
 .nw-sum{border:none;} .nw-sum b{font-size:16px!important;}
+.nw-base{margin-top:10px;font-size:12px;color:#68D391;background:rgba(104,211,145,.08);border-radius:10px;padding:7px 10px;}
+.nw-base.warn{color:#F6AD55;background:rgba(246,173,85,.10);} .nw-base u{cursor:pointer;font-weight:800;}
 </style>
 </head>
 <body>
@@ -685,7 +687,7 @@ function openSetupGuide(){
 }
 
 /* ================= BOOTSTRAP ================= */
-const APP_BUILD = 'SOLIX_FINANCE_BUILD_80';
+const APP_BUILD = 'SOLIX_FINANCE_BUILD_81';
 console.log(APP_BUILD);
 
 function cleanStr(s){ return (s||'').replace(/[^\x20-\x7E]/g, '').trim().replace(/\/+$/,''); }
@@ -5299,7 +5301,7 @@ function viewHealth(){
       const rec = {date:todayISO(), sys, real, diff, fixed:fix, note:$('hc-note').value.trim()||null};
       await txOps([...(fix ? Object.keys(diff).filter(a=>Math.abs(diff[a])>0.005).map(a=>({op:'bump', acc:a, delta:diff[a]})) : []),
         {op:'insert', table:'audit_logs', row:{entity_type:'count', action:'created', new_value:rec}}]);
-      S.counts = null; await refresh(); toast(Object.values(diff).every(d=>Math.abs(d)<0.005) ? '✓ مطابق 100%' : (fix?'✓ انحفظ الجرد وتمت التسوية':'✓ انحفظ الجرد'));
+      S.counts = null; await refresh(); try{ await hcLoadCounts(); if(typeof nwSnap==='function') nwSnap(true); }catch(e){} toast(Object.values(diff).every(d=>Math.abs(d)<0.005) ? '✓ مطابق 100%' : (fix?'✓ انحفظ الجرد وتمت التسوية':'✓ انحفظ الجرد'));
     }catch(e){ btn.disabled = false; toast((e&&e.message)||String(e), 'bad'); }
   };
   c.querySelectorAll('[data-hc]').forEach(el=> el.onclick = () => { const x = C[+el.dataset.hc]; if(!x.items.length) return;
@@ -5385,13 +5387,14 @@ function nwChart(H){
 
 function viewNetWorth(){
   const c = document.getElementById('content');
-  if(!S.nwHist || (typeof WD!=='undefined' && !WD.loaded)){
+  if(!S.nwHist || !S.counts || (typeof WD!=='undefined' && !WD.loaded)){
     c.innerHTML = '<div class="card"><div class="empty">⏳ يحسب ثروتك…</div></div>';
-    Promise.all([S.nwHist?null:nwLoadHist(), (typeof WD!=='undefined' && !WD.loaded && typeof wdLoad==='function') ? wdLoad().catch(()=>{}) : null])
+    Promise.all([S.nwHist?null:nwLoadHist(), S.counts?null:hcLoadCounts(), (typeof WD!=='undefined' && !WD.loaded && typeof wdLoad==='function') ? wdLoad().catch(()=>{}) : null])
       .then(()=>nwSnap(true)).then(()=>{ if(S.view==='netWorth') viewNetWorth(); });
     return;
   }
-  const x = nwCompute(), H = S.nwHist, t = todayISO(), mStart = t.slice(0,8)+'01';
+  const cnt = (S.counts||[]).map(k=>k.date||String(k.at).slice(0,10)).sort(), base = cnt[0] || null;
+  const x = nwCompute(), H = base ? S.nwHist.filter(h=>h.date>=base) : S.nwHist, t = todayISO(), mStart = t.slice(0,8)+'01';
   const first = H[0], mFirst = H.find(h=>h.date>=mStart) || null, wk = H.slice().reverse().find(h=>h.date<=dcShift(t,-7)) || null;
   const delta = (h) => h ? nwR(x.total - h.total) : null;
   const chip = (lbl, d) => d===null ? '' : `<div class="nw-chip"><small>${lbl}</small><b class="${d>=0?'green':'red'}">${d>=0?'▲ +':'▼ '}${fmtLYD(Math.abs(d))}</b></div>`;
@@ -5406,8 +5409,9 @@ function viewNetWorth(){
       <small>صافي ثروة SOLIX</small>
       <div class="nw-total">${fmtLYD(x.total)}</div>
       ${x.mkt!==null && Math.abs(x.mkt-x.total)>1 ? `<div class="nw-mkt">بسعر السوق اليوم (P2P ${x.p2p.toFixed(2)}): <b>${fmtLYD(x.mkt)}</b></div>` : ''}
-      <div class="nw-chips">${chip('هذا الشهر', mFirst && mFirst.date!==t ? delta(mFirst) : null)}${chip('آخر 7 أيام', wk?delta(wk):null)}${chip('من البداية', first && first.date!==t ? delta(first) : null)}</div>
+      <div class="nw-chips">${chip('هذا الشهر', mFirst && mFirst.date!==t ? delta(mFirst) : null)}${chip('آخر 7 أيام', wk?delta(wk):null)}${chip(base?'من أول جرد':'من البداية', first && first.date!==t ? delta(first) : null)}</div>
       ${nwChart(H)}
+      ${base ? `<div class="nw-base">✓ الأرقام محسوبة من أول جرد (${base}) — يعني مبنية على فلوسك الحقيقية</div>` : `<div class="nw-base warn">⚠️ ما سويت جرد لسه — الأرقام من المنظومة بدون تأكيد. <u data-go-health>سوّ جرد</u> وتبدأ المتابعة منه</div>`}
     </div>
 
     <div class="section-title">💧 السيولة</div>
@@ -5429,7 +5433,9 @@ function viewNetWorth(){
     </div>
     <div class="help">الدولار والرصيد محسوبين بمتوسط تكلفتهم. الثروة تنحفظ لقطة كل يوم تلقائياً عشان تشوف نموها.</div>
   `;
+  nwBind();
 }
+function nwBind(){ const g = document.querySelector('[data-go-health]'); if(g) g.onclick = () => goToView('health'); }
 function nwSummary(){ try{ return fmtLYD(nwCompute().total); }catch(e){ return ''; } }
 
 async function moveCategory(name, dir){
