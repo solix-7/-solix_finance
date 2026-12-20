@@ -507,6 +507,41 @@ button.sm{padding:7px 12px;font-size:12.5px;width:auto;}
 .wd-my span{flex:1;} .wd-my b{color:#FFB300;font-size:14px;} .wd-my em{font-style:normal;font-size:11px;color:var(--gold);}
 .fx-sellrow{display:flex;justify-content:space-between;gap:8px;margin-top:8px;padding:8px 10px;border-radius:10px;background:rgba(255,107,157,.08);border:1px solid rgba(255,107,157,.3);font-size:12px;color:var(--sub);}
 .fx-sellrow b{color:var(--text);font-size:13px;}
+/* BUILD 76: السجل */
+.lg-hero{background:linear-gradient(150deg,rgba(0,212,255,.10),rgba(123,97,255,.10));border:1px solid var(--border);border-radius:18px;padding:14px 14px 10px;margin-bottom:12px;}
+.lg-stats{display:grid;grid-template-columns:repeat(3,1fr);gap:8px;text-align:center;}
+.lg-stats small{display:block;color:var(--sub);font-size:11.5px;margin-bottom:2px;}
+.lg-stats b{font-size:15.5px;font-weight:900;}
+.lg-stats .cy{color:#00D4FF;}
+.lg-chart{display:flex;align-items:flex-end;gap:4px;height:64px;margin-top:12px;}
+.lg-col{flex:1;height:100%;display:flex;align-items:flex-end;gap:1px;cursor:pointer;border-radius:4px;}
+.lg-col i{flex:1;border-radius:3px 3px 0 0;min-height:2px;transition:height .5s cubic-bezier(.2,.8,.2,1);}
+.lg-col i.in{background:linear-gradient(#68D391,#2f855a);} .lg-col i.out{background:linear-gradient(#FC8181,#9b2c2c);}
+.lg-col.today{background:rgba(255,255,255,.06);}
+.lg-chart-l{display:flex;justify-content:space-between;color:var(--sub);font-size:10.5px;margin-top:5px;}
+.lg-chart-l .dot{display:inline-block;width:7px;height:7px;border-radius:50%;margin:0 3px;} .dot.in{background:#68D391;} .dot.out{background:#FC8181;}
+.lg-search{display:flex;align-items:center;gap:8px;background:var(--card2);border:1px solid var(--border);border-radius:14px;padding:0 12px;margin-bottom:8px;}
+.lg-search span{color:var(--sub);font-size:14px;} .lg-search input{border:none!important;background:none!important;margin:0!important;padding:11px 0!important;box-shadow:none!important;}
+.lg-chips{display:flex;gap:6px;overflow-x:auto;padding-bottom:6px;margin-bottom:2px;scrollbar-width:none;} .lg-chips::-webkit-scrollbar{display:none;}
+.lg-chips button{flex:none;border:1px solid var(--border);background:rgba(16,36,60,.6);color:var(--sub);border-radius:20px;padding:6px 13px;font:700 12.5px inherit;font-family:inherit;}
+.lg-chips button.on{color:#fff;border-color:#00D4FF;background:rgba(0,212,255,.16);}
+.lg-day{display:flex;justify-content:space-between;align-items:baseline;padding:12px 6px 6px;font-size:13px;position:sticky;top:0;z-index:2;background:linear-gradient(var(--bg) 70%,transparent);}
+.lg-day small{color:var(--sub);font-size:11px;margin-inline-start:4px;} .lg-day span:last-child{font-weight:800;font-size:12.5px;}
+.lg-card{padding:4px 10px!important;margin-bottom:4px;}
+.lg-row{display:flex;align-items:center;gap:10px;padding:11px 0;border-bottom:1px solid rgba(255,255,255,.05);cursor:pointer;animation:lgIn .35s both;}
+.lg-row:last-child{border-bottom:none;} .lg-row:active{opacity:.6;}
+@keyframes lgIn{from{opacity:0;transform:translateY(6px);}to{opacity:1;transform:none;}}
+.lg-ic{flex:none;width:38px;height:38px;border-radius:12px;display:grid;place-items:center;font-size:17px;font-weight:900;color:var(--kc);background:color-mix(in srgb,var(--kc) 16%,transparent);border:1px solid color-mix(in srgb,var(--kc) 35%,transparent);}
+.lg-ic.big{width:56px;height:56px;font-size:26px;border-radius:18px;margin:0 auto 8px;}
+.lg-m{flex:1;min-width:0;} .lg-t{font-weight:800;font-size:14px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;} .lg-t span{color:var(--sub);font-weight:600;}
+.lg-s{display:flex;flex-wrap:wrap;gap:5px;align-items:center;margin-top:4px;font-size:11.5px;color:var(--sub);}
+.lg-acc{color:var(--ac);background:color-mix(in srgb,var(--ac) 14%,transparent);border-radius:6px;padding:1px 7px;font-weight:800;font-size:11px;}
+.lg-tag{color:#F6AD55;background:rgba(246,173,85,.12);border-radius:6px;padding:1px 7px;font-weight:700;}
+.lg-note{max-width:150px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;} .lg-tm{opacity:.7;direction:ltr;}
+.lg-a{flex:none;font-weight:900;font-size:14.5px;} .lg-a.sub{color:var(--sub);}
+.lg-sheet-h{text-align:center;padding:4px 0 12px;} .lg-sheet-h .lg-ic{color:var(--kc);}
+.lg-sheet-a{font-size:28px;font-weight:900;} .lg-sheet-t{color:var(--sub);font-size:13.5px;margin-top:4px;}
+.lg-acts{display:grid;gap:8px;margin-top:10px;} .lg-acts button{width:100%;}
 </style>
 </head>
 <body>
@@ -608,7 +643,7 @@ function openSetupGuide(){
 }
 
 /* ================= BOOTSTRAP ================= */
-const APP_BUILD = 'SOLIX_FINANCE_BUILD_75';
+const APP_BUILD = 'SOLIX_FINANCE_BUILD_76';
 console.log(APP_BUILD);
 
 function cleanStr(s){ return (s||'').replace(/[^\x20-\x7E]/g, '').trim().replace(/\/+$/,''); }
@@ -6719,31 +6754,242 @@ function viewReports(){
 }
 
 /* ================= LEDGER ================= */
+/* ================= BUILD 76: سجل العمليات — متطور + تعديل ================= */
+const LG_E = s => String(s==null?'':s).replace(/[&<>"]/g, c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;'}[c]));
+const LG_KINDS = {
+  sale:     {ic:'🛒', c:'#4FD1C5', g:'sales',  t:'بيع'},
+  debt_pay: {ic:'💳', c:'#68D391', g:'pays',   t:'تسديد دين',        tbl:'debt_payments',        acc:'account', date:'payment_date', sign:1, parent:['sales','sale_id','sales']},
+  bal_sale: {ic:'📱', c:'#9F7AEA', g:'sales',  t:'بيع رصيد'},
+  bal_pay:  {ic:'💳', c:'#68D391', g:'pays',   t:'تسديد بيع رصيد',   tbl:'balance_sale_payments', acc:'account', date:'payment_date', sign:1, parent:['balance_sales','balance_sale_id','balanceSales']},
+  usdt_sale:{ic:'₮',  c:'#26A17B', g:'sales',  t:'بيع USDT'},
+  usdt_usd: {ic:'💵', c:'#26A17B', g:'sales',  t:'بيع USDT — دولار مستلم'},
+  usdt_pay: {ic:'💳', c:'#68D391', g:'pays',   t:'تسديد بيع USDT',   tbl:'usdt_sale_payments',   acc:'account', date:'payment_date', sign:1, parent:['usdt_sales','usdt_sale_id','usdtSales']},
+  usd_buy:  {ic:'⟲',  c:'#00D4FF', g:'usd',    t:'شراء دولار',        tbl:'usd_purchases',        acc:'source_account', date:'purchase_date', sign:-1, amt:'total_paid_lyd'},
+  cash_usd: {ic:'💵', c:'#00D4FF', g:'usd',    t:'شراء دولار كاش',    tbl:'cash_usd_purchases',   acc:'source_account', date:'purchase_date', sign:-1, amt:'total_paid_lyd'},
+  conv:     {ic:'⇄',  c:'#7B61FF', g:'usd',    t:'تحويل كاش ← USDT'},
+  expense:  {ic:'🧾', c:'#F6AD55', g:'out',    t:'مصروف',             tbl:'expenses',             acc:'account', date:'expense_date', sign:-1, amt:'amount'},
+  wdl:      {ic:'👤', c:'#FC8181', g:'out',    t:'سحب شخصي',          tbl:'personal_withdrawals', acc:'source_account', date:'withdrawal_date', sign:-1, amt:'amount'},
+  transfer: {ic:'⇆',  c:'#A0AEC0', g:'move',   t:'تحويل بين الحسابات'},
+};
+const LG_GROUPS = [['all','الكل'],['sales','🛒 مبيعات'],['pays','💳 تسديدات'],['usd','💵 دولار'],['out','🧾 مصروفات'],['move','⇆ تحويلات']];
+const LG_PER = [['1','اليوم'],['7','7 أيام'],['30','30 يوم'],['all','الكل']];
+const LG_ACC_C = {cash:'#68D391', bank:'#63B3ED', phone:'#F6AD55'};
+const lgN = v => Number(v||0);
+const lgSum = (arr, key, id) => (arr||[]).filter(p=>p[key]===id).reduce((a,p)=>a+lgN(p.amount),0);
+
+function lgItems(){
+  const L = [];
+  const push = (k, row, o) => L.push(Object.assign({k, K:LG_KINDS[k], row, id:row.id, ts:row.created_at||''}, o));
+  S.sales.forEach(s=>{
+    const later = lgSum(S.debtPayments,'sale_id',s.id), cash = Math.max(0, lgN(s.paid_amount)-later), rem = lgN(s.remaining_amount);
+    push('sale', s, {date:s.sale_date, name:saleLabel(s)+(s.order_id?' ('+s.order_id+')':''), amount:lgN(s.total_sales_lyd), cash, sign:1, acc:s.payment_account,
+      tag: rem>0.005 ? (s.payment_status==='partial'?'جزئي · باقي '+fmtLYD(rem):'دين') : '', who:s.customer_name});
+  });
+  S.debtPayments.forEach(p=>{ const s = S.sales.find(x=>x.id===p.sale_id);
+    push('debt_pay', p, {date:p.payment_date, name:s?saleLabel(s):'', amount:lgN(p.amount), cash:lgN(p.amount), sign:1, acc:p.account, who:s&&s.customer_name, note:p.note}); });
+  (S.balanceSales||[]).forEach(b=>{
+    const later = lgSum(S.balanceSalePayments,'balance_sale_id',b.id), cash = Math.max(0, lgN(b.paid_amount)-later), rem = lgN(b.remaining_amount);
+    push('bal_sale', b, {date:b.sale_date, name:b.agent_name||'', amount:lgN(b.paid_amount)+rem, cash, sign:1, acc:b.destination_account, tag: rem>0.005?'باقي '+fmtLYD(rem):''});
+  });
+  (S.balanceSalePayments||[]).forEach(p=>{ const b = (S.balanceSales||[]).find(x=>x.id===p.balance_sale_id);
+    push('bal_pay', p, {date:p.payment_date, name:b?b.agent_name||'':'', amount:lgN(p.amount), cash:lgN(p.amount), sign:1, acc:p.account, note:p.note}); });
+  (S.usdtSales||[]).forEach(u=>{
+    const usdPart = lgN(u.usd_received)*lgN(u.usd_rate), later = lgSum(S.usdtSalePayments,'usdt_sale_id',u.id), rem = lgN(u.remaining_amount);
+    const cash = Math.max(0, lgN(u.paid_amount)-usdPart-later);
+    push('usdt_sale', u, {date:u.sale_date, name:(u.customer_name||'')+' · '+(+lgN(u.quantity_usdt).toFixed(2))+' USDT', amount:Math.round((lgN(u.paid_amount)-usdPart)*100)/100+rem, cash, sign:1, acc:u.payment_account, tag: rem>0.005?'باقي '+fmtLYD(rem):''});
+    if(lgN(u.usd_received)>0) push('usdt_usd', u, {id:u.id+'_usd', date:u.sale_date, name:fmtUSD(u.usd_received), amount:Math.round(usdPart*100)/100, cash:0, sign:1, acc:null});
+  });
+  (S.usdtSalePayments||[]).forEach(p=>{ const u = (S.usdtSales||[]).find(x=>x.id===p.usdt_sale_id);
+    push('usdt_pay', p, {date:p.payment_date, name:u?u.customer_name||'':'', amount:lgN(p.amount), cash:lgN(p.amount), sign:1, acc:p.account, note:p.note}); });
+  S.usdPurchases.forEach(p=> push('usd_buy', p, {date:p.purchase_date, name:fmtUSD(p.amount_usd)+' @ '+p.rate, amount:lgN(p.total_paid_lyd), sign:-1, acc:p.source_account, note:p.note}));
+  (S.cashUsdPurchases||[]).forEach(p=> push('cash_usd', p, {date:p.purchase_date, name:fmtUSD(p.amount_usd), amount:lgN(p.total_paid_lyd), sign:-1, acc:p.source_account, note:p.note}));
+  (S.usdConversions||[]).forEach(c=> push('conv', c, {date:c.conversion_date, name:fmtUSD(c.usd_spent)+' → '+c.usdt_received+' USDT', amount:lgN(c.cost_lyd), sign:0, acc:null}));
+  S.transfers.forEach(t=> push('transfer', t, {date:t.transfer_date, name:ACCOUNTS[t.from_account]+' ← '+ACCOUNTS[t.to_account], amount:lgN(t.amount), sign:0, acc:null, note:t.note}));
+  S.expenses.forEach(e=> push('expense', e, {date:e.expense_date, name:e.category||'', amount:lgN(e.amount), sign:-1, acc:e.account, note:e.note}));
+  S.withdrawals.forEach(w=> push('wdl', w, {date:w.withdrawal_date, name:'', amount:lgN(w.amount), sign:-1, acc:w.source_account, note:w.note}));
+  L.forEach(i=>{ if(i.cash==null) i.cash = i.amount; });
+  return L.sort((a,b)=> String(b.date).localeCompare(String(a.date)) || String(b.ts).localeCompare(String(a.ts)));
+}
+function lgTime(ts){ if(!ts) return ''; const d = new Date(ts); if(isNaN(d)) return ''; return d.toLocaleTimeString('en-GB',{hour:'2-digit',minute:'2-digit'}); }
+function lgDayLabel(d){ const t = todayISO(); if(d===t) return 'اليوم'; if(d===dcShift(t,-1)) return 'أمس'; return DC_DAYS_AR[new Date(d+'T12:00:00Z').getUTCDay()]; }
+function lgAccChip(a){ return a ? `<span class="lg-acc" style="--ac:${LG_ACC_C[a]||'#A0AEC0'}">${ACCOUNTS[a]||a}</span>` : ''; }
+function lgAmt(i){ return `${i.sign>0?'+':i.sign<0?'−':''}${fmtLYD(i.amount)}`; }
+
 function viewLedger(){
   const c = document.getElementById('content');
-  const items = [
-    ...S.sales.map(s=>({date:s.sale_date, type:'بيع', name:saleLabel(s)+(s.order_id?' ('+s.order_id+')':''), amount:s.total_sales_lyd, account:s.payment_account, status:s.payment_status, sign:1, color:''})),
-    ...S.debtPayments.map(p=>({date:p.payment_date, type:'تسديد دين', name:'', amount:p.amount, account:p.account, status:'paid', sign:1, color:'green'})),
-    ...S.cashUsdPurchases.map(p=>({date:p.purchase_date, type:'شراء دولار كاش', name:fmtUSD(p.amount_usd), amount:p.total_paid_lyd, account:p.source_account, status:'', sign:-1, color:''})),
-    ...S.usdConversions.map(c=>({date:c.conversion_date, type:'تحويل دولار كاش ← USDT', name:fmtUSD(c.usd_spent)+' → '+c.usdt_received+' USDT', amount:c.cost_lyd, account:'', status:'', sign:0, color:''})),
-    ...S.usdPurchases.map(p=>({date:p.purchase_date, type:'شراء دولار', name:fmtUSD(p.amount_usd), amount:p.total_paid_lyd, account:p.source_account, status:'', sign:-1, color:''})),
-    ...S.transfers.map(t=>({date:t.transfer_date, type:'تحويل', name:ACCOUNTS[t.from_account]+' ← '+ACCOUNTS[t.to_account], amount:t.amount, account:'', status:'', sign:0, color:''})),
-    ...S.expenses.map(e=>({date:e.expense_date, type:'مصروف', name:e.category||'', amount:e.amount, account:e.account, status:'', sign:-1, color:'orange'})),
-    ...S.withdrawals.map(w=>({date:w.withdrawal_date, type:'سحب شخصي', name:'', amount:w.amount, account:w.source_account, status:'', sign:-1, color:''})),
-    ...S.balanceSales.map(b=>({date:b.sale_date, type:'بيع رصيد', name:b.agent_name||'', amount:b.paid_amount, account:b.destination_account, status:b.payment_status, sign:1, color:'green'})),
-    ...S.balanceSalePayments.map(p=>({date:p.payment_date, type:'تسديد بيع رصيد', name:'', amount:p.amount, account:p.account, status:'paid', sign:1, color:'green'})),
-    ...S.usdtSales.map(u=>({date:u.sale_date, type:'بيع USDT', name:u.customer_name||'', amount:Math.round((Number(u.paid_amount)-Number(u.usd_received||0)*Number(u.usd_rate||0))*100)/100, account:u.payment_account, status:u.payment_status, sign:1, color:'green'})),
-    ...S.usdtSales.filter(u=>Number(u.usd_received)>0).map(u=>({date:u.sale_date, type:'بيع USDT — دولار مستلم', name:fmtUSD(u.usd_received), amount:Math.round(Number(u.usd_received)*Number(u.usd_rate)*100)/100, account:'', status:'paid', sign:1, color:'green'})),
-    ...S.usdtSalePayments.map(p=>({date:p.payment_date, type:'تسديد بيع USDT', name:'', amount:p.amount, account:p.account, status:'paid', sign:1, color:'green'})),
-  ].sort((a,b)=> b.date.localeCompare(a.date));
+  const st = S.lg = S.lg || {p:'30', f:'all', q:'', n:120};
+  const all = lgItems();
+  const t = todayISO();
+  const from = st.p==='all' ? '' : dcShift(t, -(Number(st.p)-1));
+  const q = st.q.trim();
+  const list = all.filter(i=> (!from || i.date>=from) && (st.f==='all' || i.K.g===st.f) &&
+    (!q || (i.K.t+' '+(i.name||'')+' '+(i.who||'')+' '+(i.note||'')+' '+(i.tag||'')+' '+Math.round(i.amount)).includes(q)));
+  let inn = 0, out = 0; list.forEach(i=>{ if(i.sign>0) inn += i.cash; else if(i.sign<0) out += i.amount; });
+  // آخر 14 يوم: داخل/طالع
+  const days = []; for(let k=13;k>=0;k--) days.push(dcShift(t,-k));
+  const dm = {}; days.forEach(d=> dm[d]={i:0,o:0});
+  all.forEach(i=>{ const x = dm[i.date]; if(!x || (st.f!=='all' && i.K.g!==st.f)) return; if(i.sign>0) x.i += i.cash; else if(i.sign<0) x.o += i.amount; });
+  const mx = Math.max(1, ...days.map(d=>Math.max(dm[d].i, dm[d].o)));
+  // تجميع حسب اليوم
+  const shown = list.slice(0, st.n), groups = [];
+  shown.forEach(i=>{ let g = groups[groups.length-1]; if(!g || g.d!==i.date){ g = {d:i.date, items:[], net:0}; groups.push(g); } g.items.push(i); g.net += i.sign>0 ? i.cash : i.sign<0 ? -i.amount : 0; });
 
-  if(items.length===0){ c.innerHTML = `<div class="empty">لا توجد عمليات بعد.</div>`; return; }
-  c.innerHTML = `<div class="card">` + items.map(i=>`
-    <div class="list-item">
-      <div class="l"><div class="name">${i.type}${i.name?' — '+i.name:''}</div>
-        <div class="meta">${i.date}${i.account?' · '+ACCOUNTS[i.account]:''}</div></div>
-      <div class="amt ${i.color}">${i.sign>0?'+':i.sign<0?'-':''}${fmtLYD(i.amount)}</div>
-    </div>`).join('') + `</div>`;
+  c.innerHTML = `
+    <div class="lg-hero">
+      <div class="lg-stats">
+        <div><small>داخل</small><b class="green">+${fmtLYD(inn)}</b></div>
+        <div><small>طالع</small><b class="red">−${fmtLYD(out)}</b></div>
+        <div><small>الصافي</small><b class="${inn-out<0?'red':'cy'}">${fmtLYD(inn-out)}</b></div>
+      </div>
+      <div class="lg-chart">${days.map(d=>`<div class="lg-col ${d===t?'today':''}" data-d="${d}" title="${d}">
+        <i class="in" style="height:${dm[d].i/mx*100}%"></i><i class="out" style="height:${dm[d].o/mx*100}%"></i></div>`).join('')}</div>
+      <div class="lg-chart-l"><span>قبل 14 يوم</span><span><i class="dot in"></i>داخل <i class="dot out"></i>طالع</span><span>اليوم</span></div>
+    </div>
+    <div class="lg-search"><span>🔍</span><input id="lg-q" type="search" placeholder="ابحث باسم، منتج، مبلغ…" value="${LG_E(st.q)}"></div>
+    <div class="lg-chips">${LG_PER.map(([v,l])=>`<button data-p="${v}" class="${st.p===v?'on':''}">${l}</button>`).join('')}</div>
+    <div class="lg-chips">${LG_GROUPS.map(([v,l])=>`<button data-f="${v}" class="${st.f===v?'on':''}">${l}</button>`).join('')}</div>
+    ${groups.length ? groups.map(g=>`
+      <div class="lg-day"><span><b>${lgDayLabel(g.d)}</b> <small>${g.d}</small></span><span class="${g.net<0?'red':'green'}">${g.net>=0?'+':'−'}${fmtLYD(Math.abs(g.net))}</span></div>
+      <div class="card lg-card">${g.items.map(i=>`
+        <div class="lg-row" data-i="${LG_E(i.k+'|'+i.id)}">
+          <span class="lg-ic" style="--kc:${i.K.c}">${i.K.ic}</span>
+          <div class="lg-m">
+            <div class="lg-t">${i.K.t}${i.name?' <span>— '+LG_E(i.name)+'</span>':''}</div>
+            <div class="lg-s">${lgAccChip(i.acc)}${i.tag?`<span class="lg-tag">${LG_E(i.tag)}</span>`:''}${i.who&&i.k!=='usdt_sale'?`<span>${LG_E(i.who)}</span>`:''}${i.note?`<span class="lg-note">${LG_E(i.note)}</span>`:''}<span class="lg-tm">${lgTime(i.ts)}</span></div>
+          </div>
+          <div class="lg-a ${i.sign>0?'green':i.sign<0?(i.k==='expense'?'orange':''):'sub'}">${lgAmt(i)}</div>
+        </div>`).join('')}</div>`).join('') : '<div class="card"><div class="empty">ما فيه عمليات بهذا الفلتر.</div></div>'}
+    ${list.length>shown.length?`<button class="secondary" id="lg-more" style="width:100%;margin-top:6px;">عرض المزيد (${list.length-shown.length})</button>`:''}
+  `;
+  const re = () => { const y = window.scrollY; viewLedger(); window.scrollTo(0,y); };
+  c.querySelectorAll('[data-p]').forEach(b=> b.onclick = () => { st.p = b.dataset.p; st.n = 120; viewLedger(); });
+  c.querySelectorAll('[data-f]').forEach(b=> b.onclick = () => { st.f = b.dataset.f; st.n = 120; viewLedger(); });
+  c.querySelectorAll('.lg-col').forEach(b=> b.onclick = () => { st.q = ''; st.p = 'all'; st.n = 120; viewLedger();
+    const el = [...c.querySelectorAll('.lg-day')].find(x=>x.textContent.includes(b.dataset.d)); if(el) el.scrollIntoView({behavior:'smooth', block:'start'}); else toast('ما فيه عمليات '+b.dataset.d); });
+  const qi = document.getElementById('lg-q'); let tm;
+  qi.oninput = () => { clearTimeout(tm); tm = setTimeout(()=>{ st.q = qi.value; st.n = 120; viewLedger(); const n = document.getElementById('lg-q'); n.focus(); n.setSelectionRange(n.value.length, n.value.length); }, 350); };
+  const more = document.getElementById('lg-more'); if(more) more.onclick = () => { st.n += 150; re(); };
+  c.querySelectorAll('[data-i]').forEach(el=> el.onclick = () => { const i = all.find(x=> x.k+'|'+x.id===el.dataset.i); if(i) lgOpen(i); });
+}
+
+function lgOpen(i){
+  const K = i.K, r = i.row;
+  const openers = { sale:()=>openSaleDetail(r.id), bal_sale:()=>openBalanceSaleDetail(r.id), usdt_sale:()=>openUsdtSaleDetail(r.id), usdt_usd:()=>openUsdtSaleDetail(r.id),
+    usd_buy:()=>openUsdPurchaseDetail(r), cash_usd:()=>openCashUsdPurchaseDetail(r), conv:()=>openUsdConversionDetail(r), expense:()=>openExpenseDetail(r), wdl:()=>openWithdrawalDetail(r),
+    debt_pay:()=>{ const s=S.sales.find(x=>x.id===r.sale_id); if(s) openSaleDetail(s.id); },
+    bal_pay:()=>{ if(r.balance_sale_id) openBalanceSaleDetail(r.balance_sale_id); }, usdt_pay:()=>{ if(r.usdt_sale_id) openUsdtSaleDetail(r.usdt_sale_id); } };
+  const canEdit = (K.tbl && (r[K.acc] || i.k==='expense')) || i.k==='transfer';
+  const isPay = !!K.parent;
+  openModal('تفاصيل العملية', `
+    <div class="lg-sheet-h" style="--kc:${K.c}">
+      <span class="lg-ic big">${K.ic}</span>
+      <div class="lg-sheet-a ${i.sign>0?'green':i.sign<0?'red':''}">${lgAmt(i)}</div>
+      <div class="lg-sheet-t">${K.t}${i.name?' — '+LG_E(i.name):''}</div>
+    </div>
+    <div class="card">
+      ${i.acc?`<div class="sub-row" style="margin-top:0;"><span>الحساب</span><span>${lgAccChip(i.acc)}</span></div>`:''}
+      <div class="sub-row"${i.acc?'':' style="margin-top:0;"'}><span>التاريخ</span><span>${lgDayLabel(i.date)} · ${i.date}${i.ts?' · '+lgTime(i.ts):''}</span></div>
+      ${i.tag?`<div class="sub-row"><span>الحالة</span><span class="orange">${LG_E(i.tag)}</span></div>`:''}
+      ${i.who?`<div class="sub-row"><span>الزبون</span><span>${LG_E(i.who)}</span></div>`:''}
+      ${i.note?`<div class="sub-row"><span>ملاحظة</span><span>${LG_E(i.note)}</span></div>`:''}
+    </div>
+    <div class="lg-acts">
+      ${canEdit?`<button class="primary" id="lg-edit">✎ تعديل</button>`:''}
+      ${openers[i.k]?`<button class="secondary" id="lg-full">${isPay?'فتح العملية الأصلية':'التفاصيل الكاملة'}</button>`:''}
+      ${isPay||i.k==='transfer'?`<button class="danger" id="lg-del">حذف ${isPay?'التسديد':'التحويل'}</button>`:''}
+    </div>
+    ${!canEdit && !isPay && i.k!=='transfer' ? '<div class="help">التعديل من التفاصيل الكاملة.</div>' : ''}
+  `, ()=>{
+    const $ = id => document.getElementById(id);
+    if($('lg-full')) $('lg-full').onclick = () => { closeModal(); openers[i.k](); };
+    if($('lg-edit')) $('lg-edit').onclick = () => { closeModal(); i.k==='transfer' ? lgEditTransfer(i) : lgEdit(i); };
+    if($('lg-del')) $('lg-del').onclick = () => isPay ? lgDelPay(i) : lgDelTransfer(i);
+  });
+}
+
+function lgAccPicker(id, cur){
+  return `<div class="qb-accs" id="${id}">${['bank','cash','phone'].map(a=>`<button class="qb-acc ${a===cur?'on':''}" data-a="${a}">${a==='bank'?'🏦':a==='cash'?'💵':'📱'} ${ACCOUNTS[a]}</button>`).join('')}</div>`;
+}
+function lgBindPicker(id){ const box = document.getElementById(id); box.querySelectorAll('[data-a]').forEach(b=> b.onclick = () => { box.querySelectorAll('[data-a]').forEach(x=>x.classList.toggle('on', x===b)); box.dataset.v = b.dataset.a; }); box.dataset.v = (box.querySelector('.on')||{dataset:{}}).dataset.a || ''; }
+async function lgAudit(tbl, id, oldV, newV){ try{ await supa.from('audit_logs').insert({entity_type:tbl, entity_id:id, action:'updated', old_value:oldV, new_value:newV}); }catch(e){} }
+
+function lgEdit(i){
+  const K = i.K, r = i.row, oldAcc = r[K.acc] || null, hasNote = ('note' in r);
+  openModal('تعديل — '+K.t, `
+    <div class="lg-sheet-h" style="--kc:${K.c}"><div class="lg-sheet-a ${i.sign>0?'green':'red'}">${lgAmt(i)}</div><div class="lg-sheet-t">${i.name?LG_E(i.name):''}</div></div>
+    ${oldAcc?`<label class="field">${i.sign>0?'دخلت في حساب':'انخصمت من حساب'}</label>${lgAccPicker('lg-acc', oldAcc)}
+    <div class="help" id="lg-acc-h" style="margin-top:6px;"></div>`:''}
+    <label class="field">التاريخ</label><input id="lg-date" type="date" value="${r[K.date]||''}">
+    ${hasNote?`<label class="field">ملاحظة</label><input id="lg-note" type="text" value="${LG_E(r.note||'')}">`:''}
+    <button class="primary" id="lg-save" style="margin-top:12px;">حفظ التعديل</button>
+  `, ()=>{
+    const $ = id => document.getElementById(id);
+    if(oldAcc){ lgBindPicker('lg-acc'); const box = $('lg-acc'); const hint = () => { const v = box.dataset.v;
+        $('lg-acc-h').innerHTML = v && v!==oldAcc ? `↺ ${fmtLYD(i.amount)} ${i.sign>0?'تنتقل من':'ترجع لـ'} <b>${ACCOUNTS[oldAcc]}</b> ${i.sign>0?'إلى':'وتنخصم من'} <b>${ACCOUNTS[v]}</b>` : ''; };
+      box.addEventListener('click', ()=>setTimeout(hint,0)); }
+    $('lg-save').onclick = async () => {
+      const btn = $('lg-save'); const newAcc = oldAcc ? $('lg-acc').dataset.v : null, newDate = $('lg-date').value, newNote = hasNote ? $('lg-note').value.trim() || null : undefined;
+      const upd = {}; if(oldAcc && newAcc && newAcc!==oldAcc) upd[K.acc] = newAcc; if(newDate && newDate!==r[K.date]) upd[K.date] = newDate; if(hasNote && newNote!==(r.note||null)) upd.note = newNote;
+      if(!Object.keys(upd).length){ closeModal(); return; }
+      btn.disabled = true; btn.textContent = 'جاري الحفظ…';
+      try{
+        const u = await supa.from(K.tbl).update(upd).eq('id', r.id).select('id'); if(u.error) throw u.error; if(!(u.data||[]).length) throw new Error('ما تحفظش — ما فيه صلاحية تعديل.');
+        if(upd[K.acc]){ await bumpBalance(oldAcc, -K.sign*i.amount); await bumpBalance(newAcc, K.sign*i.amount); }
+        await lgAudit(K.tbl, r.id, {[K.acc]:oldAcc, [K.date]:r[K.date], note:r.note||null}, upd);
+        closeModal(); toast('✓ تم التعديل'); await refresh();
+      }catch(e){ btn.disabled = false; btn.textContent = 'حفظ التعديل'; modalErr((e&&e.message)||String(e)); }
+    };
+  });
+}
+
+async function lgDelPay(i){
+  const K = i.K, r = i.row, [ptbl, pkey, sKey] = K.parent;
+  const p = (S[sKey]||[]).find(x=>x.id===r[pkey]);
+  if(!confirm(`حذف تسديد ${fmtLYD(i.amount)}؟\nالمبلغ ينخصم من ${ACCOUNTS[r.account]||''} ويرجع دين على ${p?(p.customer_name||p.agent_name||'العملية'):'العملية'}.`)) return;
+  try{
+    const d = await supa.from(K.tbl).update({deleted:true}).eq('id', r.id).select('id'); if(d.error) throw d.error; if(!(d.data||[]).length) throw new Error('ما انحذفش — ما فيه صلاحية.');
+    if(p){ const paid = Math.max(0, lgN(p.paid_amount)-i.amount), rem = lgN(p.remaining_amount)+i.amount;
+      const u = await supa.from(ptbl).update({paid_amount:Math.round(paid*100)/100, remaining_amount:Math.round(rem*100)/100, payment_status: paid>0.005?'partial':'debt'}).eq('id', p.id); if(u.error) throw u.error; }
+    await bumpBalance(r.account, -i.amount);
+    await lgAudit(K.tbl, r.id, r, {deleted:true});
+    closeModal(); toast('✓ انحذف التسديد'); await refresh();
+  }catch(e){ modalErr((e&&e.message)||String(e)); }
+}
+
+function lgEditTransfer(i){
+  const r = i.row;
+  openModal('تعديل التحويل', `
+    <label class="field">من</label>${lgAccPicker('lg-from', r.from_account)}
+    <label class="field">إلى</label>${lgAccPicker('lg-to', r.to_account)}
+    <div class="grid2"><div><label class="field">المبلغ</label><input id="lg-amt" type="number" step="0.01" value="${r.amount}"></div>
+    <div><label class="field">التاريخ</label><input id="lg-date" type="date" value="${r.transfer_date}"></div></div>
+    <label class="field">ملاحظة</label><input id="lg-note" type="text" value="${LG_E(r.note||'')}">
+    <button class="primary" id="lg-save" style="margin-top:12px;">حفظ التعديل</button>
+  `, ()=>{
+    const $ = id => document.getElementById(id); lgBindPicker('lg-from'); lgBindPicker('lg-to');
+    $('lg-save').onclick = async () => {
+      const f = $('lg-from').dataset.v, t = $('lg-to').dataset.v, a = numVal('lg-amt');
+      if(f===t){ modalErr('الحسابين لازم يكونو مختلفين.'); return; } if(!(a>0)){ modalErr('المبلغ غلط.'); return; }
+      const upd = {from_account:f, to_account:t, amount:a, transfer_date:$('lg-date').value, note:$('lg-note').value.trim()||null};
+      try{
+        const u = await supa.from('transfers').update(upd).eq('id', r.id).select('id'); if(u.error) throw u.error; if(!(u.data||[]).length) throw new Error('ما تحفظش — ما فيه صلاحية تعديل.');
+        await bumpBalance(r.from_account, lgN(r.amount)); await bumpBalance(r.to_account, -lgN(r.amount));
+        await bumpBalance(f, -a); await bumpBalance(t, a);
+        await lgAudit('transfers', r.id, r, upd);
+        closeModal(); toast('✓ تم التعديل'); await refresh();
+      }catch(e){ modalErr((e&&e.message)||String(e)); }
+    };
+  });
+}
+async function lgDelTransfer(i){
+  const r = i.row;
+  if(!confirm(`حذف تحويل ${fmtLYD(r.amount)} من ${ACCOUNTS[r.from_account]} إلى ${ACCOUNTS[r.to_account]}؟ الأرصدة ترجع زي ما كانت.`)) return;
+  try{
+    const d = await supa.from('transfers').delete().eq('id', r.id).select('id'); if(d.error) throw d.error; if(!(d.data||[]).length) throw new Error('ما انحذفش — ما فيه صلاحية.');
+    await bumpBalance(r.from_account, lgN(r.amount)); await bumpBalance(r.to_account, -lgN(r.amount));
+    try{ await supa.from('audit_logs').insert({entity_type:'transfer', entity_id:r.id, action:'deleted', old_value:r}); }catch(e){}
+    closeModal(); toast('✓ انحذف التحويل'); await refresh();
+  }catch(e){ modalErr((e&&e.message)||String(e)); }
 }
 
 /* ================= SETTINGS ================= */
