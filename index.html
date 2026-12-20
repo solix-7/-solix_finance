@@ -608,7 +608,7 @@ function openSetupGuide(){
 }
 
 /* ================= BOOTSTRAP ================= */
-const APP_BUILD = 'SOLIX_FINANCE_BUILD_74';
+const APP_BUILD = 'SOLIX_FINANCE_BUILD_75';
 console.log(APP_BUILD);
 
 function cleanStr(s){ return (s||'').replace(/[^\x20-\x7E]/g, '').trim().replace(/\/+$/,''); }
@@ -3300,7 +3300,7 @@ function dcLastRate(){
 }
 
 /* كل أرقام يوم واحد */
-function dayCloseData(D){
+function dayCloseDataRaw(D){
   const onD = d => String(d||'')===D;
   // اللي انصرف من USDT
   let prodUsd = 0, prodCount = 0;
@@ -3341,7 +3341,7 @@ function realProfitInRange(from){
   let sum = 0, d = from, guard = 0;
   while(d<=t && guard++<400){
     const x = dayCloseData(d);
-    sum += (x.bought>0 || d===t) ? x.realProfit : x.recorded;
+    sum += (x.bought>0 || x.lateCov>0 || d===t) ? x.realProfit : x.recorded;
     d = dcShift(d,1);
   }
   return sum;
@@ -3350,7 +3350,7 @@ function realProfitInRange(from){
 function dayCloseCardHtml(){
   const x = dayCloseData(todayISO());
   if(!x.active){ let any=false; for(let i=1;i<=10;i++){ const h=dayCloseData(dcShift(todayISO(),-i)); if(h.consumed>0 && !h.closed){ any=true; break; } } if(!any) return ''; }
-  const pct = x.consumed>0 ? Math.min(100, x.bought/x.consumed*100) : 100;
+  const pct = x.consumed>0 ? Math.min(100, (x.bought+(x.lateCov||0))/x.consumed*100) : 100;
   return `<div class="card tap dc-card" data-go="dayClose">
     <div class="dc-card-top">
       <span class="dc-orb ${x.closed?'ok':''}">${x.closed?'✓':'⟳'}</span>
@@ -3370,7 +3370,7 @@ function viewDayClose(){
   const c = document.getElementById('content');
   const D = S.dcDate || todayISO();
   const x = dayCloseData(D);
-  const pct = x.consumed>0 ? Math.min(100, x.bought/x.consumed*100) : (x.bought>0?100:0);
+  const pct = x.consumed>0 ? Math.min(100, (x.bought+(x.lateCov||0))/x.consumed*100) : (x.bought>0?100:0);
   const lr = libyanaRate();
   const cashIn = x.split.bank + x.split.cash;
   const allLyd = Math.max(0, cashIn - x.paidLyd);
@@ -3387,7 +3387,9 @@ function viewDayClose(){
       <div class="dc-hero-r">
         <div class="dc-k">انصرف من USDT</div><div class="dc-v">${fmtUSD(x.consumed)}</div>
         <div class="dc-k">اشتريت</div><div class="dc-v cy">${fmtUSD(x.bought)}${x.buyRate?` <small>@ ${(+x.buyRate.toFixed(3))}</small>`:''}</div>
-        ${x.bought-x.consumed>0.005?`<div class="dc-k">💎 ربح محوّل</div><div class="dc-v gr"><span dir="ltr">+${fmtUSD((convertedByDay()[D]||{usd:0}).usd)}</span></div>`:''}
+        ${x.lateCov>0.005?`<div class="dc-k">🔁 تغطّى لاحقاً</div><div class="dc-v gr">${fmtUSD(x.lateCov)} <small>من ${x.lateFrom.map(dcDayName).join('، ')}</small></div>`:''}
+        ${x.spent>0.005?`<div class="dc-k">🔁 سدّد أيام سابقة</div><div class="dc-v cy">${fmtUSD(x.spent)} <small>${x.spentTo.map(dcDayName).join('، ')}</small></div>`:''}
+        ${x.bought-x.consumed-(x.spent||0)>0.005?`<div class="dc-k">💎 ربح محوّل</div><div class="dc-v gr"><span dir="ltr">+${fmtUSD((convertedByDay()[D]||{usd:0}).usd)}</span></div>`:''}
         <div class="dc-k">${x.missing>=0.01?'باقي':'الحالة'}</div><div class="dc-v ${x.missing>=0.01?'red':'gr'}">${x.missing>=0.01?fmtUSD(x.missing):'✓ مكتمل'}</div>
       </div>
     </div>
@@ -3401,7 +3403,7 @@ function viewDayClose(){
     </div>
 
     ${hist.length?`<div class="section-title">📅 الإقفالات السابقة</div>
-    <div class="dc-tl">${hist.map(h=>{ const cv = convertedByDay()[h.D]; const pc = h.consumed>0 ? Math.min(100,h.bought/h.consumed*100) : 100;
+    <div class="dc-tl">${hist.map(h=>{ const cv = convertedByDay()[h.D]; const pc = h.consumed>0 ? Math.min(100,(h.bought+(h.lateCov||0))/h.consumed*100) : 100;
       return `<div class="dc-tl-item ${h.closed?'ok':'bad'}" data-day="${h.D}">
         <div class="dc-tl-top">
           <div><div class="dc-tl-d">${dcDayName(h.D)}</div><div class="dc-tl-date">${h.D}</div></div>
@@ -3409,8 +3411,8 @@ function viewDayClose(){
         </div>
         <div class="dc-bar"><i style="width:${pc}%;"></i></div>
         <div class="dc-tl-bot">
-          <span>انصرف ${fmtUSD(h.consumed)} · اشتريت ${fmtUSD(h.bought)}${h.closed?'':` · <b class="red">باقي ${fmtUSD(h.missing)}</b>`}</span>
-          <span class="${(h.bought>0?h.realProfit:h.recorded)<0?'red':'green'}">${fmtLYD(h.bought>0?h.realProfit:h.recorded)}${cv?` <small dir="ltr">💎+${fmtUSD(cv.usd)}</small>`:''}</span>
+          <span>انصرف ${fmtUSD(h.consumed)} · اشتريت ${fmtUSD(h.bought)}${h.lateCov>0.005?' · 🔁 '+fmtUSD(h.lateCov)+' لاحقاً':''}${h.closed?'':` · <b class="red">باقي ${fmtUSD(h.missing)}</b>`}</span>
+          <span class="${((h.bought>0||h.lateCov>0)?h.realProfit:h.recorded)<0?'red':'green'}">${fmtLYD((h.bought>0||h.lateCov>0)?h.realProfit:h.recorded)}${cv?` <small dir="ltr">💎+${fmtUSD(cv.usd)}</small>`:''}</span>
         </div>
       </div>`; }).join('')}</div>`:''}
 
@@ -3517,7 +3519,7 @@ function convertedByDay(){
   const out = {};
   dates.forEach(d=>{
     const x = dayCloseData(d);
-    const extra = x.bought - x.consumed;
+    const extra = x.bought - x.consumed - (x.spent||0);
     if(extra<=0.005 || !x.buyRate) return;
     const capUsd = Math.max(0, x.realProfit)/x.buyRate;
     const usd = Math.min(extra, capUsd);
@@ -3584,6 +3586,47 @@ function dcTotalsHtml(){
     </div>
     ${T.converted>0.005?`<div class="dc-tot-f"><span>💎 محوّل لدولار</span><b class="cy">${fmtUSD(T.converted)} · ${fmtLYD(T.cvLyd)}</b></div>`:''}
   </div>`;
+}
+
+/* ================= BUILD 75: الشراء الزايد يسدّ الأيام السابقة الناقصة (الأقدم أولاً) ================= */
+function dcAlloc(){
+  const t = todayISO();
+  const key = [S.sales, S.usdPurchases, S.usdtSales, S.expenses, S.balanceSales, t, S.YS];
+  if(S._dcaKey && S._dcaKey.every((k,i)=>k===key[i])) return S._dcaVal;
+  let from = dcShift(t,-45); if(S.YS && S.YS>from) from = S.YS;
+  const out = {}, owe = []; let d = from, g = 0;
+  while(d<=t && g++<100){
+    const x = dayCloseDataRaw(d), a = out[d] = {in:0, inLyd:0, from:[], out:0, to:[]};
+    let extra = x.bought - x.consumed;
+    if(extra>0.005 && x.buyRate){
+      for(const o of owe){
+        if(extra<=0.005) break; if(o.left<=0.005) continue;
+        const q = Math.min(extra, o.left); o.left -= q; extra -= q;
+        const b = out[o.D]; b.in += q; b.inLyd += q*x.buyRate; if(!b.from.includes(d)) b.from.push(d);
+        a.out += q; if(!a.to.includes(o.D)) a.to.push(o.D);
+      }
+    }
+    if(x.missing>=0.01) owe.push({D:d, left:x.missing});
+    d = dcShift(d,1);
+  }
+  S._dcaKey = key; S._dcaVal = out;
+  return out;
+}
+function dayCloseData(D){
+  const x = dayCloseDataRaw(D);
+  const a = dcAlloc()[D];
+  x.lateCov = 0; x.lateFrom = []; x.spent = 0; x.spentTo = [];
+  if(!a) return x;
+  x.spent = a.out; x.spentTo = a.to;
+  if(a.in>0.005){
+    x.lateCov = a.in; x.lateFrom = a.from;
+    x.missing = Math.max(0, x.missing - a.in);
+    const coveredQty = Math.min(x.consumed, x.bought);
+    x.buybackCost = coveredQty*(x.buyRate||0) + a.inLyd + x.missing*x.estRate;
+    x.realProfit = x.split.total - x.lydCost - x.buybackCost;
+    x.closed = x.missing<0.01; x.estimated = x.missing>=0.01;
+  }
+  return x;
 }
 
 /* ================= BUILD 47: باقات ليبيانا تُدفع تكلفتها برصيد ليبيانا ================= */
@@ -3995,7 +4038,7 @@ function prCompute(from, to){
   const R = {from, to, revenue:0, profit:0, consumed:0, bought:0, paid:0, days:[], count:0, storeExp:0, salaries:0};
   prDays(from,to).forEach(d=>{
     const x = dayCloseData(d);
-    const p = x.bought>0 || d===todayISO() ? x.realProfit : x.recorded;
+    const p = x.bought>0 || x.lateCov>0 || d===todayISO() ? x.realProfit : x.recorded;
     R.revenue += x.split.total; R.profit += p; R.consumed += x.consumed; R.bought += x.bought; R.paid += x.paidLyd;
     R.days.push({d, p});
   });
