@@ -542,6 +542,11 @@ button.sm{padding:7px 12px;font-size:12.5px;width:auto;}
 .lg-sheet-h{text-align:center;padding:4px 0 12px;} .lg-sheet-h .lg-ic{color:var(--kc);}
 .lg-sheet-a{font-size:28px;font-weight:900;} .lg-sheet-t{color:var(--sub);font-size:13.5px;margin-top:4px;}
 .lg-acts{display:grid;gap:8px;margin-top:10px;} .lg-acts button{width:100%;}
+/* BUILD 77 */
+.at-card{border-color:rgba(246,173,85,.45)!important;background:linear-gradient(150deg,rgba(246,173,85,.10),transparent)!important;}
+.at-card.on{border-color:rgba(104,211,145,.45)!important;background:linear-gradient(150deg,rgba(104,211,145,.10),transparent)!important;}
+.at-h{display:flex;gap:10px;align-items:center;} .at-ic{font-size:26px;} .at-h b{display:block;font-size:15px;} .at-h small{color:var(--sub);font-size:12px;}
+.at-steps{margin:10px 18px 0 0;padding:0;color:var(--sub);font-size:13px;line-height:1.9;}
 </style>
 </head>
 <body>
@@ -643,7 +648,7 @@ function openSetupGuide(){
 }
 
 /* ================= BOOTSTRAP ================= */
-const APP_BUILD = 'SOLIX_FINANCE_BUILD_76';
+const APP_BUILD = 'SOLIX_FINANCE_BUILD_77';
 console.log(APP_BUILD);
 
 function cleanStr(s){ return (s||'').replace(/[^\x20-\x7E]/g, '').trim().replace(/\/+$/,''); }
@@ -4209,6 +4214,13 @@ const FUND_TAG = '[تمويل]';
 function isFunding(p){ return !!p && String(p.note||'').indexOf(FUND_TAG) >= 0; }
 function fundNote(n){ return String(n||'').replace(FUND_TAG,'').trim(); }
 async function bumpBalance(acc, delta){
+  delta = Math.round(Number(delta)*100)/100; if(!delta) return;
+  if(S._bumpOK!==false){
+    const { error } = await supa.rpc('fn_bump_balance', {p_acc:acc, p_delta:delta});
+    if(!error){ S._bumpOK = true; return; }
+    if(!isMissingFn(error, 'fn_bump_balance')) throw error;
+    S._bumpOK = false;
+  }
   const r = await supa.from('balances').select('*').eq('id', true).single();
   if(r.error) throw r.error;
   const cur = Number(r.data[acc]||0);
@@ -4276,16 +4288,15 @@ function openFundingForm(){
           const u = mode==='direct' ? numVal('fd-dusd') : numVal('fd-usd');
           const l = mode==='direct' ? Math.round(u*r*100)/100 : numVal('fd-lyd');
           if(!(r>0) || !(u>0) || !(l>0)) throw new Error('أدخل السعر والكمية.');
-          await bumpBalance('bank', l);                                   // الفلوس تدخل ثم تطلع لشراء الدولار → الحساب ما يتأثر
-          const { error } = await supa.rpc('fn_buy_usd', {p_amount_usd:u, p_rate:r, p_total_paid_lyd:l, p_source_account:'bank', p_purchase_date:date, p_note:(FUND_TAG+' '+note).trim()});
-          if(error){ await bumpBalance('bank', -l); throw error; }
-          await supa.from('audit_logs').insert({entity_type:'owner_deposit', action:'created', new_value:{kind:mode==='direct'?'usdt_direct':'usdt', amount:l, usd:u, rate:r, account:'bank', date, note}});
+          // الفلوس تدخل ثم تطلع لشراء الدولار → الحساب ما يتأثر
+          await txOps([{op:'bump', acc:'bank', delta:l},
+            {op:'buy_usd', args:{p_amount_usd:u, p_rate:r, p_total_paid_lyd:l, p_source_account:'bank', p_purchase_date:date, p_note:(FUND_TAG+' '+note).trim()}},
+            {op:'insert', table:'audit_logs', row:{entity_type:'owner_deposit', action:'created', new_value:{kind:mode==='direct'?'usdt_direct':'usdt', amount:l, usd:u, rate:r, account:'bank', date, note}}}]);
           if(mode==='usdt'){ try{ localStorage.setItem('sx_p2p_rate', String(r)); }catch(e){} }
         } else {
           const l = numVal('fd-amt');
           if(!(l>0)) throw new Error('أدخل المبلغ.');
-          await bumpBalance(acc, l);
-          await supa.from('audit_logs').insert({entity_type:'owner_deposit', action:'created', new_value:{kind:'lyd', amount:l, account:acc, date, note}});
+          await txOps([{op:'bump', acc, delta:l}, {op:'insert', table:'audit_logs', row:{entity_type:'owner_deposit', action:'created', new_value:{kind:'lyd', amount:l, account:acc, date, note}}}]);
         }
         closeModal(); await refresh(); toast('✓ انضافت لرأس المال');
       }catch(e){ btn.disabled = false; modalErr(e.message||String(e)); }
@@ -4305,9 +4316,8 @@ function openFundingForm(){
         box.innerHTML = `<div class="fd-badge">💼 تمويل من خارج المنظومة — ما ينحسب إرجاع ولا ربح</div>`;
         if(del) del.onclick = async () => {
           if(!confirm('حذف عملية التمويل؟ الدولار ينقص، والمبلغ ما يرجع للحساب لأنه أصلاً من برّا.')) return;
-          const { error } = await supa.rpc('fn_soft_delete_usd_purchase', {p_id:p.id});
-          if(error){ modalErr(error.message); return; }
-          try{ await bumpBalance(p.source_account, -Number(p.total_paid_lyd)); }catch(e){ modalErr(e.message); return; }
+          try{ await txOps([{op:'update', table:'usd_purchases', id:p.id, set:{deleted:true}}, {op:'insert', table:'audit_logs', row:{entity_type:'usd_purchase', entity_id:p.id, action:'deleted', old_value:p}}]); }
+          catch(e){ modalErr(e.message||String(e)); return; }
           closeModal(); await refresh();
         };
       } else {
@@ -4320,10 +4330,9 @@ function openFundingForm(){
         if(!confirm('تحويل هذا الشراء لتمويل من خارج المنظومة؟')) return;
         fb.disabled = true;
         try{
-          await bumpBalance(p.source_account, Number(p.total_paid_lyd));
-          const { error } = await supa.from('usd_purchases').update({note:(FUND_TAG+' '+(p.note||'')).trim()}).eq('id', p.id);
-          if(error){ await bumpBalance(p.source_account, -Number(p.total_paid_lyd)); throw error; }
-          await supa.from('audit_logs').insert({entity_type:'owner_deposit', action:'created', new_value:{kind:'usdt', amount:Number(p.total_paid_lyd), usd:Number(p.amount_usd), rate:Number(p.rate), account:p.source_account, date:p.purchase_date, purchase_id:p.id, converted:true}});
+          await txOps([{op:'bump', acc:p.source_account, delta:Number(p.total_paid_lyd)},
+            {op:'update', table:'usd_purchases', id:p.id, set:{note:(FUND_TAG+' '+(p.note||'')).trim()}},
+            {op:'insert', table:'audit_logs', row:{entity_type:'owner_deposit', action:'created', new_value:{kind:'usdt', amount:Number(p.total_paid_lyd), usd:Number(p.amount_usd), rate:Number(p.rate), account:p.source_account, date:p.purchase_date, purchase_id:p.id, converted:true}}}]);
           closeModal(); await refresh(); toast('✓ صار تمويل خارجي');
         }catch(e){ fb.disabled = false; modalErr(e.message||String(e)); }
       };
@@ -4737,6 +4746,7 @@ async function wdLoad(){
   WD.loaded = true;
 }
 { const _yl = yearLoadHook; yearLoadHook = async function(){ await _yl.apply(this, arguments); try{ await wdLoad(); }catch(e){ debugLog('error','wd: '+(e.message||e)); } }; }
+function wdOp(kind, v){ return {op:'insert', table:'audit_logs', row:{entity_type:'wd', action:kind, new_value:Object.assign({id: Date.now().toString(36)+Math.random().toString(36).slice(2,6)}, v)}}; }
 async function wdAdd(kind, v){
   v = Object.assign({id: Date.now().toString(36)+Math.random().toString(36).slice(2,6)}, v);
   const { error } = await supa.from('audit_logs').insert({entity_type:'wd', action:kind, new_value:v});
@@ -4928,15 +4938,15 @@ function wdForm(kind){
           else {
             const rate = r2w(s.avg*1000)/1000, l = r2w(q*s.avg);
             if(pay==='debt'){
-              await bumpBalance('bank', l);
-              const { error } = await supa.rpc('fn_buy_usd', {p_amount_usd:q, p_rate:rate, p_total_paid_lyd:l, p_source_account:'bank', p_purchase_date:date, p_note:(FUND_TAG+' نقل من محفظة السحب (دين) '+note).trim()});
-              if(error){ await bumpBalance('bank', -l); throw error; }
-              await supa.from('audit_logs').insert({entity_type:'owner_deposit', action:'created', new_value:{kind:'usdt_direct', amount:l, usd:q, rate, account:'bank', date, note:'نقل من محفظة السحب (دين)'}});
+              await txOps([{op:'bump', acc:'bank', delta:l},
+                {op:'buy_usd', args:{p_amount_usd:q, p_rate:rate, p_total_paid_lyd:l, p_source_account:'bank', p_purchase_date:date, p_note:(FUND_TAG+' نقل من محفظة السحب (دين) '+note).trim()}},
+                {op:'insert', table:'audit_logs', row:{entity_type:'owner_deposit', action:'created', new_value:{kind:'usdt_direct', amount:l, usd:q, rate, account:'bank', date, note:'نقل من محفظة السحب (دين)'}}},
+                wdOp('xfer', {date, qty:q, rate, pay:'debt', acc:null, note})]);
             } else {
-              const { error } = await supa.rpc('fn_buy_usd', {p_amount_usd:q, p_rate:rate, p_total_paid_lyd:l, p_source_account:pay, p_purchase_date:date, p_note:('نقل من محفظة السحب '+note).trim()});
-              if(error) throw error;
+              await txOps([{op:'buy_usd', args:{p_amount_usd:q, p_rate:rate, p_total_paid_lyd:l, p_source_account:pay, p_purchase_date:date, p_note:('نقل من محفظة السحب '+note).trim()}},
+                wdOp('xfer', {date, qty:q, rate, pay:'paid', acc:pay, note})]);
             }
-            await wdAdd('xfer', {date, qty:q, rate, pay: pay==='debt'?'debt':'paid', acc: pay==='debt'?null:pay, note});
+            await wdLoad();
             await refresh();
           }
           closeModal(); render(); toast(isSell?'✓ انسجل البيع':'✓ انضاف لرأس مالك');
@@ -4960,9 +4970,10 @@ function wdForm(kind){
         const l = numVal('wd-l'); if(!(l>0) || l > s.myDebt + 0.01) return modalErr('المبلغ لازم يكون بين 0 و '+fmtLYD(s.myDebt));
         const b = $('wd-save'); b.disabled = true;
         try{
-          await bumpBalance(acc, -l);
-          await supa.from('audit_logs').insert({entity_type:'owner_deposit', action:'created', new_value:{kind:'repay', amount:-l, account:acc, date:$('wd-date').value||today, note:'سداد دين نقل من محفظة السحب'}});
-          await wdAdd('mypay', {date:$('wd-date').value||today, lyd:l, acc, note:$('wd-note').value.trim()});
+          await txOps([{op:'bump', acc, delta:-l},
+            {op:'insert', table:'audit_logs', row:{entity_type:'owner_deposit', action:'created', new_value:{kind:'repay', amount:-l, account:acc, date:$('wd-date').value||today, note:'سداد دين نقل من محفظة السحب'}}},
+            wdOp('mypay', {date:$('wd-date').value||today, lyd:l, acc, note:$('wd-note').value.trim()})]);
+          await wdLoad();
           await refresh(); closeModal(); render(); toast('✓ انسدد');
         }catch(e){ b.disabled = false; modalErr(e.message||String(e)); }
       };
@@ -4991,6 +5002,117 @@ function wdForm(kind){
   }
 }
 function wdSummary(){ try{ const s = wdState(); return s.qty>0 ? fmtUSD(s.qty)+' بالمحفظة' : (s.left>0 ? 'أرباح '+fmtLYD(s.left) : 'شراء USDT من الزبائن'); }catch(e){ return ''; } }
+/* ================= BUILD 77: عمليات ذرّية (كلها تنفذ أو ولا شي) ================= */
+const ATOMIC_SQL = `-- SOLIX Finance — حماية العمليات (Build 77)
+-- شغّله مرة وحدة: Supabase → SQL Editor → New query → الصق الكود → Run
+
+create or replace function fn_bump_balance(p_acc text, p_delta numeric) returns numeric
+language plpgsql as $$
+declare v numeric;
+begin
+  if p_acc not in ('cash','bank','phone') then raise exception 'حساب غير معروف: %', p_acc; end if;
+  execute format('update balances set %1$I = round(%1$I + $1, 2), updated_at = now() where id = true returning %1$I', p_acc)
+    into v using p_delta;
+  return v;
+end $$;
+
+create or replace function fn_tx(p_ops jsonb) returns jsonb
+language plpgsql as $$
+declare
+  op jsonb; t text; cols text; n int; v_id uuid; a jsonb; res jsonb := '[]'::jsonb;
+  ok text[] := array['sales','debt_payments','usd_purchases','transfers','expenses','personal_withdrawals',
+    'balance_sales','balance_sale_payments','usdt_sales','usdt_sale_payments','cash_usd_purchases','usd_conversions','audit_logs'];
+begin
+  for op in select value from jsonb_array_elements(p_ops) loop
+    t := op->>'table'; v_id := null; a := op->'args';
+    if t is not null and not (t = any(ok)) then raise exception 'جدول غير مسموح: %', t; end if;
+    case op->>'op'
+      when 'bump' then
+        perform fn_bump_balance(op->>'acc', (op->>'delta')::numeric);
+      when 'update' then
+        select string_agg(quote_ident(k), ',') into cols from jsonb_object_keys(op->'set') k;
+        execute format('update %I set (%s) = (select %s from jsonb_populate_record(null::%I, $1)) where id = $2', t, cols, cols, t)
+          using op->'set', (op->>'id')::uuid;
+        get diagnostics n = row_count;
+        if n = 0 then raise exception 'السجل غير موجود (% %)', t, op->>'id'; end if;
+      when 'insert' then
+        select string_agg(quote_ident(k), ',') into cols from jsonb_object_keys(op->'row') k;
+        execute format('insert into %I (%s) select %s from jsonb_populate_record(null::%I, $1) returning id', t, cols, cols, t)
+          into v_id using op->'row';
+      when 'delete' then
+        execute format('delete from %I where id = $1', t) using (op->>'id')::uuid;
+        get diagnostics n = row_count;
+        if n = 0 then raise exception 'السجل غير موجود (% %)', t, op->>'id'; end if;
+      when 'buy_usd' then
+        v_id := fn_buy_usd((a->>'p_amount_usd')::numeric, (a->>'p_rate')::numeric, (a->>'p_total_paid_lyd')::numeric,
+          a->>'p_source_account', (a->>'p_purchase_date')::date, a->>'p_note');
+      when 'delete_usdt_sale' then
+        perform fn_delete_usdt_sale((a->>'p_id')::uuid);
+      when 'add_usdt_sale' then
+        perform fn_add_usdt_sale(
+          p_quantity_usdt => (a->>'p_quantity_usdt')::numeric, p_cost_rate => (a->>'p_cost_rate')::numeric,
+          p_sell_rate => (a->>'p_sell_rate')::numeric, p_total_sales_lyd => (a->>'p_total_sales_lyd')::numeric,
+          p_payment_status => a->>'p_payment_status', p_payment_account => a->>'p_payment_account',
+          p_customer_name => a->>'p_customer_name', p_customer_phone => a->>'p_customer_phone', p_notes => a->>'p_notes',
+          p_paid_amount => (a->>'p_paid_amount')::numeric, p_sale_date => (a->>'p_sale_date')::date,
+          p_usd_received => (a->>'p_usd_received')::numeric, p_usd_rate => (a->>'p_usd_rate')::numeric);
+      else raise exception 'عملية غير معروفة: %', op->>'op';
+    end case;
+    res := res || jsonb_build_array(v_id);
+  end loop;
+  return res;
+end $$;
+
+notify pgrst, 'reload schema';
+`;
+
+function isMissingFn(e, name){
+  const m = String((e && (e.message||'')) + ' ' + (e && e.code || ''));
+  return /PGRST202|42883/.test(m) || (name ? new RegExp(name+'.*(does not exist|not find)|(not find|does not exist).*'+name, 'i').test(m) : /Could not find the function/i.test(m));
+}
+async function txFallback(ops){
+  const out = [];
+  for(const o of ops){
+    let id = null, r;
+    if(o.op==='bump'){ await bumpBalance(o.acc, o.delta); }
+    else if(o.op==='update'){ r = await supa.from(o.table).update(o.set).eq('id', o.id).select('id'); if(r.error) throw r.error; if(!(r.data||[]).length) throw new Error('ما تحفظش ('+o.table+')'); }
+    else if(o.op==='insert'){ r = await supa.from(o.table).insert(o.row).select('id'); if(r.error) throw r.error; id = r.data && r.data[0] ? r.data[0].id : null; }
+    else if(o.op==='delete'){ r = await supa.from(o.table).delete().eq('id', o.id).select('id'); if(r.error) throw r.error; if(!(r.data||[]).length) throw new Error('ما انحذفش ('+o.table+')'); }
+    else if(o.op==='buy_usd'){ r = await supa.rpc('fn_buy_usd', o.args); if(r.error) throw r.error; id = r.data||null; }
+    else if(o.op==='add_usdt_sale'){ r = await supa.rpc('fn_add_usdt_sale', o.args); if(r.error) throw r.error; }
+    else if(o.op==='delete_usdt_sale'){ r = await supa.rpc('fn_delete_usdt_sale', o.args); if(r.error) throw r.error; }
+    out.push(id);
+  }
+  return out;
+}
+/* ينفذ قائمة عمليات مرة وحدة في Supabase. لو كود الحماية مش مركّب → ينفذها وحدة وحدة (زي قبل) */
+async function txOps(ops){
+  ops = ops.filter(Boolean).map(o=> o.op==='bump' ? Object.assign({}, o, {delta: Math.round(Number(o.delta)*100)/100}) : o).filter(o=> o.op!=='bump' || o.delta!==0);
+  if(S._txOK!==false){
+    const { data, error } = await supa.rpc('fn_tx', {p_ops: ops});
+    if(!error){ S._txOK = true; return data||[]; }
+    if(!isMissingFn(error, 'fn_tx')) throw error;
+    S._txOK = false;
+  }
+  return txFallback(ops);
+}
+async function atomicStatus(){
+  try{ const { error } = await supa.rpc('fn_tx', {p_ops: []}); S._txOK = !error ? true : (isMissingFn(error,'fn_tx') ? false : S._txOK); }catch(e){}
+  return S._txOK===true;
+}
+function atomicCardHtml(){
+  const on = S._txOK===true;
+  return `<div class="card at-card ${on?'on':''}">
+    <div class="at-h"><span class="at-ic">${on?'🛡️':'⚠️'}</span><div><b>حماية العمليات</b><small id="at-st">${on?'مفعّلة — أي عملية فيها كذا خطوة تنحفظ كاملة أو ما تنحفظ أبداً':'غير مفعّلة — شغّل الكود مرة وحدة في Supabase'}</small></div></div>
+    ${on?'':`<ol class="at-steps"><li>اضغط <b>نسخ الكود</b></li><li>افتح Supabase ← <b>SQL Editor</b> ← <b>New query</b></li><li>الصق واضغط <b>Run</b></li><li>ارجع هنا واضغط <b>فحص</b></li></ol>`}
+    <div class="grid2" style="margin-top:10px;"><button class="secondary" id="at-copy">📋 نسخ الكود</button><button class="secondary" id="at-check">↻ فحص</button></div>
+  </div>`;
+}
+function bindAtomicCard(){
+  const cp = document.getElementById('at-copy'), ck = document.getElementById('at-check');
+  if(cp) cp.onclick = async () => { try{ await navigator.clipboard.writeText(ATOMIC_SQL); toast('✓ انسخ الكود'); }catch(e){ openModal('كود SQL', `<textarea style="width:100%;height:60vh;direction:ltr;font-size:11px;">${ATOMIC_SQL.replace(/</g,'&lt;')}</textarea>`); } };
+  if(ck) ck.onclick = async () => { ck.disabled = true; S._txOK = undefined; const on = await atomicStatus(); toast(on?'🛡️ الحماية مفعّلة':'⚠️ لسه مش مفعّلة', on?'':'bad'); if(S.view==='settings') viewSettings(); };
+}
 
 async function moveCategory(name, dir){
   const cats = productCategories().filter(c=>c.name!==UNCATEGORIZED).map(c=>c.name);
@@ -6138,12 +6260,19 @@ function openUsdtSaleForm(edit){
       if(remaining>0 && !cname){ modalErr('اسم العميل مطلوب للدين أو الدفع الجزئي.'); return; }
       const account = paidLyd>0 ? document.getElementById('us-account').value : null;
       const finalStatus = remaining<=0 ? 'paid' : (paidLyd+usdVal>0 ? 'partial' : 'debt');
-      const { error } = await supa.rpc('fn_add_usdt_sale', {
+      const usArgs = {
         p_quantity_usdt: qty, p_cost_rate: costRate, p_sell_rate: sellRate||null, p_total_sales_lyd: total,
         p_payment_status: finalStatus, p_payment_account: account, p_customer_name: cname, p_customer_phone: cphone,
         p_notes: notes, p_paid_amount: paidLyd, p_sale_date: date,
         p_usd_received: usd, p_usd_rate: usd>0 ? usdRate : null
-      });
+      };
+      if(edit && S._txOK!==false){
+        let done = false;
+        try{ await txOps([{op:'delete_usdt_sale', args:{p_id: edit.id}}, {op:'add_usdt_sale', args:usArgs}]); done = true; }
+        catch(e){ if(!isMissingFn(e, 'fn_add_usdt_sale') && !isMissingFn(e, 'fn_delete_usdt_sale')){ modalErr('رفض من قاعدة البيانات (Supabase): '+(e.message||e)); return; } }
+        if(done){ closeModal(); await refresh(); toast('✓ تم تعديل العملية'); return; }
+      }
+      const { error } = await supa.rpc('fn_add_usdt_sale', usArgs);
       if(error){ modalErr('رفض من قاعدة البيانات (Supabase): '+error.message); return; }
       if(edit){
         const { error: e2 } = await supa.rpc('fn_delete_usdt_sale', {p_id: edit.id});
@@ -6911,7 +7040,7 @@ function lgAccPicker(id, cur){
   return `<div class="qb-accs" id="${id}">${['bank','cash','phone'].map(a=>`<button class="qb-acc ${a===cur?'on':''}" data-a="${a}">${a==='bank'?'🏦':a==='cash'?'💵':'📱'} ${ACCOUNTS[a]}</button>`).join('')}</div>`;
 }
 function lgBindPicker(id){ const box = document.getElementById(id); box.querySelectorAll('[data-a]').forEach(b=> b.onclick = () => { box.querySelectorAll('[data-a]').forEach(x=>x.classList.toggle('on', x===b)); box.dataset.v = b.dataset.a; }); box.dataset.v = (box.querySelector('.on')||{dataset:{}}).dataset.a || ''; }
-async function lgAudit(tbl, id, oldV, newV){ try{ await supa.from('audit_logs').insert({entity_type:tbl, entity_id:id, action:'updated', old_value:oldV, new_value:newV}); }catch(e){} }
+function lgAuditOp(tbl, id, action, oldV, newV){ return {op:'insert', table:'audit_logs', row:{entity_type:tbl, entity_id:id, action, old_value:oldV, new_value:newV}}; }
 
 function lgEdit(i){
   const K = i.K, r = i.row, oldAcc = r[K.acc] || null, hasNote = ('note' in r);
@@ -6933,9 +7062,9 @@ function lgEdit(i){
       if(!Object.keys(upd).length){ closeModal(); return; }
       btn.disabled = true; btn.textContent = 'جاري الحفظ…';
       try{
-        const u = await supa.from(K.tbl).update(upd).eq('id', r.id).select('id'); if(u.error) throw u.error; if(!(u.data||[]).length) throw new Error('ما تحفظش — ما فيه صلاحية تعديل.');
-        if(upd[K.acc]){ await bumpBalance(oldAcc, -K.sign*i.amount); await bumpBalance(newAcc, K.sign*i.amount); }
-        await lgAudit(K.tbl, r.id, {[K.acc]:oldAcc, [K.date]:r[K.date], note:r.note||null}, upd);
+        await txOps([{op:'update', table:K.tbl, id:r.id, set:upd},
+          upd[K.acc] && {op:'bump', acc:oldAcc, delta:-K.sign*i.amount}, upd[K.acc] && {op:'bump', acc:newAcc, delta:K.sign*i.amount},
+          lgAuditOp(K.tbl, r.id, 'updated', {[K.acc]:oldAcc, [K.date]:r[K.date], note:r.note||null}, upd)]);
         closeModal(); toast('✓ تم التعديل'); await refresh();
       }catch(e){ btn.disabled = false; btn.textContent = 'حفظ التعديل'; modalErr((e&&e.message)||String(e)); }
     };
@@ -6947,11 +7076,10 @@ async function lgDelPay(i){
   const p = (S[sKey]||[]).find(x=>x.id===r[pkey]);
   if(!confirm(`حذف تسديد ${fmtLYD(i.amount)}؟\nالمبلغ ينخصم من ${ACCOUNTS[r.account]||''} ويرجع دين على ${p?(p.customer_name||p.agent_name||'العملية'):'العملية'}.`)) return;
   try{
-    const d = await supa.from(K.tbl).update({deleted:true}).eq('id', r.id).select('id'); if(d.error) throw d.error; if(!(d.data||[]).length) throw new Error('ما انحذفش — ما فيه صلاحية.');
-    if(p){ const paid = Math.max(0, lgN(p.paid_amount)-i.amount), rem = lgN(p.remaining_amount)+i.amount;
-      const u = await supa.from(ptbl).update({paid_amount:Math.round(paid*100)/100, remaining_amount:Math.round(rem*100)/100, payment_status: paid>0.005?'partial':'debt'}).eq('id', p.id); if(u.error) throw u.error; }
-    await bumpBalance(r.account, -i.amount);
-    await lgAudit(K.tbl, r.id, r, {deleted:true});
+    const paid = p ? Math.max(0, lgN(p.paid_amount)-i.amount) : 0, rem = p ? lgN(p.remaining_amount)+i.amount : 0;
+    await txOps([{op:'update', table:K.tbl, id:r.id, set:{deleted:true}},
+      p && {op:'update', table:ptbl, id:p.id, set:{paid_amount:Math.round(paid*100)/100, remaining_amount:Math.round(rem*100)/100, payment_status: paid>0.005?'partial':'debt'}},
+      {op:'bump', acc:r.account, delta:-i.amount}, lgAuditOp(K.tbl, r.id, 'deleted', r, {deleted:true})]);
     closeModal(); toast('✓ انحذف التسديد'); await refresh();
   }catch(e){ modalErr((e&&e.message)||String(e)); }
 }
@@ -6972,10 +7100,9 @@ function lgEditTransfer(i){
       if(f===t){ modalErr('الحسابين لازم يكونو مختلفين.'); return; } if(!(a>0)){ modalErr('المبلغ غلط.'); return; }
       const upd = {from_account:f, to_account:t, amount:a, transfer_date:$('lg-date').value, note:$('lg-note').value.trim()||null};
       try{
-        const u = await supa.from('transfers').update(upd).eq('id', r.id).select('id'); if(u.error) throw u.error; if(!(u.data||[]).length) throw new Error('ما تحفظش — ما فيه صلاحية تعديل.');
-        await bumpBalance(r.from_account, lgN(r.amount)); await bumpBalance(r.to_account, -lgN(r.amount));
-        await bumpBalance(f, -a); await bumpBalance(t, a);
-        await lgAudit('transfers', r.id, r, upd);
+        await txOps([{op:'update', table:'transfers', id:r.id, set:upd},
+          {op:'bump', acc:r.from_account, delta:lgN(r.amount)}, {op:'bump', acc:r.to_account, delta:-lgN(r.amount)},
+          {op:'bump', acc:f, delta:-a}, {op:'bump', acc:t, delta:a}, lgAuditOp('transfers', r.id, 'updated', r, upd)]);
         closeModal(); toast('✓ تم التعديل'); await refresh();
       }catch(e){ modalErr((e&&e.message)||String(e)); }
     };
@@ -6985,9 +7112,8 @@ async function lgDelTransfer(i){
   const r = i.row;
   if(!confirm(`حذف تحويل ${fmtLYD(r.amount)} من ${ACCOUNTS[r.from_account]} إلى ${ACCOUNTS[r.to_account]}؟ الأرصدة ترجع زي ما كانت.`)) return;
   try{
-    const d = await supa.from('transfers').delete().eq('id', r.id).select('id'); if(d.error) throw d.error; if(!(d.data||[]).length) throw new Error('ما انحذفش — ما فيه صلاحية.');
-    await bumpBalance(r.from_account, lgN(r.amount)); await bumpBalance(r.to_account, -lgN(r.amount));
-    try{ await supa.from('audit_logs').insert({entity_type:'transfer', entity_id:r.id, action:'deleted', old_value:r}); }catch(e){}
+    await txOps([{op:'delete', table:'transfers', id:r.id},
+      {op:'bump', acc:r.from_account, delta:lgN(r.amount)}, {op:'bump', acc:r.to_account, delta:-lgN(r.amount)}, lgAuditOp('transfer', r.id, 'deleted', r, null)]);
     closeModal(); toast('✓ انحذف التحويل'); await refresh();
   }catch(e){ modalErr((e&&e.message)||String(e)); }
 }
@@ -7003,6 +7129,7 @@ function viewSettings(){
   const settings = S.settings;
   const balances = S.balances;
   c.innerHTML = `
+    ${atomicCardHtml()}
     <div class="section-title">سعر الصرف الاحتياطي</div>
     <div class="card">
       <div class="help">تكلفة المبيعات تُحسب تلقائيًا من متوسط تكلفة الدولار الفعلي (من صفحة الدولار). هذا السعر يُستخدم فقط كبديل مؤقت قبل أي عملية شراء دولار مسجلة.</div>
@@ -7095,6 +7222,7 @@ function viewSettings(){
     await supa.from('audit_logs').insert({entity_type:'settings', action:'updated', old_value:{initial_capital_usd:oldVal}, new_value:{initial_capital_usd:v}});
     await refresh();
   };
+  bindAtomicCard(); if(S._txOK===undefined) atomicStatus().then(()=>{ if(S.view==='settings' && document.getElementById('at-st')) viewSettings(); });
   document.getElementById('s-bal-save').onclick = async () => {
     const cash = Number(document.getElementById('s-cash').value)||0;
     const bank = Number(document.getElementById('s-bank').value)||0;
