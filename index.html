@@ -669,7 +669,7 @@ function openSetupGuide(){
 }
 
 /* ================= BOOTSTRAP ================= */
-const APP_BUILD = 'SOLIX_FINANCE_BUILD_78';
+const APP_BUILD = 'SOLIX_FINANCE_BUILD_79';
 console.log(APP_BUILD);
 
 function cleanStr(s){ return (s||'').replace(/[^\x20-\x7E]/g, '').trim().replace(/\/+$/,''); }
@@ -5188,7 +5188,7 @@ function hcChecks(){
   if(over.length) add('over','red','💳', over.length+' عملية تسديداتها أكثر من المدفوع','غالباً تسديد مكرر', over);
 
   // 5) مبيعات بتكلفة صفر (آخر 30 يوم)
-  const zero = S.sales.filter(s=> s.sale_date>=m30 && !(hcN(s.cost_lyd)>0) && !(hcN(s.cost_usd)>0)).map(sale);
+  const zero = S.sales.filter(s=> s.sale_date>=m30 && !(hcN(s.cost_lyd)>0) && !(hcN(s.cost_usd)>0) && !(hcN(s.visa_usd)>0) && !(hcN(s.balance_units)>0) && !(hcN(s.cost_lyd_direct)>0) && hcN(s.profit_lyd) >= hcN(s.total_sales_lyd)-0.01).map(sale);
   if(zero.length) add('zero','amber','0️⃣', zero.length+' بيع بدون تكلفة','الربح فيها منفوخ — حط تكلفة المنتج وعدّل البيع', zero);
   else add('zero','ok','0️⃣','كل المبيعات لها تكلفة','');
 
