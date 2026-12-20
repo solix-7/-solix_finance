@@ -547,6 +547,27 @@ button.sm{padding:7px 12px;font-size:12.5px;width:auto;}
 .at-card.on{border-color:rgba(104,211,145,.45)!important;background:linear-gradient(150deg,rgba(104,211,145,.10),transparent)!important;}
 .at-h{display:flex;gap:10px;align-items:center;} .at-ic{font-size:26px;} .at-h b{display:block;font-size:15px;} .at-h small{color:var(--sub);font-size:12px;}
 .at-steps{margin:10px 18px 0 0;padding:0;color:var(--sub);font-size:13px;line-height:1.9;}
+/* BUILD 78: صحة الحسابات */
+.hc-hero{display:flex;align-items:center;gap:16px;}
+.hc-ring{width:96px;height:96px;border-radius:50%;flex:none;display:grid;place-items:center;background:conic-gradient(var(--hc) calc(var(--p)*1%),rgba(255,255,255,.08) 0);}
+.hc-ring>div{width:78px;height:78px;border-radius:50%;background:var(--card);display:grid;place-items:center;align-content:center;text-align:center;}
+.hc-ring b{font-size:22px;font-weight:900;color:var(--hc);} .hc-ring small{font-size:9.5px;color:var(--sub);}
+.hc-hero-r b{display:block;font-size:16px;} .hc-hero-r small{color:var(--sub);font-size:12px;}
+.hc-row{display:grid;grid-template-columns:1fr 110px;gap:4px 10px;align-items:center;padding:10px 0;border-bottom:1px solid rgba(255,255,255,.06);}
+.hc-l{display:flex;gap:8px;align-items:center;} .hc-ai{font-size:22px;} .hc-l b{display:block;font-size:14px;} .hc-l small{color:var(--sub);font-size:11.5px;}
+.hc-row input{margin:0!important;padding:10px!important;text-align:center;}
+.hc-d{grid-column:2;text-align:center;font-weight:800;font-size:12.5px;min-height:0;}
+.hc-chk{display:flex;gap:8px;align-items:center;margin-top:12px;font-size:13px;color:var(--sub);} .hc-chk input{width:auto!important;margin:0!important;}
+.hc-hist{padding:6px 14px!important;}
+.hc-h{display:flex;justify-content:space-between;gap:10px;padding:10px 0;border-bottom:1px solid rgba(255,255,255,.05);font-size:13px;} .hc-h:last-child{border:none;}
+.hc-h small{color:var(--sub);font-size:11px;} .hc-hn{color:var(--sub);font-size:11.5px;margin-top:2px;}
+.hc-hd{display:flex;flex-direction:column;align-items:flex-end;gap:2px;font-weight:800;font-size:12.5px;}
+.hc-list{padding:4px 12px!important;}
+.hc-item{display:flex;gap:10px;align-items:center;padding:12px 0;border-bottom:1px solid rgba(255,255,255,.05);cursor:pointer;} .hc-item:last-child{border:none;}
+.hc-st{width:26px;height:26px;border-radius:50%;display:grid;place-items:center;font-weight:900;font-size:13px;flex:none;}
+.hc-item.hc-ok .hc-st{background:rgba(104,211,145,.15);color:#68D391;} .hc-item.hc-amber .hc-st{background:rgba(246,173,85,.18);color:#F6AD55;} .hc-item.hc-red .hc-st{background:rgba(252,129,129,.18);color:#FC8181;}
+.hc-item.hc-ok{opacity:.75;} .hc-m{flex:1;min-width:0;} .hc-m b{display:block;font-size:13.5px;} .hc-m small{display:block;color:var(--sub);font-size:11.5px;margin-top:2px;}
+.hc-go{color:var(--sub);font-size:20px;}
 </style>
 </head>
 <body>
@@ -648,7 +669,7 @@ function openSetupGuide(){
 }
 
 /* ================= BOOTSTRAP ================= */
-const APP_BUILD = 'SOLIX_FINANCE_BUILD_77';
+const APP_BUILD = 'SOLIX_FINANCE_BUILD_78';
 console.log(APP_BUILD);
 
 function cleanStr(s){ return (s||'').replace(/[^\x20-\x7E]/g, '').trim().replace(/\/+$/,''); }
@@ -913,12 +934,12 @@ function render(){
   const views = {
     dashboard: viewDashboard, sales: viewSales, products: viewProducts, usd: viewUsd,
     balances: viewBalances, debts: viewDebts, expenses: viewExpenses, withdrawals: viewWithdrawals,
-    reports: viewReports, ledger: viewLedger, settings: viewSettings, balanceSales: viewBalanceSales, visa: viewVisa, salaries: viewSalaries, dayClose: viewDayClose, yearClose: viewYearClose, photoReport: viewPhotoReport, alerts: viewAlerts, siteOrders: viewSiteOrders, withdraw: viewWithdraw,
+    reports: viewReports, ledger: viewLedger, settings: viewSettings, balanceSales: viewBalanceSales, visa: viewVisa, salaries: viewSalaries, dayClose: viewDayClose, yearClose: viewYearClose, photoReport: viewPhotoReport, alerts: viewAlerts, siteOrders: viewSiteOrders, withdraw: viewWithdraw, health: viewHealth,
     usdtSales: viewUsdtSales, charts: viewCharts, cashUsd: viewCashUsd,
   };
   const titleMap = {dashboard:'SOLIX Finance', sales:'المبيعات', products:'المنتجات', usd:'رأس المال بالدولار',
     balances:'أرصدة الدينار', debts:'الديون', expenses:'مصروفات المتجر', withdrawals:'السحوبات الشخصية',
-    reports:'التقارير', ledger:'سجل العمليات', settings:'الإعدادات', balanceSales:'محفظة رصيد ليبيانا', visa:'محفظة الفيزا', salaries:'الرواتب', dayClose:'إقفال اليوم', yearClose:'الجرد السنوي', photoReport:'تقرير مصوّر', alerts:'التنبيهات', siteOrders:'طلبات الموقع', withdraw:'خدمة السحب',
+    reports:'التقارير', ledger:'سجل العمليات', settings:'الإعدادات', balanceSales:'محفظة رصيد ليبيانا', visa:'محفظة الفيزا', salaries:'الرواتب', dayClose:'إقفال اليوم', yearClose:'الجرد السنوي', photoReport:'تقرير مصوّر', alerts:'التنبيهات', siteOrders:'طلبات الموقع', withdraw:'خدمة السحب', health:'صحة الحسابات',
     usdtSales:'بيع USDT', charts:'الرسوم البيانية', cashUsd:'الدولار الكاش'};
   const showBack = S.view !== 'dashboard';
   app.innerHTML = `
@@ -3202,6 +3223,7 @@ function drawerSections(){
       {v:'products', icon:ic('📦','linear-gradient(140deg,#00D4FF,#006C99)'), t:'المنتجات', s:S.products.filter(p=>p.active).length+' فئة'},
       {v:'dayClose', icon:ic('⟲','linear-gradient(140deg,#00D4FF,#7B61FF)'), t:'إقفال اليوم', s:(()=>{ const x=dayCloseData(todayISO()); return x.missing>=0.01?'باقي '+fmtUSD(x.missing):'✓ مقفل'; })(), cls:''},
       {v:'usdtSales', icon:ic('💱','linear-gradient(140deg,#26A17B,#0D5C3E)'), t:'بيع USDT', s:S.usdtSales.filter(u=>u.sale_date>=m).length+' هذا الشهر'},
+      {v:'health', icon:ic('🩺','linear-gradient(140deg,#68D391,#1F6F4A)'), t:'صحة الحسابات', s:(typeof hcSummary==='function'?hcSummary():'')},
       {v:'siteOrders', icon:ic('🛒','linear-gradient(140deg,#00D4FF,#0A5C8A)'), t:'طلبات الموقع', s:(()=>{ const n = typeof soCount==='function' ? soCount() : 0; return n? n+' بانتظار التسجيل' : '✓ كلها مسجّلة'; })(), badge:(typeof soCount==='function' ? soCount() : 0), cls:''},
       {v:'withdraw', icon:ic('💸','linear-gradient(140deg,#FF6B9D,#7A1F4A)'), t:'خدمة السحب', s:(typeof wdSummary==='function'?wdSummary():'')},
       {v:'debts', icon:ic('🧾','linear-gradient(140deg,#FF2D55,#7A0A22)'), t:'الديون', s:fmtLYD(totalDebtRemaining()), cls: totalDebtRemaining()>0?'red':''},
@@ -3249,7 +3271,7 @@ function openDrawer(){
 function usdWacState(){
   const ev = [];
   const k = (d,c) => String(d||'')+'|'+String(c||'');
-  S.usdPurchases.forEach(p=> ev.push({key:k(p.purchase_date,p.created_at), q:+p.amount_usd, lyd:+p.amount_usd*+p.rate}));
+  S.usdPurchases.forEach(p=> ev.push({key:k(p.purchase_date,p.created_at), q:+p.amount_usd, lyd:(+p.total_paid_lyd>0 ? +p.total_paid_lyd : +p.amount_usd*+p.rate)}));
   S.usdConversions.forEach(c=> ev.push({key:k(c.conversion_date,c.created_at), q:+c.usdt_received, lyd:+c.cost_lyd}));
   S.sales.forEach(s=>{ if(s.cost_currency!=='LYD'){ const q=+(s.cost_usd||0)*+s.quantity; if(q>0) ev.push({key:k(s.sale_date,s.created_at), q:-q}); } });
   S.usdtSales.forEach(u=> ev.push({key:k(u.sale_date,u.created_at), q:-(+u.quantity_usdt)}));
@@ -5113,6 +5135,174 @@ function bindAtomicCard(){
   if(cp) cp.onclick = async () => { try{ await navigator.clipboard.writeText(ATOMIC_SQL); toast('✓ انسخ الكود'); }catch(e){ openModal('كود SQL', `<textarea style="width:100%;height:60vh;direction:ltr;font-size:11px;">${ATOMIC_SQL.replace(/</g,'&lt;')}</textarea>`); } };
   if(ck) ck.onclick = async () => { ck.disabled = true; S._txOK = undefined; const on = await atomicStatus(); toast(on?'🛡️ الحماية مفعّلة':'⚠️ لسه مش مفعّلة', on?'':'bad'); if(S.view==='settings') viewSettings(); };
 }
+/* ================= BUILD 78: صحة الحسابات + الجرد ================= */
+const HC_ACC = [['bank','🏦','البنك','د.ل'],['cash','💵','الكاش','د.ل'],['phone','📱','رصيد ليبيانا','وحدة']];
+const hcN = v => Number(v||0);
+const hcR = v => Math.round(v*100)/100;
+function hcFmt(a, v){ return a==='phone' ? fmtUnits(v) : fmtLYD(v); }
+
+async function hcLoadCounts(){
+  const r = await supa.from('audit_logs').select('id,created_at,new_value').eq('entity_type','count').order('created_at',{ascending:false}).limit(30);
+  S.counts = r.error ? [] : (r.data||[]).map(x=>Object.assign({at:x.created_at, lid:x.id}, x.new_value||{}));
+  try{ if(S.counts[0]) localStorage.setItem('sx_last_count', S.counts[0].date||S.counts[0].at.slice(0,10)); }catch(e){}
+  return S.counts;
+}
+function hcLastCountDate(){ const c = (S.counts||[])[0]; if(c) return c.date || String(c.at).slice(0,10); try{ return localStorage.getItem('sx_last_count')||null; }catch(e){ return null; } }
+function hcDaysSince(d){ if(!d) return null; return Math.round((new Date(todayISO()+'T12:00:00Z') - new Date(d+'T12:00:00Z'))/864e5); }
+
+/* فحوصات سلامة البيانات */
+function hcChecks(){
+  const C = [], t = todayISO(), m30 = dcShift(t,-30);
+  const add = (id, lvl, ic, title, sub, items) => C.push({id, lvl, ic, t:title, s:sub, items:items||[]});
+  const sale = s => ({l:saleLabel(s)+' · '+s.sale_date+(s.customer_name?' · '+s.customer_name:''), v:fmtLYD(s.total_sales_lyd), go:()=>openSaleDetail(s.id)});
+  const usdt = u => ({l:'USDT '+(+hcN(u.quantity_usdt).toFixed(2))+' · '+u.sale_date+(u.customer_name?' · '+u.customer_name:''), v:fmtLYD(u.total_sales_lyd), go:()=>openUsdtSaleDetail(u.id)});
+  const bal = b => ({l:'بيع رصيد · '+(b.agent_name||'')+' · '+b.sale_date, v:fmtLYD(b.amount_received), go:()=>openBalanceSaleDetail(b.id)});
+
+  // 1) الحماية
+  if(S._txOK===true) add('tx','ok','🛡️','حماية العمليات مفعّلة','أي عملية متعددة الخطوات تنحفظ كاملة أو ما تنحفظ');
+  else add('tx','amber','🛡️','حماية العمليات مش مفعّلة','الإعدادات ← حماية العمليات ← انسخ الكود وشغّله في Supabase', [{l:'افتح الإعدادات', v:'', go:()=>{ closeModal(); goToView('settings'); }}]);
+
+  // 2) أرصدة سالبة
+  const neg = HC_ACC.filter(([a])=> hcN(S.balances&&S.balances[a]) < -0.5);
+  if(neg.length) add('neg','red','➖','رصيد بالسالب', neg.map(([a,,n])=>n+' '+hcFmt(a, S.balances[a])).join(' · ')+' — غالباً عملية انسجلت من الحساب الغلط');
+  else add('neg','ok','➖','ما فيه رصيد بالسالب','');
+
+  // 3) الديون متطابقة
+  const bad = [];
+  S.sales.forEach(s=>{ const tot=hcN(s.total_sales_lyd), p=hcN(s.paid_amount), r=hcN(s.remaining_amount);
+    const st = r>0.5 ? (p>0.005?'partial':'debt') : 'paid';
+    if(Math.abs(tot-p-r)>0.5 || (st==='paid') !== (s.payment_status==='paid')) bad.push(sale(s)); });
+  (S.usdtSales||[]).forEach(u=>{ const tot=hcN(u.total_sales_lyd), p=hcN(u.paid_amount)+hcN(u.usd_received)*hcN(u.usd_rate), r=hcN(u.remaining_amount);
+    if(Math.abs(tot-p-r)>0.5 && Math.abs(tot-hcN(u.paid_amount)-r)>0.5) bad.push(usdt(u));
+    else if((r>0.5) === (u.payment_status==='paid')) bad.push(usdt(u)); });
+  (S.balanceSales||[]).forEach(b=>{ const tot=hcN(b.amount_received), p=hcN(b.paid_amount), r=hcN(b.remaining_amount);
+    if(tot>0 && Math.abs(tot-p-r)>0.5) bad.push(bal(b)); });
+  if(bad.length) add('debt','red','🧾', bad.length+' عملية أرقامها ما تتطابق','المدفوع + الباقي ≠ الإجمالي، أو الحالة غلط (مدفوع وعليه باقي)', bad);
+  else add('debt','ok','🧾','كل الديون والتسديدات متطابقة','');
+
+  // 4) تسديدات أكثر من المدفوع
+  const over = [];
+  S.sales.forEach(s=>{ const ps = S.debtPayments.filter(p=>p.sale_id===s.id).reduce((a,p)=>a+hcN(p.amount),0); if(ps > hcN(s.paid_amount)+0.5) over.push(sale(s)); });
+  (S.balanceSales||[]).forEach(b=>{ const ps = (S.balanceSalePayments||[]).filter(p=>p.balance_sale_id===b.id).reduce((a,p)=>a+hcN(p.amount),0); if(ps > hcN(b.paid_amount)+0.5) over.push(bal(b)); });
+  (S.usdtSales||[]).forEach(u=>{ const ps = (S.usdtSalePayments||[]).filter(p=>p.usdt_sale_id===u.id).reduce((a,p)=>a+hcN(p.amount),0); if(ps > hcN(u.paid_amount)+0.5) over.push(usdt(u)); });
+  if(over.length) add('over','red','💳', over.length+' عملية تسديداتها أكثر من المدفوع','غالباً تسديد مكرر', over);
+
+  // 5) مبيعات بتكلفة صفر (آخر 30 يوم)
+  const zero = S.sales.filter(s=> s.sale_date>=m30 && !(hcN(s.cost_lyd)>0) && !(hcN(s.cost_usd)>0)).map(sale);
+  if(zero.length) add('zero','amber','0️⃣', zero.length+' بيع بدون تكلفة','الربح فيها منفوخ — حط تكلفة المنتج وعدّل البيع', zero);
+  else add('zero','ok','0️⃣','كل المبيعات لها تكلفة','');
+
+  // 6) بيع بخسارة (آخر 30 يوم)
+  const loss = S.sales.filter(s=> s.sale_date>=m30 && hcN(s.profit_lyd) < -0.5).map(s=>Object.assign(sale(s), {v:fmtLYD(s.profit_lyd)}));
+  (S.usdtSales||[]).filter(u=> u.sale_date>=m30 && hcN(u.profit_lyd) < -0.5).forEach(u=> loss.push(Object.assign(usdt(u), {v:fmtLYD(u.profit_lyd)})));
+  if(loss.length) add('loss','amber','📉', loss.length+' بيع بخسارة آخر 30 يوم','تأكد أنه مقصود ومش سعر غلط', loss);
+  else add('loss','ok','📉','ما فيه بيع بخسارة آخر 30 يوم','');
+
+  // 7) مكرر محتمل
+  const dup = [], seen = {};
+  S.sales.forEach(s=>{ const k = [s.product_name, s.total_sales_lyd, s.sale_date, s.customer_name||'', s.order_id||''].join('|'); (seen[k]=seen[k]||[]).push(s); });
+  Object.values(seen).forEach(g=>{ if(g.length<2) return; g.sort((a,b)=>String(a.created_at).localeCompare(String(b.created_at)));
+    for(let i=1;i<g.length;i++){ if(Math.abs(new Date(g[i].created_at)-new Date(g[i-1].created_at)) < 3*60e3 && !g[i].order_id) dup.push(sale(g[i])); } });
+  if(dup.length) add('dup','amber','👯', dup.length+' بيع ممكن مكرر','نفس المنتج والمبلغ والزبون خلال 3 دقايق', dup);
+
+  // 8) تواريخ في المستقبل
+  const fut = [];
+  S.sales.forEach(s=>{ if(s.sale_date>t) fut.push(sale(s)); });
+  S.usdPurchases.forEach(p=>{ if(p.purchase_date>t) fut.push({l:'شراء دولار '+fmtUSD(p.amount_usd)+' · '+p.purchase_date, v:fmtLYD(p.total_paid_lyd), go:()=>openUsdPurchaseDetail(p)}); });
+  S.expenses.forEach(e=>{ if(e.expense_date>t) fut.push({l:'مصروف · '+e.expense_date, v:fmtLYD(e.amount), go:()=>openExpenseDetail(e)}); });
+  if(fut.length) add('fut','red','📅', fut.length+' عملية تاريخها في المستقبل','تتحسب في الإقفال والتقارير غلط', fut);
+
+  // 9) رأس المال بالدولار
+  const ub = usdBalance();
+  if(ub < -0.01) add('usd','red','💵','رأس المال بالدولار بالسالب', fmtUSD(ub)+' — صرفت أكثر من اللي اشتريته، سجّل شراء أو تمويل');
+  else add('usd','ok','💵','رأس المال بالدولار سليم', fmtUSD(ub)+' بمتوسط '+(+(avgUsdCost()||0).toFixed(3)));
+
+  // 10) الإقفال
+  let open = 0, miss = 0; for(let i=1;i<=10;i++){ const h = dayCloseData(dcShift(t,-i)); if(h.consumed>0 && !h.closed){ open++; miss += h.missing; } }
+  if(open) add('dc','amber','⟲', open+' أيام إقفال ناقصة','باقي '+fmtUSD(miss)+' ما رجع لرأس المال', [{l:'افتح إقفال اليوم', v:'', go:()=>{ closeModal(); goToView('dayClose'); }}]);
+  else add('dc','ok','⟲','كل الأيام مقفلة','');
+
+  // 11) الجرد
+  const lc = hcLastCountDate(), ds = hcDaysSince(lc);
+  if(ds===null) add('count','amber','🧮','ما سويت جرد أبداً','الجرد هو الطريقة الوحيدة تتأكد أن أرقام المنظومة = فلوسك الحقيقية');
+  else if(ds>3) add('count','amber','🧮','آخر جرد قبل '+ds+' يوم', lc);
+  else add('count','ok','🧮','آخر جرد '+(ds===0?'اليوم':ds===1?'أمس':'قبل '+ds+' يوم'), (()=>{ const c=(S.counts||[])[0]; if(!c||!c.diff) return ''; const d=HC_ACC.filter(([a])=>Math.abs(hcN(c.diff[a]))>0.005); return d.length?'فيه فرق':'مطابق ✓'; })());
+  return C;
+}
+function hcScore(C){ const n = C.length, ok = C.filter(c=>c.lvl==='ok').length, red = C.filter(c=>c.lvl==='red').length; return Math.max(0, Math.round((ok + (n-ok-red)*0.5)/n*100)); }
+
+function viewHealth(){
+  const c = document.getElementById('content');
+  if(!S.counts){ c.innerHTML = '<div class="card"><div class="empty">⏳ جاري الفحص…</div></div>'; Promise.all([hcLoadCounts(), S._txOK===undefined?atomicStatus():null]).then(()=>{ if(S.view==='health') viewHealth(); }); return; }
+  const C = hcChecks(), sc = hcScore(C), issues = C.filter(x=>x.lvl!=='ok');
+  const col = sc>=90 ? '#68D391' : sc>=70 ? '#F6AD55' : '#FC8181';
+  const last = (S.counts||[])[0];
+  c.innerHTML = `
+    <div class="card hc-hero" style="--hc:${col}">
+      <div class="hc-ring" style="--p:${sc}"><div><b>${sc}%</b><small>صحة الحسابات</small></div></div>
+      <div class="hc-hero-r"><b>${issues.length ? issues.length+' ملاحظات تحتاج نظرة' : 'كل شي سليم ✓'}</b>
+        <small>${C.length} فحص · ${C.filter(x=>x.lvl==='red').length} مهم · ${C.filter(x=>x.lvl==='amber').length} تنبيه</small></div>
+    </div>
+
+    <div class="section-title">🧮 الجرد — طابق أرقامك مع الحقيقة</div>
+    <div class="card hc-count">
+      <div class="help" style="margin-top:0;">افتح تطبيق المصرف، عدّ الكاش، وشوف رصيد ليبيانا — واكتب الأرقام الحقيقية.</div>
+      ${HC_ACC.map(([a,ic,n,u])=>`<div class="hc-row">
+        <div class="hc-l"><span class="hc-ai">${ic}</span><div><b>${n}</b><small>المنظومة: ${hcFmt(a, S.balances[a])}</small></div></div>
+        <input type="number" step="0.01" inputmode="decimal" id="hc-${a}" placeholder="الفعلي">
+        <div class="hc-d" id="hc-d-${a}"></div></div>`).join('')}
+      <label class="hc-chk"><input type="checkbox" id="hc-fix" checked> عدّل أرصدة المنظومة لتطابق الفعلي (يتسجل كتسوية)</label>
+      <input id="hc-note" type="text" placeholder="ملاحظة (اختياري) — مثلاً سبب الفرق" style="margin-top:8px;">
+      <button class="primary" id="hc-save" style="margin-top:10px;">حفظ الجرد</button>
+    </div>
+    ${(S.counts||[]).length?`<div class="card hc-hist">${S.counts.slice(0,8).map(k=>{ const d = k.diff||{}; const any = HC_ACC.some(([a])=>Math.abs(hcN(d[a]))>0.005);
+      return `<div class="hc-h"><div><b>${lgDayLabel(k.date||String(k.at).slice(0,10))}</b> <small>${k.date||''}</small>${k.note?`<div class="hc-hn">${LG_E(k.note)}</div>`:''}</div>
+        <div class="hc-hd">${any ? HC_ACC.filter(([a])=>Math.abs(hcN(d[a]))>0.005).map(([a,ic])=>`<span class="${d[a]<0?'red':'green'}">${ic} ${d[a]>0?'+':''}${hcFmt(a,d[a])}</span>`).join('') : '<span class="green">✓ مطابق</span>'}${k.fixed?'<small>تمت التسوية</small>':''}</div></div>`; }).join('')}</div>`:''}
+
+    <div class="section-title">🔍 فحص البيانات</div>
+    <div class="card hc-list">${C.sort((a,b)=>({red:0,amber:1,ok:2})[a.lvl]-({red:0,amber:1,ok:2})[b.lvl]).map((x,i)=>`
+      <div class="hc-item hc-${x.lvl}" data-hc="${i}">
+        <span class="hc-st">${x.lvl==='ok'?'✓':x.lvl==='red'?'!':'•'}</span>
+        <div class="hc-m"><b>${x.ic} ${x.t}</b>${x.s?`<small>${x.s}</small>`:''}</div>
+        ${x.items.length?'<span class="hc-go">‹</span>':''}
+      </div>`).join('')}</div>
+  `;
+  const $ = id => document.getElementById(id);
+  HC_ACC.forEach(([a])=>{ $('hc-'+a).oninput = () => { const v = $('hc-'+a).value; const el = $('hc-d-'+a);
+    if(v===''){ el.innerHTML=''; return; } const d = hcR(Number(v) - hcN(S.balances[a]));
+    el.innerHTML = Math.abs(d)<0.005 ? '<span class="green">✓</span>' : `<span class="${d<0?'red':'green'}">${d>0?'+':''}${hcFmt(a,d)}</span>`; }; });
+  $('hc-save').onclick = async () => {
+    const real = {}, sys = {}, diff = {}; let any = false;
+    HC_ACC.forEach(([a])=>{ const v = $('hc-'+a).value; if(v==='') return; any = true; real[a] = hcR(Number(v)); sys[a] = hcR(hcN(S.balances[a])); diff[a] = hcR(real[a]-sys[a]); });
+    if(!any) return toast('اكتب رقم واحد على الأقل', 'bad');
+    const fix = $('hc-fix').checked && Object.values(diff).some(d=>Math.abs(d)>0.005);
+    if(fix && !confirm('تعديل الأرصدة:\n'+HC_ACC.filter(([a])=>diff[a]&&Math.abs(diff[a])>0.005).map(([a,,n])=>n+': '+(diff[a]>0?'+':'')+hcFmt(a,diff[a])).join('\n'))) return;
+    const btn = $('hc-save'); btn.disabled = true;
+    try{
+      const rec = {date:todayISO(), sys, real, diff, fixed:fix, note:$('hc-note').value.trim()||null};
+      await txOps([...(fix ? Object.keys(diff).filter(a=>Math.abs(diff[a])>0.005).map(a=>({op:'bump', acc:a, delta:diff[a]})) : []),
+        {op:'insert', table:'audit_logs', row:{entity_type:'count', action:'created', new_value:rec}}]);
+      S.counts = null; await refresh(); toast(Object.values(diff).every(d=>Math.abs(d)<0.005) ? '✓ مطابق 100%' : (fix?'✓ انحفظ الجرد وتمت التسوية':'✓ انحفظ الجرد'));
+    }catch(e){ btn.disabled = false; toast((e&&e.message)||String(e), 'bad'); }
+  };
+  c.querySelectorAll('[data-hc]').forEach(el=> el.onclick = () => { const x = C[+el.dataset.hc]; if(!x.items.length) return;
+    if(x.items.length===1 && !x.items[0].l.includes('·')){ x.items[0].go(); return; }
+    openModal(x.ic+' '+x.t, `<div class="help" style="margin-top:0;">${x.s||''}</div><div class="card">${x.items.slice(0,40).map((it,i)=>`<div class="list-item tap" data-it="${i}"><div class="l"><div class="name">${LG_E(it.l)}</div></div><div class="amt">${it.v||'‹'}</div></div>`).join('')}</div>`,
+      w => w.querySelectorAll('[data-it]').forEach(r=> r.onclick = () => { closeModal(); x.items[+r.dataset.it].go(); }));
+  });
+}
+function hcSummary(){ try{ const C = hcChecks(); const n = C.filter(x=>x.lvl!=='ok').length; return n ? n+' ملاحظات' : '✓ سليم'; }catch(e){ return ''; } }
+
+/* تنبيه: جرد + مشاكل مهمة */
+{ const _sa2 = smartAlerts; smartAlerts = function(){
+  const A = _sa2(); const dm = alertDismissed(), t = todayISO();
+  try{ const C = hcChecks(), red = C.filter(x=>x.lvl==='red');
+    if(red.length && dm['hcred']!==t) A.unshift({k:'hcred', lvl:'red', ic:'🩺', t:'فيه '+red.length+' مشكلة في الحسابات', s:red.map(x=>x.t).join(' · ').slice(0,90), go:'health'});
+    const ds = hcDaysSince(hcLastCountDate());
+    if((ds===null || ds>3) && new Date().getHours()>=20 && dm['hccount']!==t) A.push({k:'hccount', lvl:'amber', ic:'🧮', t:'وقت الجرد', s: ds===null?'ما سويت جرد أبداً — دقيقة وحدة تتأكد أن أرقامك صح':'آخر جرد قبل '+ds+' يوم', go:'health'});
+  }catch(e){}
+  return A;
+}; }
 
 async function moveCategory(name, dir){
   const cats = productCategories().filter(c=>c.name!==UNCATEGORIZED).map(c=>c.name);
