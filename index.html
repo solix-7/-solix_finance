@@ -568,6 +568,22 @@ button.sm{padding:7px 12px;font-size:12.5px;width:auto;}
 .hc-item.hc-ok .hc-st{background:rgba(104,211,145,.15);color:#68D391;} .hc-item.hc-amber .hc-st{background:rgba(246,173,85,.18);color:#F6AD55;} .hc-item.hc-red .hc-st{background:rgba(252,129,129,.18);color:#FC8181;}
 .hc-item.hc-ok{opacity:.75;} .hc-m{flex:1;min-width:0;} .hc-m b{display:block;font-size:13.5px;} .hc-m small{display:block;color:var(--sub);font-size:11.5px;margin-top:2px;}
 .hc-go{color:var(--sub);font-size:20px;}
+/* BUILD 80: صافي الثروة */
+.nw-hero{text-align:center;background:linear-gradient(160deg,rgba(123,97,255,.16),rgba(0,212,255,.08))!important;}
+.nw-hero>small{color:var(--sub);font-size:12.5px;}
+.nw-total{font-size:34px;font-weight:900;margin:4px 0 2px;background:linear-gradient(90deg,#fff,#B9A8FF);-webkit-background-clip:text;background-clip:text;color:transparent;}
+.nw-mkt{color:var(--sub);font-size:12px;} .nw-mkt b{color:#00D4FF;}
+.nw-chips{display:flex;gap:6px;justify-content:center;flex-wrap:wrap;margin:10px 0 6px;}
+.nw-chip{background:rgba(255,255,255,.05);border-radius:12px;padding:6px 10px;} .nw-chip small{display:block;color:var(--sub);font-size:10.5px;} .nw-chip b{font-size:13px;}
+.nw-svg{width:100%;height:120px;display:block;margin-top:8px;} .nw-ax{direction:ltr;display:flex;justify-content:space-between;color:var(--sub);font-size:10.5px;}
+.nw-empty{color:var(--sub);font-size:12.5px;padding:14px 6px 4px;}
+.nw-liq{height:12px;border-radius:8px;background:rgba(246,173,85,.35);overflow:hidden;} .nw-liq div{height:100%;background:linear-gradient(90deg,#68D391,#00D4FF);border-radius:8px;}
+.nw-tips>div{display:flex;gap:10px;align-items:flex-start;padding:6px 0;} .nw-tips span{font-size:20px;} .nw-tips p{margin:0;font-size:13px;line-height:1.7;}
+.nw-bar{display:flex;height:14px;border-radius:8px;overflow:hidden;gap:2px;margin-bottom:8px;} .nw-bar i{display:block;height:100%;}
+.nw-row{display:flex;align-items:center;gap:10px;padding:10px 0;border-bottom:1px solid rgba(255,255,255,.05);} .nw-dot{width:10px;height:10px;border-radius:50%;flex:none;}
+.nw-m{flex:1;min-width:0;} .nw-m b{display:block;font-size:14px;} .nw-m small{color:var(--sub);font-size:11.5px;}
+.nw-v{text-align:left;} .nw-v b{display:block;font-size:14.5px;font-weight:900;} .nw-v small{color:var(--sub);font-size:11px;}
+.nw-sum{border:none;} .nw-sum b{font-size:16px!important;}
 </style>
 </head>
 <body>
@@ -669,7 +685,7 @@ function openSetupGuide(){
 }
 
 /* ================= BOOTSTRAP ================= */
-const APP_BUILD = 'SOLIX_FINANCE_BUILD_79';
+const APP_BUILD = 'SOLIX_FINANCE_BUILD_80';
 console.log(APP_BUILD);
 
 function cleanStr(s){ return (s||'').replace(/[^\x20-\x7E]/g, '').trim().replace(/\/+$/,''); }
@@ -934,12 +950,12 @@ function render(){
   const views = {
     dashboard: viewDashboard, sales: viewSales, products: viewProducts, usd: viewUsd,
     balances: viewBalances, debts: viewDebts, expenses: viewExpenses, withdrawals: viewWithdrawals,
-    reports: viewReports, ledger: viewLedger, settings: viewSettings, balanceSales: viewBalanceSales, visa: viewVisa, salaries: viewSalaries, dayClose: viewDayClose, yearClose: viewYearClose, photoReport: viewPhotoReport, alerts: viewAlerts, siteOrders: viewSiteOrders, withdraw: viewWithdraw, health: viewHealth,
+    reports: viewReports, ledger: viewLedger, settings: viewSettings, balanceSales: viewBalanceSales, visa: viewVisa, salaries: viewSalaries, dayClose: viewDayClose, yearClose: viewYearClose, photoReport: viewPhotoReport, alerts: viewAlerts, siteOrders: viewSiteOrders, withdraw: viewWithdraw, health: viewHealth, netWorth: viewNetWorth,
     usdtSales: viewUsdtSales, charts: viewCharts, cashUsd: viewCashUsd,
   };
   const titleMap = {dashboard:'SOLIX Finance', sales:'المبيعات', products:'المنتجات', usd:'رأس المال بالدولار',
     balances:'أرصدة الدينار', debts:'الديون', expenses:'مصروفات المتجر', withdrawals:'السحوبات الشخصية',
-    reports:'التقارير', ledger:'سجل العمليات', settings:'الإعدادات', balanceSales:'محفظة رصيد ليبيانا', visa:'محفظة الفيزا', salaries:'الرواتب', dayClose:'إقفال اليوم', yearClose:'الجرد السنوي', photoReport:'تقرير مصوّر', alerts:'التنبيهات', siteOrders:'طلبات الموقع', withdraw:'خدمة السحب', health:'صحة الحسابات',
+    reports:'التقارير', ledger:'سجل العمليات', settings:'الإعدادات', balanceSales:'محفظة رصيد ليبيانا', visa:'محفظة الفيزا', salaries:'الرواتب', dayClose:'إقفال اليوم', yearClose:'الجرد السنوي', photoReport:'تقرير مصوّر', alerts:'التنبيهات', siteOrders:'طلبات الموقع', withdraw:'خدمة السحب', health:'صحة الحسابات', netWorth:'صافي الثروة',
     usdtSales:'بيع USDT', charts:'الرسوم البيانية', cashUsd:'الدولار الكاش'};
   const showBack = S.view !== 'dashboard';
   app.innerHTML = `
@@ -3223,6 +3239,7 @@ function drawerSections(){
       {v:'products', icon:ic('📦','linear-gradient(140deg,#00D4FF,#006C99)'), t:'المنتجات', s:S.products.filter(p=>p.active).length+' فئة'},
       {v:'dayClose', icon:ic('⟲','linear-gradient(140deg,#00D4FF,#7B61FF)'), t:'إقفال اليوم', s:(()=>{ const x=dayCloseData(todayISO()); return x.missing>=0.01?'باقي '+fmtUSD(x.missing):'✓ مقفل'; })(), cls:''},
       {v:'usdtSales', icon:ic('💱','linear-gradient(140deg,#26A17B,#0D5C3E)'), t:'بيع USDT', s:S.usdtSales.filter(u=>u.sale_date>=m).length+' هذا الشهر'},
+      {v:'netWorth', icon:ic('💎','linear-gradient(140deg,#7B61FF,#2B1C7A)'), t:'صافي الثروة', s:(typeof nwSummary==='function'?nwSummary():'')},
       {v:'health', icon:ic('🩺','linear-gradient(140deg,#68D391,#1F6F4A)'), t:'صحة الحسابات', s:(typeof hcSummary==='function'?hcSummary():'')},
       {v:'siteOrders', icon:ic('🛒','linear-gradient(140deg,#00D4FF,#0A5C8A)'), t:'طلبات الموقع', s:(()=>{ const n = typeof soCount==='function' ? soCount() : 0; return n? n+' بانتظار التسجيل' : '✓ كلها مسجّلة'; })(), badge:(typeof soCount==='function' ? soCount() : 0), cls:''},
       {v:'withdraw', icon:ic('💸','linear-gradient(140deg,#FF6B9D,#7A1F4A)'), t:'خدمة السحب', s:(typeof wdSummary==='function'?wdSummary():'')},
@@ -5303,6 +5320,117 @@ function hcSummary(){ try{ const C = hcChecks(); const n = C.filter(x=>x.lvl!=='
   }catch(e){}
   return A;
 }; }
+/* ================= BUILD 80: صافي الثروة ================= */
+const nwN = v => Number(v||0);
+const nwR = v => Math.round(v*100)/100;
+function nwCompute(){
+  const B = S.balances||{}, P = [];
+  const add = (k, ic, t, v, sub, col, liquid, neg) => P.push({k, ic, t, v:nwR(v), sub, col, liquid, neg:!!neg});
+  add('bank','🏦','البنك', nwN(B.bank), 'دينار', '#63B3ED', true);
+  add('cash','💵','الكاش', nwN(B.cash), 'دينار', '#68D391', true);
+  const ub = usdBalance(), ua = avgUsdCost()||0;
+  add('usd','💲','رأس مال الدولار', ub*ua, fmtUSD(ub)+' × '+ua.toFixed(3), '#00D4FF', true);
+  const pu = nwN(B.phone), pc = avgUnitCost()||0;
+  add('phone','📱','رصيد ليبيانا', pu*pc, fmtUnits(pu)+' × '+(pc*100).toFixed(2)+'/100', '#F6AD55', false);
+  try{ const v = visaState(); if(Math.abs(v.usd)>0.009) add('visa','💳','الفيزا', v.usd*v.rate, fmtUSD(v.usd)+' × '+(+v.rate).toFixed(3), '#9F7AEA', true); }catch(e){}
+  const rec = S.sales.reduce((a,s)=>a+Math.max(0,nwN(s.remaining_amount)),0) + (S.balanceSales||[]).reduce((a,b)=>a+Math.max(0,nwN(b.remaining_amount)),0) + (S.usdtSales||[]).reduce((a,u)=>a+Math.max(0,nwN(u.remaining_amount)),0);
+  if(rec>0.009) add('rec','🧾','ديون لك على الزبائن', rec, 'تنتظر التحصيل', '#FC8181', false);
+  let wd = null;
+  try{ if(typeof WD!=='undefined' && WD.loaded){ const w = wdState(); wd = w; const net = w.cost - w.debt;
+    if(Math.abs(w.cost)>0.009 || Math.abs(w.debt)>0.009) add('wd','💸','محفظة السحب (صافي)', net, fmtUSD(w.qty)+' بتكلفة '+fmtLYD(w.cost)+' − للوالد '+fmtLYD(w.debt), '#FF6B9D', false); } }catch(e){}
+  const total = nwR(P.reduce((a,p)=>a+p.v,0));
+  const pos = P.filter(p=>p.v>0), posSum = pos.reduce((a,p)=>a+p.v,0) || 1;
+  const liquid = nwR(P.filter(p=>p.liquid && p.v>0).reduce((a,p)=>a+p.v,0));
+  const p2p = typeof wdP2P==='function' ? wdP2P() : 0;
+  const mkt = p2p && ub>0 ? nwR(total + ub*(p2p-ua)) : null;
+  return {P, total, pos, posSum, liquid, liqPct: Math.round(liquid/posSum*100), mkt, p2p, wd};
+}
+
+async function nwLoadHist(){
+  const r = await supa.from('audit_logs').select('id,created_at,new_value').eq('entity_type','networth').order('created_at',{ascending:true}).limit(1000);
+  S.nwHist = r.error ? [] : (r.data||[]).map(x=>Object.assign({lid:x.id}, x.new_value||{})).filter(x=>x.date).sort((a,b)=>a.date.localeCompare(b.date));
+  return S.nwHist;
+}
+async function nwSnap(force){
+  const t = todayISO();
+  if(!force){ try{ if(localStorage.getItem('sx_nw_snap')===t) return; }catch(e){} }
+  if(!S.balances || !S.sales) return;
+  if(typeof WD!=='undefined' && !WD.loaded && typeof wdLoad==='function'){ try{ await wdLoad(); }catch(e){} }
+  const x = nwCompute(), parts = {}; x.P.forEach(p=> parts[p.k] = p.v);
+  const rec = {date:t, total:x.total, liquid:x.liquid, parts};
+  if(!S.nwHist) await nwLoadHist();
+  const last = S.nwHist.find(h=>h.date===t);
+  try{
+    if(last && last.date===t){ await txOps([{op:'update', table:'audit_logs', id:last.lid, set:{new_value:rec}}]); Object.assign(last, rec); }
+    else { const ids = await txOps([{op:'insert', table:'audit_logs', row:{entity_type:'networth', action:'snapshot', new_value:rec}}]); S.nwHist.push(Object.assign({lid:ids&&ids[0]}, rec)); S.nwHist.sort((a,b)=>a.date.localeCompare(b.date)); }
+    try{ localStorage.setItem('sx_nw_snap', t); }catch(e){}
+  }catch(e){ debugLog && debugLog('error','networth snap: '+(e.message||e)); }
+}
+{ const _la = loadAll; loadAll = async function(){ const r = await _la.apply(this, arguments); setTimeout(()=>{ nwSnap(false); }, 2000); return r; }; }
+
+function nwChart(H){
+  if(H.length<2) return `<div class="nw-empty">📈 الرسم يبدأ يتكوّن من اليوم — كل يوم تنحفظ لقطة لثروتك تلقائياً</div>`;
+  const W = 340, Ht = 120, pad = 8, vs = H.map(h=>h.total), mn = Math.min(...vs), mx = Math.max(...vs), rg = (mx-mn)||1;
+  const t0 = new Date(H[0].date+'T12:00:00Z').getTime(), t1 = new Date(H[H.length-1].date+'T12:00:00Z').getTime(), tr = (t1-t0)||1;
+  const pt = h => [pad + (new Date(h.date+'T12:00:00Z').getTime()-t0)/tr*(W-2*pad), pad + (1-(h.total-mn)/rg)*(Ht-2*pad)];
+  const pts = H.map(pt), d = pts.map((p,i)=>(i?'L':'M')+p[0].toFixed(1)+' '+p[1].toFixed(1)).join(' ');
+  const up = vs[vs.length-1] >= vs[0], c = up ? '#68D391' : '#FC8181';
+  return `<svg viewBox="0 0 ${W} ${Ht}" class="nw-svg" preserveAspectRatio="none">
+    <defs><linearGradient id="nwg" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="${c}" stop-opacity=".35"/><stop offset="1" stop-color="${c}" stop-opacity="0"/></linearGradient></defs>
+    <path d="${d} L${pts[pts.length-1][0].toFixed(1)} ${Ht} L${pts[0][0].toFixed(1)} ${Ht} Z" fill="url(#nwg)"/>
+    <path d="${d}" fill="none" stroke="${c}" stroke-width="2.5" stroke-linejoin="round" stroke-linecap="round" vector-effect="non-scaling-stroke"/>
+    <circle cx="${pts[pts.length-1][0]}" cy="${pts[pts.length-1][1]}" r="4" fill="${c}"/></svg>
+    <div class="nw-ax"><span>${H[0].date}</span><span>${H[H.length-1].date}</span></div>`;
+}
+
+function viewNetWorth(){
+  const c = document.getElementById('content');
+  if(!S.nwHist || (typeof WD!=='undefined' && !WD.loaded)){
+    c.innerHTML = '<div class="card"><div class="empty">⏳ يحسب ثروتك…</div></div>';
+    Promise.all([S.nwHist?null:nwLoadHist(), (typeof WD!=='undefined' && !WD.loaded && typeof wdLoad==='function') ? wdLoad().catch(()=>{}) : null])
+      .then(()=>nwSnap(true)).then(()=>{ if(S.view==='netWorth') viewNetWorth(); });
+    return;
+  }
+  const x = nwCompute(), H = S.nwHist, t = todayISO(), mStart = t.slice(0,8)+'01';
+  const first = H[0], mFirst = H.find(h=>h.date>=mStart) || null, wk = H.slice().reverse().find(h=>h.date<=dcShift(t,-7)) || null;
+  const delta = (h) => h ? nwR(x.total - h.total) : null;
+  const chip = (lbl, d) => d===null ? '' : `<div class="nw-chip"><small>${lbl}</small><b class="${d>=0?'green':'red'}">${d>=0?'▲ +':'▼ '}${fmtLYD(Math.abs(d))}</b></div>`;
+  const phone = x.P.find(p=>p.k==='phone'), phPct = phone && phone.v>0 ? Math.round(phone.v/x.posSum*100) : 0;
+  const rec = x.P.find(p=>p.k==='rec'), recPct = rec ? Math.round(rec.v/x.posSum*100) : 0;
+  const tips = [];
+  if(phPct>=30) tips.push(['📱', `<b>${phPct}%</b> من ثروتك محبوسة في رصيد ليبيانا — هذا اللي يأخر شراء الدولار وإقفال الأيام. حوّل جزء منه لبنك.`]);
+  if(recPct>=15) tips.push(['🧾', `<b>${recPct}%</b> من ثروتك ديون عند الزبائن — تحصيلها يرفع سيولتك.`]);
+  if(x.liqPct>=70) tips.push(['✅', `سيولتك ممتازة: <b>${x.liqPct}%</b> من ثروتك جاهزة للاستخدام.`]);
+  c.innerHTML = `
+    <div class="card nw-hero">
+      <small>صافي ثروة SOLIX</small>
+      <div class="nw-total">${fmtLYD(x.total)}</div>
+      ${x.mkt!==null && Math.abs(x.mkt-x.total)>1 ? `<div class="nw-mkt">بسعر السوق اليوم (P2P ${x.p2p.toFixed(2)}): <b>${fmtLYD(x.mkt)}</b></div>` : ''}
+      <div class="nw-chips">${chip('هذا الشهر', mFirst && mFirst.date!==t ? delta(mFirst) : null)}${chip('آخر 7 أيام', wk?delta(wk):null)}${chip('من البداية', first && first.date!==t ? delta(first) : null)}</div>
+      ${nwChart(H)}
+    </div>
+
+    <div class="section-title">💧 السيولة</div>
+    <div class="card">
+      <div class="nw-liq"><div style="width:${x.liqPct}%"></div></div>
+      <div class="sub-row" style="margin-top:8px;"><span>جاهز للاستخدام (بنك، كاش، دولار${x.P.find(p=>p.k==='visa')?'، فيزا':''})</span><b class="green">${fmtLYD(x.liquid)} · ${x.liqPct}%</b></div>
+      <div class="sub-row"><span>محبوس (رصيد ليبيانا، ديون${x.P.find(p=>p.k==='wd')?'، محفظة السحب':''})</span><b class="orange">${fmtLYD(nwR(x.posSum-x.liquid))} · ${100-x.liqPct}%</b></div>
+    </div>
+    ${tips.length?`<div class="card nw-tips">${tips.map(([i,s])=>`<div><span>${i}</span><p>${s}</p></div>`).join('')}</div>`:''}
+
+    <div class="section-title">🧩 مكوّنات الثروة</div>
+    <div class="card">
+      <div class="nw-bar">${x.pos.map(p=>`<i style="width:${p.v/x.posSum*100}%;background:${p.col}"></i>`).join('')}</div>
+      ${x.P.map(p=>`<div class="nw-row">
+        <span class="nw-dot" style="background:${p.col}"></span>
+        <div class="nw-m"><b>${p.ic} ${p.t}</b><small>${p.sub}</small></div>
+        <div class="nw-v"><b class="${p.v<0?'red':''}">${fmtLYD(p.v)}</b><small>${p.v>0?Math.round(p.v/x.posSum*100)+'%':''}</small></div></div>`).join('')}
+      <div class="nw-row nw-sum"><div class="nw-m"><b>الإجمالي</b></div><div class="nw-v"><b>${fmtLYD(x.total)}</b></div></div>
+    </div>
+    <div class="help">الدولار والرصيد محسوبين بمتوسط تكلفتهم. الثروة تنحفظ لقطة كل يوم تلقائياً عشان تشوف نموها.</div>
+  `;
+}
+function nwSummary(){ try{ return fmtLYD(nwCompute().total); }catch(e){ return ''; } }
 
 async function moveCategory(name, dir){
   const cats = productCategories().filter(c=>c.name!==UNCATEGORIZED).map(c=>c.name);
