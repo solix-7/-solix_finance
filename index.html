@@ -709,7 +709,7 @@ function openSetupGuide(){
 }
 
 /* ================= BOOTSTRAP ================= */
-const APP_BUILD = 'SOLIX_FINANCE_BUILD_89';
+const APP_BUILD = 'SOLIX_FINANCE_BUILD_90';
 console.log(APP_BUILD);
 
 function cleanStr(s){ return (s||'').replace(/[^\x20-\x7E]/g, '').trim().replace(/\/+$/,''); }
@@ -1615,7 +1615,7 @@ function renderSaleStepForm(existing, productId, fromCategory, fromRegion){
       if(payUsdt && saleId!==undefined){
         const rt = Math.round(total/usdtAmt*1e4)/1e4;
         try{ await txOps([{op:'buy_usd', args:{p_amount_usd:Math.round(usdtAmt*1e4)/1e4, p_rate:rt, p_total_paid_lyd:Math.round(total*100)/100, p_source_account:'bank', p_purchase_date:date,
-          p_note:('₮ دفع USDT مقابل بيع '+(product?product.name:'')+(orderId?' '+orderId:'')).trim()}}]); }
+          p_note:('₮ دفع USDT مقابل بيع '+(product?product.name:'')+(orderId?' '+orderId:'')+(saleId?' [s:'+String(saleId).slice(0,8)+']':'')).trim()}}]); }
         catch(eu){ alert('⚠️ البيع انسجل، لكن الـ USDT ما انضاف لرأس المال:\n'+(eu.message||eu)+'\n\nسجّل شراء دولار: '+usdtAmt+'$ بسعر '+rt+' من البنك.'); }
       }
       closeModal(); await refresh();
@@ -1636,6 +1636,7 @@ function renderSaleStepForm(existing, productId, fromCategory, fromRegion){
         if(eb){ modalErr(eb.message); return; }
       }
       const { error } = await supa.rpc('fn_delete_sale', {p_sale_id: existing.id});
+      if(!error && typeof usdtPairDelete==='function') await usdtPairDelete(existing.id);
       if(error){ modalErr(error.message); return; }
       closeModal(); await refresh();
     };
@@ -7500,17 +7501,18 @@ const LG_KINDS = {
 };
 const LG_GROUPS = [['all','الكل'],['sales','🛒 مبيعات'],['pays','💳 تسديدات'],['usd','💵 دولار'],['out','🧾 مصروفات'],['move','⇆ تحويلات']];
 const LG_PER = [['1','اليوم'],['7','7 أيام'],['30','30 يوم'],['all','الكل']];
-const LG_ACC_C = {cash:'#68D391', bank:'#63B3ED', phone:'#F6AD55'};
+const LG_ACC_C = {cash:'#68D391', bank:'#63B3ED', phone:'#F6AD55', usdt:'#26A17B'};
 const lgN = v => Number(v||0);
 const lgSum = (arr, key, id) => (arr||[]).filter(p=>p[key]===id).reduce((a,p)=>a+lgN(p.amount),0);
 
 function lgItems(){
-  const L = [];
+  const L = [], pairs = usdtPairs();
   const push = (k, row, o) => L.push(Object.assign({k, K:LG_KINDS[k], row, id:row.id, ts:row.created_at||''}, o));
   S.sales.forEach(s=>{
     const later = lgSum(S.debtPayments,'sale_id',s.id), cash = Math.max(0, lgN(s.paid_amount)-later), rem = lgN(s.remaining_amount);
-    push('sale', s, {date:s.sale_date, name:saleLabel(s)+(s.order_id?' ('+s.order_id+')':''), amount:lgN(s.total_sales_lyd), cash, sign:1, acc:s.payment_account,
-      tag: rem>0.005 ? (s.payment_status==='partial'?'جزئي · باقي '+fmtLYD(rem):'دين') : '', who:s.customer_name});
+    const pu = pairs.bySale[s.id];
+    push('sale', s, {date:s.sale_date, name:saleLabel(s)+(s.order_id?' ('+s.order_id+')':''), amount:lgN(s.total_sales_lyd), cash: pu ? 0 : cash, sign:1, acc: pu ? 'usdt' : s.payment_account,
+      tag: pu ? '₮ '+(+lgN(pu.amount_usd).toFixed(4))+' USDT' : rem>0.005 ? (s.payment_status==='partial'?'جزئي · باقي '+fmtLYD(rem):'دين') : '', who:s.customer_name});
   });
   S.debtPayments.forEach(p=>{ const s = S.sales.find(x=>x.id===p.sale_id);
     push('debt_pay', p, {date:p.payment_date, name:s?saleLabel(s):'', amount:lgN(p.amount), cash:lgN(p.amount), sign:1, acc:p.account, who:s&&s.customer_name, note:p.note}); });
@@ -7528,7 +7530,7 @@ function lgItems(){
   });
   (S.usdtSalePayments||[]).forEach(p=>{ const u = (S.usdtSales||[]).find(x=>x.id===p.usdt_sale_id);
     push('usdt_pay', p, {date:p.payment_date, name:u?u.customer_name||'':'', amount:lgN(p.amount), cash:lgN(p.amount), sign:1, acc:p.account, note:p.note}); });
-  S.usdPurchases.forEach(p=> push('usd_buy', p, {date:p.purchase_date, name:fmtUSD(p.amount_usd)+' @ '+p.rate, amount:lgN(p.total_paid_lyd), sign:-1, acc:p.source_account, note:p.note}));
+  S.usdPurchases.filter(p=>!pairs.byBuy[p.id]).forEach(p=> push('usd_buy', p, {date:p.purchase_date, name:fmtUSD(p.amount_usd)+' @ '+p.rate, amount:lgN(p.total_paid_lyd), sign:-1, acc:p.source_account, note:p.note}));
   (S.cashUsdPurchases||[]).forEach(p=> push('cash_usd', p, {date:p.purchase_date, name:fmtUSD(p.amount_usd), amount:lgN(p.total_paid_lyd), sign:-1, acc:p.source_account, note:p.note}));
   (S.usdConversions||[]).forEach(c=> push('conv', c, {date:c.conversion_date, name:fmtUSD(c.usd_spent)+' → '+c.usdt_received+' USDT', amount:lgN(c.cost_lyd), sign:0, acc:null}));
   S.transfers.forEach(t=> push('transfer', t, {date:t.transfer_date, name:ACCOUNTS[t.from_account]+' ← '+ACCOUNTS[t.to_account], amount:lgN(t.amount), sign:0, acc:null, note:t.note}));
@@ -7539,7 +7541,7 @@ function lgItems(){
 }
 function lgTime(ts){ if(!ts) return ''; const d = new Date(ts); if(isNaN(d)) return ''; return d.toLocaleTimeString('en-GB',{hour:'2-digit',minute:'2-digit'}); }
 function lgDayLabel(d){ const t = todayISO(); if(d===t) return 'اليوم'; if(d===dcShift(t,-1)) return 'أمس'; return DC_DAYS_AR[new Date(d+'T12:00:00Z').getUTCDay()]; }
-function lgAccChip(a){ return a ? `<span class="lg-acc" style="--ac:${LG_ACC_C[a]||'#A0AEC0'}">${ACCOUNTS[a]||a}</span>` : ''; }
+function lgAccChip(a){ return a ? `<span class="lg-acc" style="--ac:${LG_ACC_C[a]||'#A0AEC0'}">${a==='usdt'?'₮ USDT':(ACCOUNTS[a]||a)}</span>` : ''; }
 function lgAmt(i){ return `${i.sign>0?'+':i.sign<0?'−':''}${fmtLYD(i.amount)}`; }
 
 function viewLedger(){
@@ -7714,6 +7716,27 @@ async function lgDelTransfer(i){
       {op:'bump', acc:r.from_account, delta:lgN(r.amount)}, {op:'bump', acc:r.to_account, delta:-lgN(r.amount)}, lgAuditOp('transfer', r.id, 'deleted', r, null)]);
     closeModal(); toast('✓ انحذف التحويل'); await refresh();
   }catch(e){ modalErr((e&&e.message)||String(e)); }
+}
+
+/* BUILD 90: ربط بيع مدفوع بـ USDT مع شراء الدولار المرافق له (البنك ما يتأثر) */
+const USDT_PAY_TAG = '₮ دفع USDT';
+function usdtPairs(){
+  const key = [S.sales, S.usdPurchases];
+  if(S._upKey && S._upKey.every((k,i)=>k===key[i])) return S._upVal;
+  const bySale = {}, byBuy = {};
+  const buys = (S.usdPurchases||[]).filter(p=> String(p.note||'').startsWith(USDT_PAY_TAG));
+  buys.forEach(p=>{ const m = String(p.note).match(/\[s:([\w-]{6,})\]/); if(m){ const s = S.sales.find(x=>x.id===m[1]||String(x.id).startsWith(m[1])); if(s){ bySale[s.id]=p; byBuy[p.id]=s; } } });
+  S.sales.filter(s=> /₮ دُفع بـ/.test(s.notes||'') && !bySale[s.id]).forEach(s=>{
+    const p = buys.find(b=> !byBuy[b.id] && b.purchase_date===s.sale_date && Math.abs(Number(b.total_paid_lyd)-Number(s.total_sales_lyd))<0.011 && b.source_account===s.payment_account);
+    if(p){ bySale[s.id]=p; byBuy[p.id]=s; } });
+  S._upKey = key; S._upVal = {bySale, byBuy};
+  return S._upVal;
+}
+/* لما ينحذف بيع مدفوع بـ USDT: نحذف شراء الدولار المرافق (يرجّع البنك زي ما كان) */
+async function usdtPairDelete(saleId){
+  const p = usdtPairs().bySale[saleId]; if(!p) return;
+  const { error } = await supa.rpc('fn_soft_delete_usd_purchase', {p_id: p.id});
+  if(error) alert('⚠️ انحذف البيع، لكن شراء الـ USDT المرافق ما انحذف: '+error.message+'\nاحذفه من السجل.');
 }
 
 /* ================= SETTINGS ================= */
