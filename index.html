@@ -693,7 +693,7 @@ function openSetupGuide(){
 }
 
 /* ================= BOOTSTRAP ================= */
-const APP_BUILD = 'SOLIX_FINANCE_BUILD_83';
+const APP_BUILD = 'SOLIX_FINANCE_BUILD_84';
 console.log(APP_BUILD);
 
 function cleanStr(s){ return (s||'').replace(/[^\x20-\x7E]/g, '').trim().replace(/\/+$/,''); }
@@ -2503,7 +2503,10 @@ function balanceEvents(){
     dps.filter(d=>d.account==='phone').forEach(d=> ev.push({t:d.created_at, u:Number(d.amount), v:Number(d.amount)/lr}));
     if(Number(s.balance_units)>0) ev.push({t:s.created_at, u:-Number(s.balance_units)});
   });
-  (S.usdtSales||[]).forEach(x=>{ if(x.payment_account==='phone' && Number(x.paid_amount)>0) ev.push({t:x.created_at, u:Number(x.paid_amount), v:Number(x.paid_amount)/lr}); });
+  (S.usdtSales||[]).forEach(x=>{ const pays = (S.usdtSalePayments||[]).filter(p=>p.usdt_sale_id===x.id), later = pays.reduce((a,p)=>a+Number(p.amount||0),0);
+    const ini = x.payment_account==='phone' ? Math.max(0, Number(x.paid_amount||0) - Number(x.usd_received||0)*Number(x.usd_rate||0) - later) : 0;
+    if(ini>0) ev.push({t:x.created_at, u:ini, v:ini/lr});
+    pays.filter(p=>p.account==='phone').forEach(p=> ev.push({t:p.created_at, u:Number(p.amount), v:Number(p.amount)/lr})); });
   (S.balancePurchases||[]).forEach(b=> ev.push({t:b.created_at, u:Number(b.units), v:Number(b.paid_lyd)}));
   S.balanceSales.forEach(b=> ev.push({t:b.created_at, u:-Number(b.amount_phone)}));
   S.transfers.forEach(x=>{ if(x.to_account==='phone') ev.push({t:x.created_at, u:Number(x.amount), v:Number(x.amount)}); if(x.from_account==='phone') ev.push({t:x.created_at, u:-Number(x.amount)}); });
@@ -5518,6 +5521,25 @@ function viewNetWorth(){
 }
 function nwBind(){ const g = document.querySelector('[data-go-health]'); if(g) g.onclick = () => goToView('yearClose'); }
 function nwSummary(){ try{ return fmtLYD(nwCompute().total); }catch(e){ return ''; } }
+/* ================= BUILD 84: بيع USDT برصيد ليبيانا — الربح بالقيمة الحقيقية للرصيد ================= */
+/* الرصيد اللي يدخل مش دينار: قيمته الحقيقية = الوحدات ÷ نسبة ليبيانا (مثلاً 844 رصيد ≈ 633 د.ل) */
+function usdtPhoneUnits(u){
+  const pays = (S.usdtSalePayments||[]).filter(p=>p.usdt_sale_id===u.id);
+  const later = pays.reduce((a,p)=>a+Number(p.amount||0),0);
+  const usdPart = Number(u.usd_received||0)*Number(u.usd_rate||0);
+  const initial = u.payment_account==='phone' ? Math.max(0, Number(u.paid_amount||0) - usdPart - later) : 0;
+  return initial + pays.filter(p=>p.account==='phone').reduce((a,p)=>a+Number(p.amount||0),0);
+}
+function usdtPremium(u){ const n = usdtPhoneUnits(u); return n>0 ? n*(1 - 1/libyanaRate()) : 0; }
+function usdtFixProfits(){
+  (S.usdtSales||[]).forEach(u=>{
+    if(u._rawProfit===undefined) u._rawProfit = Number(u.profit_lyd||0);
+    const pr = u._carried ? 0 : usdtPremium(u);
+    u._lybPrem = Math.round(pr*100)/100;
+    u.profit_lyd = Math.round((u._rawProfit - pr)*100)/100;
+  });
+}
+{ const _la3 = loadAll; loadAll = async function(){ const r = await _la3.apply(this, arguments); try{ usdtFixProfits(); }catch(e){ debugLog && debugLog('error','usdt lyb: '+e.message); } return r; }; }
 
 async function moveCategory(name, dir){
   const cats = productCategories().filter(c=>c.name!==UNCATEGORIZED).map(c=>c.name);
@@ -6630,9 +6652,14 @@ function openUsdtSaleForm(edit){
       document.getElementById('us-usdval').textContent = fmtLYD(usdVal);
       document.getElementById('us-lydpart').textContent = fmtLYD(lydPart);
       document.getElementById('us-grand').textContent = fmtLYD(grand);
-      document.getElementById('us-profit').textContent = fmtLYD(grand-cost);
+      const usAcc = (document.getElementById('us-account')||{}).value, usPaidNow = status==='paid' ? lydPart : status==='partial' ? num('us-paid') : 0;
+      const usPrem = usAcc==='phone' ? Math.max(0, Math.min(lydPart, usPaidNow))*(1-1/libyanaRate()) : 0;
+      document.getElementById('us-profit').textContent = fmtLYD(grand-cost-usPrem) + (usPrem>0 ? ' (الرصيد بقيمته الحقيقية '+fmtLYD(lydPart-usPrem)+')' : '');
+      document.getElementById('us-profit').className = (grand-cost-usPrem)<0 ? 'red' : 'green';
     };
     document.getElementById('us-qty').oninput = updatePreview;
+    document.querySelectorAll('.acc-chips[data-for="us-account"] button, #us-status button').forEach(b=>b.addEventListener('click',()=>setTimeout(updatePreview,0)));
+    if(document.getElementById('us-paid')) document.getElementById('us-paid').addEventListener('input', updatePreview);
     document.getElementById('us-total').oninput = () => { lydManuallyEdited = true; updatePreview(); };
     document.getElementById('us-usd').oninput = updatePreview;
     const updateVis = () => {
