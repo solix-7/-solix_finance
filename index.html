@@ -607,6 +607,7 @@ button.sm{padding:7px 12px;font-size:12.5px;width:auto;}
 .sal-hist{padding:4px 14px!important;} .sal-h{display:flex;align-items:center;gap:10px;padding:11px 0;border-bottom:1px solid rgba(255,255,255,.05);} .sal-h:last-child{border:none;}
 .sal-h>div:first-child{flex:1;} .sal-h b{display:block;font-size:13.5px;} .sal-h small{font-size:11.5px;color:var(--sub);}
 .sal-hr{text-align:left;} .sal-mini{border:1px solid rgba(246,173,85,.5);background:rgba(246,173,85,.12);color:#F6AD55;border-radius:10px;padding:6px 10px;font:800 12px inherit;font-family:inherit;}
+.su-edit{color:#00D4FF;cursor:pointer;font-size:12px;margin-inline-start:6px;}
 </style>
 </head>
 <body>
@@ -708,7 +709,7 @@ function openSetupGuide(){
 }
 
 /* ================= BOOTSTRAP ================= */
-const APP_BUILD = 'SOLIX_FINANCE_BUILD_88';
+const APP_BUILD = 'SOLIX_FINANCE_BUILD_89';
 console.log(APP_BUILD);
 
 function cleanStr(s){ return (s||'').replace(/[^\x20-\x7E]/g, '').trim().replace(/\/+$/,''); }
@@ -1279,6 +1280,7 @@ function renderSaleStepProduct(catName, region){
 }
 
 function renderSaleStepForm(existing, productId, fromCategory, fromRegion){
+  S._suEditPrice = 0;
   const stepEl = document.getElementById('sale-step');
   const $ = id => document.getElementById(id);
   const v27 = hasV27();
@@ -1499,8 +1501,8 @@ function renderSaleStepForm(existing, productId, fromCategory, fromRegion){
     if(ui && account==='usdt'){
       const u = Number(($('f-usdt')||{}).value||0);
       if(u>0 && total>0){ const rt = total/u;
-        ui.innerHTML = `يدفع <b dir="ltr">${+u.toFixed(4)} USDT</b> مقابل <b>${fmtLYD(total)}</b><br>سعر الصرف في العملية: <b>${rt.toFixed(3)}</b><br><small>يدخل رأس مال الدولار ${fmtUSD(u)} بتكلفة ${rt.toFixed(3)}</small>`;
-      } else ui.textContent = 'اكتب كم USDT دفع — والمنظومة تحسب سعره وتضيفه لرأس مال الدولار';
+        ui.innerHTML = `سعر المنتج: <b>${fmtLYD(total)}</b> <u class="su-edit" onclick="S._suEditPrice=1;document.getElementById('f-price-wrap').classList.remove('hide')">تعديل</u><br>يدفع <b dir="ltr">${+u.toFixed(4)} USDT</b> → سعر الصرف في العملية <b>${rt.toFixed(3)}</b><br><small>يدخل رأس مال الدولار ${fmtUSD(u)} بتكلفة ${rt.toFixed(3)}</small>`;
+      } else ui.innerHTML = `سعر المنتج: <b>${fmtLYD(total)}</b> <u class="su-edit" onclick="S._suEditPrice=1;document.getElementById('f-price-wrap').classList.remove('hide')">تعديل</u><br>اكتب كم USDT دفع — والمنظومة تحسب الباقي`;
     }
   };
 
@@ -1523,6 +1525,7 @@ function renderSaleStepForm(existing, productId, fromCategory, fromRegion){
     if(account==='usdt' && status!=='paid'){ status = 'paid'; stepEl.querySelectorAll('#f-status button').forEach(x=>x.classList.toggle('active', x.dataset.v==='paid')); }
     $('f-account-wrap').classList.toggle('hide', status==='debt');
     $('f-usdt-wrap').classList.toggle('hide', account!=='usdt');
+    $('f-price-wrap').classList.toggle('hide', account==='usdt' && !S._suEditPrice);
 
     stepEl.querySelectorAll('#f-status button').forEach(x=>{ x.disabled = account==='usdt' && x.dataset.v!=='paid'; x.style.opacity = x.disabled ? .35 : ''; });
     $('f-paid-wrap').classList.toggle('hide', status!=='partial');
