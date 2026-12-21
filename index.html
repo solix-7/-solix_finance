@@ -699,7 +699,7 @@ function openSetupGuide(){
 }
 
 /* ================= BOOTSTRAP ================= */
-const APP_BUILD = 'SOLIX_FINANCE_BUILD_85';
+const APP_BUILD = 'SOLIX_FINANCE_BUILD_86';
 console.log(APP_BUILD);
 
 function cleanStr(s){ return (s||'').replace(/[^\x20-\x7E]/g, '').trim().replace(/\/+$/,''); }
@@ -1491,7 +1491,9 @@ function renderSaleStepForm(existing, productId, fromCategory, fromRegion){
       const u = Number(($('f-usdt')||{}).value||0);
       if(u>0 && total>0){ const rt = total/u, mk = typeof wdP2P==='function' ? wdP2P() : 0;
         ui.innerHTML = `يدفع <b dir="ltr">${+u.toFixed(4)} USDT</b> مقابل <b>${fmtLYD(total)}</b><br>سعر الـ USDT في العملية: <b>${rt.toFixed(3)}</b>`
-          + (mk ? `<br><span class="${rt>=mk?'green':'orange'}">${rt>=mk?'▲':'▼'} سعر السوق P2P ${mk.toFixed(2)} — ${rt>=mk?'أخذت الـ USDT بسعر أعلى من السوق (أحسن لك)':'أخذته بأقل من السوق بـ '+fmtLYD((mk-rt)*u)}</span>` : '')
+          + (mk ? `<br><span class="${rt<=mk?'green':'orange'}">${rt<=mk
+              ? '✅ لو اشتريت '+(+u.toFixed(4))+' USDT من السوق (P2P '+mk.toFixed(2)+') بتدفع '+fmtLYD(mk*u)+' — يعني كسبت '+fmtLYD((mk-rt)*u)+' زيادة على ربح البيع'
+              : '⚠️ سعر السوق P2P '+mk.toFixed(2)+' — حسبت الـ USDT على الزبون بأغلى من السوق، خسرت '+fmtLYD((rt-mk)*u)+' مقارنة بالشراء من السوق'}</span>` : '')
           + `<br><small>يدخل رأس مال الدولار ${fmtUSD(u)} بتكلفة ${rt.toFixed(3)}</small>`;
       } else ui.textContent = 'اكتب كم USDT دفع — والمنظومة تحسب سعره وتضيفه لرأس مال الدولار';
     }
