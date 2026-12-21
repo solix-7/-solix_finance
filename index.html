@@ -598,6 +598,15 @@ button.sm{padding:7px 12px;font-size:12.5px;width:auto;}
 .nw-cur button.on{background:linear-gradient(135deg,#26A17B,#0D5C3E);color:#fff;} .nw-cur button.on[data-cur="LYD"]{background:linear-gradient(135deg,#7B61FF,#2B1C7A);}
 .nw-hero.usdt{background:linear-gradient(160deg,rgba(38,161,123,.20),rgba(0,212,255,.08))!important;}
 .nw-hero.usdt .nw-total{background:linear-gradient(90deg,#fff,#7DF0C3);-webkit-background-clip:text;background-clip:text;color:transparent;}
+/* BUILD 88: الراتب */
+.sal-hero{text-align:center;background:linear-gradient(160deg,rgba(246,173,85,.16),rgba(156,66,33,.10))!important;}
+.sal-hero small{color:var(--sub);font-size:12.5px;} .sal-amt{font-size:32px;font-weight:900;margin:4px 0;color:#FBD38D;}
+.sal-calc{font-size:13px;color:var(--sub);} .sal-calc b{color:#fff;}
+.sal-st{margin-top:10px;display:inline-block;padding:5px 12px;border-radius:20px;font-size:12.5px;font-weight:800;background:rgba(255,255,255,.06);color:var(--sub);}
+.sal-st.ok{background:rgba(104,211,145,.14);color:#68D391;} .sal-st.due{background:rgba(246,173,85,.16);color:#F6AD55;}
+.sal-hist{padding:4px 14px!important;} .sal-h{display:flex;align-items:center;gap:10px;padding:11px 0;border-bottom:1px solid rgba(255,255,255,.05);} .sal-h:last-child{border:none;}
+.sal-h>div:first-child{flex:1;} .sal-h b{display:block;font-size:13.5px;} .sal-h small{font-size:11.5px;color:var(--sub);}
+.sal-hr{text-align:left;} .sal-mini{border:1px solid rgba(246,173,85,.5);background:rgba(246,173,85,.12);color:#F6AD55;border-radius:10px;padding:6px 10px;font:800 12px inherit;font-family:inherit;}
 </style>
 </head>
 <body>
@@ -699,7 +708,7 @@ function openSetupGuide(){
 }
 
 /* ================= BOOTSTRAP ================= */
-const APP_BUILD = 'SOLIX_FINANCE_BUILD_87';
+const APP_BUILD = 'SOLIX_FINANCE_BUILD_88';
 console.log(APP_BUILD);
 
 function cleanStr(s){ return (s||'').replace(/[^\x20-\x7E]/g, '').trim().replace(/\/+$/,''); }
@@ -964,12 +973,12 @@ function render(){
   const views = {
     dashboard: viewDashboard, sales: viewSales, products: viewProducts, usd: viewUsd,
     balances: viewBalances, debts: viewDebts, expenses: viewExpenses, withdrawals: viewWithdrawals,
-    reports: viewReports, ledger: viewLedger, settings: viewSettings, balanceSales: viewBalanceSales, visa: viewVisa, salaries: viewSalaries, dayClose: viewDayClose, yearClose: viewYearClose, photoReport: viewPhotoReport, alerts: viewAlerts, siteOrders: viewSiteOrders, withdraw: viewWithdraw, health: viewHealth, netWorth: viewNetWorth,
+    reports: viewReports, ledger: viewLedger, settings: viewSettings, balanceSales: viewBalanceSales, visa: viewVisa, salaries: viewSalaries, dayClose: viewDayClose, yearClose: viewYearClose, photoReport: viewPhotoReport, alerts: viewAlerts, siteOrders: viewSiteOrders, withdraw: viewWithdraw, health: viewHealth, netWorth: viewNetWorth, salary: viewSalary,
     usdtSales: viewUsdtSales, charts: viewCharts, cashUsd: viewCashUsd,
   };
   const titleMap = {dashboard:'SOLIX Finance', sales:'المبيعات', products:'المنتجات', usd:'رأس المال بالدولار',
     balances:'أرصدة الدينار', debts:'الديون', expenses:'مصروفات المتجر', withdrawals:'السحوبات الشخصية',
-    reports:'التقارير', ledger:'سجل العمليات', settings:'الإعدادات', balanceSales:'محفظة رصيد ليبيانا', visa:'محفظة الفيزا', salaries:'الرواتب', dayClose:'إقفال اليوم', yearClose:'الجرد السنوي', photoReport:'تقرير مصوّر', alerts:'التنبيهات', siteOrders:'طلبات الموقع', withdraw:'خدمة السحب', health:'صحة الحسابات', netWorth:'صافي الثروة',
+    reports:'التقارير', ledger:'سجل العمليات', settings:'الإعدادات', balanceSales:'محفظة رصيد ليبيانا', visa:'محفظة الفيزا', salaries:'الرواتب', dayClose:'إقفال اليوم', yearClose:'الجرد السنوي', photoReport:'تقرير مصوّر', alerts:'التنبيهات', siteOrders:'طلبات الموقع', withdraw:'خدمة السحب', health:'صحة الحسابات', netWorth:'صافي الثروة', salary:'راتبي الأسبوعي',
     usdtSales:'بيع USDT', charts:'الرسوم البيانية', cashUsd:'الدولار الكاش'};
   const showBack = S.view !== 'dashboard';
   app.innerHTML = `
@@ -1388,8 +1397,6 @@ function renderSaleStepForm(existing, productId, fromCategory, fromRegion){
     <div id="f-usdt-wrap" class="hide su-box">
       <label class="field">كم USDT دفع الزبون؟</label>
       <input id="f-usdt" type="number" step="0.0001" inputmode="decimal" placeholder="مثلاً 1.19">
-      <label class="field">سعر الـ USDT في السوق اليوم (P2P)</label>
-      <input id="f-usdt-rate" type="number" step="0.001" inputmode="decimal" value="${(typeof wdP2P==='function' && wdP2P()) ? wdP2P().toFixed(3) : (avgUsdCost()||0).toFixed(3)}">
       <div class="su-info" id="f-usdt-info">اكتب المبلغ — المنظومة تسجّل البيع وتضيف الـ USDT لرأس مال الدولار مرة وحدة</div>
     </div>
     <div id="f-price-wrap"><label class="field">${isCounter?'إجمالي سعر البيع (د.ل)':'سعر البيع (د.ل) — للوحدة'}</label>
@@ -1491,10 +1498,8 @@ function renderSaleStepForm(existing, productId, fromCategory, fromRegion){
     const ui = $('f-usdt-info');
     if(ui && account==='usdt'){
       const u = Number(($('f-usdt')||{}).value||0);
-      if(u>0 && total>0){ const rt = total/u, qn = Number($('f-qty').value||0), base = bankPrice===null ? null : (isCounter ? bankPrice*qn : bankPrice*qn), c0 = calc().cost;
-        ui.innerHTML = `يدفع <b dir="ltr">${+u.toFixed(4)} USDT</b> = <b>${fmtLYD(total)}</b> بسعر السوق ${rt.toFixed(3)}`
-          + (base ? `<br>سعر المنتج العادي <b>${fmtLYD(base)}</b> → ربح البيع <b>${fmtLYD(base-c0)}</b> ${total-base>=0?'+ فرق الصرف':'− فرق الصرف'} <b class="${total-base>=0?'green':'orange'}">${fmtLYD(Math.abs(total-base))}</b>` : '')
-          + `<br><small>يدخل رأس مال الدولار ${fmtUSD(u)} بتكلفة ${rt.toFixed(3)} (سعر السوق)</small>`;
+      if(u>0 && total>0){ const rt = total/u;
+        ui.innerHTML = `يدفع <b dir="ltr">${+u.toFixed(4)} USDT</b> مقابل <b>${fmtLYD(total)}</b><br>سعر الصرف في العملية: <b>${rt.toFixed(3)}</b><br><small>يدخل رأس مال الدولار ${fmtUSD(u)} بتكلفة ${rt.toFixed(3)}</small>`;
       } else ui.textContent = 'اكتب كم USDT دفع — والمنظومة تحسب سعره وتضيفه لرأس مال الدولار';
     }
   };
@@ -1502,16 +1507,7 @@ function renderSaleStepForm(existing, productId, fromCategory, fromRegion){
   $('f-qty').oninput = () => { autoPrice(); updatePreview(); };
   $('f-price').oninput = () => { priceTouched = true; updatePreview(); };
   $('f-paid').oninput = updatePreview;
-  const usdtToPrice = () => {
-    const u = Number(($('f-usdt')||{}).value||0), rt = Number(($('f-usdt-rate')||{}).value||0), qty = Number($('f-qty').value||0);
-    if(account!=='usdt') return;
-    const tot = u>0 && rt>0 ? Math.round(u*rt*100)/100 : 0;
-    $('f-price').value = tot ? (isCounter ? tot : (qty>0 ? Math.round(tot/qty*1e4)/1e4 : tot)) : '';
-    priceTouched = true; updatePreview();
-  };
-  if($('f-usdt')) $('f-usdt').oninput = usdtToPrice;
-  if($('f-usdt-rate')) $('f-usdt-rate').oninput = usdtToPrice;
-  $('f-qty').addEventListener('input', ()=>{ if(account==='usdt') usdtToPrice(); });
+  if($('f-usdt')) $('f-usdt').oninput = updatePreview;
   if(hasAlt){
     const altVis = () => { $('f-alt-lib').classList.toggle('hide', costSrc!=='libyana'); $('f-alt-visa').classList.toggle('hide', costSrc!=='visa'); if($('f-usd-rows')) $('f-usd-rows').classList.toggle('hide', costSrc!=='usd'); };
     stepEl.querySelectorAll('#f-csrc button').forEach(b=> b.onclick = () => { costSrc = b.dataset.v; stepEl.querySelectorAll('#f-csrc button').forEach(x=>x.classList.remove('active')); b.classList.add('active'); altVis(); updatePreview(); });
@@ -1527,7 +1523,7 @@ function renderSaleStepForm(existing, productId, fromCategory, fromRegion){
     if(account==='usdt' && status!=='paid'){ status = 'paid'; stepEl.querySelectorAll('#f-status button').forEach(x=>x.classList.toggle('active', x.dataset.v==='paid')); }
     $('f-account-wrap').classList.toggle('hide', status==='debt');
     $('f-usdt-wrap').classList.toggle('hide', account!=='usdt');
-    $('f-price-wrap').classList.toggle('hide', account==='usdt');
+
     stepEl.querySelectorAll('#f-status button').forEach(x=>{ x.disabled = account==='usdt' && x.dataset.v!=='paid'; x.style.opacity = x.disabled ? .35 : ''; });
     $('f-paid-wrap').classList.toggle('hide', status!=='partial');
     $('f-customer-wrap').classList.toggle('hide', status==='paid');
@@ -1537,7 +1533,7 @@ function renderSaleStepForm(existing, productId, fromCategory, fromRegion){
     b.onclick = ()=>{ status=b.dataset.v; stepEl.querySelectorAll('#f-status button').forEach(x=>x.classList.remove('active')); b.classList.add('active'); updateVis(); updatePreview(); };
   });
   stepEl.querySelectorAll('#f-account button').forEach(b=>{
-    b.onclick = ()=>{ const prev = account; account=b.dataset.v; stepEl.querySelectorAll('#f-account button').forEach(x=>x.classList.remove('active')); b.classList.add('active'); updateVis(); if(prev==='usdt' && account!=='usdt') priceTouched = false; autoPrice(); if(account==='usdt') usdtToPrice(); updatePreview(); };
+    b.onclick = ()=>{ const prev = account; account=b.dataset.v; stepEl.querySelectorAll('#f-account button').forEach(x=>x.classList.remove('active')); b.classList.add('active'); updateVis(); autoPrice(); updatePreview(); };
   });
   updatePreview();
 
@@ -1614,7 +1610,7 @@ function renderSaleStepForm(existing, productId, fromCategory, fromRegion){
         if(e2) debugLog('error', 'تم تسجيل البيع لكن ما تحفظش رقم الطلب/الدولة: ' + e2.message);
       }
       if(payUsdt && saleId!==undefined){
-        const rIn = Number(($('f-usdt-rate')||{}).value||0), rt = rIn>0 ? rIn : Math.round(total/usdtAmt*1e4)/1e4;
+        const rt = Math.round(total/usdtAmt*1e4)/1e4;
         try{ await txOps([{op:'buy_usd', args:{p_amount_usd:Math.round(usdtAmt*1e4)/1e4, p_rate:rt, p_total_paid_lyd:Math.round(total*100)/100, p_source_account:'bank', p_purchase_date:date,
           p_note:('₮ دفع USDT مقابل بيع '+(product?product.name:'')+(orderId?' '+orderId:'')).trim()}}]); }
         catch(eu){ alert('⚠️ البيع انسجل، لكن الـ USDT ما انضاف لرأس المال:\n'+(eu.message||eu)+'\n\nسجّل شراء دولار: '+usdtAmt+'$ بسعر '+rt+' من البنك.'); }
@@ -3297,6 +3293,7 @@ function drawerSections(){
       {v:'products', icon:ic('📦','linear-gradient(140deg,#00D4FF,#006C99)'), t:'المنتجات', s:S.products.filter(p=>p.active).length+' فئة'},
       {v:'dayClose', icon:ic('⟲','linear-gradient(140deg,#00D4FF,#7B61FF)'), t:'إقفال اليوم', s:(()=>{ const x=dayCloseData(todayISO()); return x.missing>=0.01?'باقي '+fmtUSD(x.missing):'✓ مقفل'; })(), cls:''},
       {v:'usdtSales', icon:ic('💱','linear-gradient(140deg,#26A17B,#0D5C3E)'), t:'بيع USDT', s:S.usdtSales.filter(u=>u.sale_date>=m).length+' هذا الشهر'},
+      {v:'salary', icon:ic('💼','linear-gradient(140deg,#F6AD55,#9C4221)'), t:'راتبي الأسبوعي', s:(typeof salSummary==='function'?salSummary():'')},
       {v:'netWorth', icon:ic('💎','linear-gradient(140deg,#7B61FF,#2B1C7A)'), t:'صافي الثروة', s:(typeof nwSummary==='function'?nwSummary():'')},
       {v:'health', icon:ic('🩺','linear-gradient(140deg,#68D391,#1F6F4A)'), t:'صحة الحسابات', s:(typeof hcSummary==='function'?hcSummary():'')},
       {v:'siteOrders', icon:ic('🛒','linear-gradient(140deg,#00D4FF,#0A5C8A)'), t:'طلبات الموقع', s:(()=>{ const n = typeof soCount==='function' ? soCount() : 0; return n? n+' بانتظار التسجيل' : '✓ كلها مسجّلة'; })(), badge:(typeof soCount==='function' ? soCount() : 0), cls:''},
@@ -5628,6 +5625,84 @@ function usdtFixProfits(){
   });
 }
 { const _la3 = loadAll; loadAll = async function(){ const r = await _la3.apply(this, arguments); try{ usdtFixProfits(); }catch(e){ debugLog && debugLog('error','usdt lyb: '+e.message); } return r; }; }
+/* ================= BUILD 88: راتبي الأسبوعي (نسبة من الربح الفعلي — دينار فقط) ================= */
+const SAL_TAG = '💼 راتب أسبوع ';
+function salPct(){ const v = Number(localStorage.getItem('sx_salary_pct')); return v>0 && v<=100 ? v : 30; }
+function salWeekStart(d){ const x = new Date(d+'T12:00:00Z'); const back = (x.getUTCDay()+1)%7; return dcShift(d, -back); } // السبت
+function salWeek(ws){
+  const we = dcShift(ws, 6), R = prCompute(ws, we), net = Math.round(R.net*100)/100;
+  const due = Math.max(0, Math.round(net*salPct()/100*100)/100);
+  const paid = S.withdrawals.filter(w=> String(w.note||'').includes(SAL_TAG+ws)).reduce((a,w)=>a+Number(w.amount||0),0);
+  return {ws, we, R, net, due, paid:Math.round(paid*100)/100, left:Math.max(0, Math.round((due-paid)*100)/100)};
+}
+function salLastWeek(){ const t = todayISO(), cur = salWeekStart(t); return salWeek(dcShift(cur,-7)); }
+function salSummary(){ try{ const w = salLastWeek(); return w.left>0.009 ? 'مستحق '+fmtLYD(w.left) : (w.paid>0?'✓ انصرف':'—'); }catch(e){ return ''; } }
+const salFmtD = d => { const x = new Date(d+'T12:00:00Z'); return x.getUTCDate()+'/'+(x.getUTCMonth()+1); };
+
+function viewSalary(){
+  const c = document.getElementById('content'), t = todayISO(), curWs = salWeekStart(t);
+  const last = salWeek(dcShift(curWs,-7)), cur = salWeek(curWs);
+  const hist = []; for(let i=2;i<=9;i++) hist.push(salWeek(dcShift(curWs,-7*i)));
+  const B = S.balances||{}, lyd = Number(B.bank||0)+Number(B.cash||0);
+  const ys = t.slice(0,4)+'-01-01', mStart = t.slice(0,8)+'01';
+  const sum = from => S.withdrawals.filter(w=>String(w.note||'').includes(SAL_TAG) && w.withdrawal_date>=from).reduce((a,w)=>a+Number(w.amount||0),0);
+  c.innerHTML = `
+    <div class="card sal-hero">
+      <small>راتب الأسبوع اللي فات · ${salFmtD(last.ws)} – ${salFmtD(last.we)}</small>
+      <div class="sal-amt">${fmtLYD(last.due)}</div>
+      <div class="sal-calc">صافي ربح الأسبوع <b>${fmtLYD(last.net)}</b> × <b>${salPct()}%</b></div>
+      ${last.paid>0.009 ? `<div class="sal-st ok">✓ انصرف ${fmtLYD(last.paid)}${last.left>0.009?' · باقي '+fmtLYD(last.left):''}</div>` : last.due>0 ? `<div class="sal-st due">⏳ ما انصرف لسه</div>` : `<div class="sal-st">ما فيه ربح الأسبوع هذا</div>`}
+      ${last.left>0.009 ? `<button class="primary" id="sal-pay" style="margin-top:12px;">💼 اصرف الراتب</button>` : ''}
+    </div>
+    <div class="card">
+      <div class="sub-row" style="margin-top:0;"><span>📊 الأسبوع الحالي (لين اليوم)</span><b>${fmtLYD(cur.due)}</b></div>
+      <div class="help" style="margin-top:4px;">صافي الربح لين الحين ${fmtLYD(cur.net)} — ينصرف السبت الجاي</div>
+      <div class="sub-row"><span>صرفت هذا الشهر</span><b>${fmtLYD(sum(mStart))}</b></div>
+      <div class="sub-row"><span>صرفت هذي السنة</span><b>${fmtLYD(sum(ys))}</b></div>
+      <div class="sub-row"><span>الدينار المتوفر (بنك + كاش)</span><b class="${lyd<last.left?'red':''}">${fmtLYD(lyd)}</b></div>
+      <div class="help" style="margin-top:6px;">الراتب ينصرف من البنك أو الكاش بس — مو من رصيد ليبيانا ولا الـ USDT.</div>
+    </div>
+    <div class="section-title">📅 الأسابيع اللي فاتت</div>
+    <div class="card sal-hist">${hist.map(w=>`<div class="sal-h">
+      <div><b>${salFmtD(w.ws)} – ${salFmtD(w.we)}</b><small>ربح ${fmtLYD(w.net)}</small></div>
+      <div class="sal-hr"><b>${fmtLYD(w.due)}</b><small class="${w.left>0.009?'orange':'green'}">${w.due<=0?'—':w.left>0.009?(w.paid>0?'باقي '+fmtLYD(w.left):'ما انصرف'):'✓ انصرف'}</small></div>
+      ${w.left>0.009?`<button class="sal-mini" data-ws="${w.ws}">اصرف</button>`:''}</div>`).join('')}</div>
+    <div class="section-title">⚙️ النسبة</div>
+    <div class="card"><div class="grid2"><input id="sal-pct" type="number" min="1" max="100" value="${salPct()}"><button class="secondary" id="sal-pct-save">حفظ النسبة</button></div>
+      <div class="help" style="margin-top:6px;">النسبة من <b>صافي الربح الفعلي</b> (ربح المبيعات − المصروفات والرواتب).</div></div>
+  `;
+  const $ = id => document.getElementById(id);
+  if($('sal-pay')) $('sal-pay').onclick = () => salPayForm(last);
+  c.querySelectorAll('[data-ws]').forEach(b=> b.onclick = () => salPayForm(salWeek(b.dataset.ws)));
+  $('sal-pct-save').onclick = () => { const v = Number($('sal-pct').value); if(!(v>0 && v<=100)) return toast('نسبة غلط','bad'); localStorage.setItem('sx_salary_pct', String(v)); toast('✓ النسبة '+v+'%'); viewSalary(); };
+}
+function salPayForm(w){
+  const B = S.balances||{}, acc0 = Number(B.bank||0)>=w.left ? 'bank' : (Number(B.cash||0)>=w.left ? 'cash' : 'bank');
+  openModal('💼 صرف الراتب', `
+    <div class="sal-hero" style="text-align:center;padding:4px 0 10px;"><small>أسبوع ${salFmtD(w.ws)} – ${salFmtD(w.we)}</small><div class="sal-amt">${fmtLYD(w.left)}</div></div>
+    <label class="field">المبلغ</label><input id="sp-amt" type="number" step="0.01" value="${w.left}">
+    <label class="field">من حساب</label>
+    <div class="qb-accs" id="sp-acc">${['bank','cash'].map(a=>`<button class="qb-acc ${a===acc0?'on':''}" data-a="${a}">${a==='bank'?'🏦':'💵'} ${ACCOUNTS[a]} <small>${fmtLYD(B[a]||0)}</small></button>`).join('')}</div>
+    <button class="primary" id="sp-save" style="margin-top:14px;">تأكيد الصرف</button>
+  `, ()=>{
+    const $ = id => document.getElementById(id); let acc = acc0;
+    $('sp-acc').querySelectorAll('[data-a]').forEach(b=> b.onclick = () => { acc = b.dataset.a; $('sp-acc').querySelectorAll('[data-a]').forEach(x=>x.classList.toggle('on', x===b)); });
+    $('sp-save').onclick = async () => {
+      const amt = Math.round(Number($('sp-amt').value)*100)/100;
+      if(!(amt>0)) return modalErr('المبلغ غلط');
+      if(Number(B[acc]||0) < amt) return modalErr('ما يكفي في '+ACCOUNTS[acc]+' ('+fmtLYD(B[acc]||0)+').');
+      $('sp-save').disabled = true;
+      const { error } = await supa.rpc('fn_add_withdrawal', {p_amount:amt, p_source_account:acc, p_withdrawal_date:todayISO(), p_note:SAL_TAG+w.ws+' ('+salPct()+'% من '+fmtLYD(w.net)+')'});
+      if(error){ $('sp-save').disabled = false; return modalErr(error.message); }
+      closeModal(); await refresh(); toast('✓ انصرف راتبك '+fmtLYD(amt));
+    };
+  });
+}
+/* تنبيه يوم السبت */
+{ const _sa3 = smartAlerts; smartAlerts = function(){
+  const A = _sa3(); try{ const dm = alertDismissed(), t = todayISO(), w = salLastWeek();
+    if(w.left>0.009 && dm['salary'+w.ws]!==t) A.push({k:'salary'+w.ws, lvl:'amber', ic:'💼', t:'راتبك جاهز: '+fmtLYD(w.left), s:salPct()+'% من صافي ربح الأسبوع اللي فات ('+fmtLYD(w.net)+')', go:'salary'}); }catch(e){}
+  return A; }; }
 
 async function moveCategory(name, dir){
   const cats = productCategories().filter(c=>c.name!==UNCATEGORIZED).map(c=>c.name);

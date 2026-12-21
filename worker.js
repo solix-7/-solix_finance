@@ -181,12 +181,15 @@ async function runFx(env, opts){
     pricing(state).prApplyRates(d);
     const usdtTiers = applyUsdt(state, p2p.avg, Number(d.buy)||0, usdtCfg);
     if(state.wd && typeof state.wd==='object'){ state.wd.rate = Math.round((wdBase - wdDiff)*1000)/1000; }   // سعر السحب = سعر البيع في P2P − الفرق
+    // سعر الدفع بـ USDT في الموقع = نفس سعر السحب (نشتري الـ USDT من الزبون بنفس الشروط)
+    const payRate = Math.round((wdBase - wdDiff)*1000)/1000;
+    if(payRate>0 && Array.isArray(state.paymentMethods)) state.paymentMethods.forEach(pm=>{ if(pm && pm.kind==='usdt') pm.usdtRate = payRate; });
     const pub = {}; PUB_KEYS.forEach(k=>{ if(state[k]!==undefined) pub[k] = state[k]; });
     try{ await putDoc('main', token, pub, main.updateTime); }
     catch(e){ if(e.conflict) continue; throw e; }
     // 2) لوحة الأسعار الخاصة
     const jump = old>0 ? (target-old)/old*100 : 0;
-    d.autoFx = {on: cfg.on!==false, diff, usdt:usdtCfg, usdtApplied:usdtCfg, usdtTiers, wdDiff, wdApplied:wdDiff, wdRate: state.wd ? state.wd.rate : null, wdCfg: state.wd ? {on:!!state.wd.on, min:state.wd.min||0, max:state.wd.max||0, nets:state.wd.nets||[]} : (cfg.wdCfg||null), ...sellFields, p2p:p2p.avg, top:p2p.top, src:p2p.source, p2pAt, sell:target, prev:old, buy:Number(d.buy)||0,
+    d.autoFx = {on: cfg.on!==false, diff, usdt:usdtCfg, usdtApplied:usdtCfg, usdtTiers, wdDiff, wdApplied:wdDiff, wdRate: state.wd ? state.wd.rate : null, usdtPayRate: payRate>0 ? payRate : null, wdCfg: state.wd ? {on:!!state.wd.on, min:state.wd.min||0, max:state.wd.max||0, nets:state.wd.nets||[]} : (cfg.wdCfg||null), ...sellFields, p2p:p2p.avg, top:p2p.top, src:p2p.source, p2pAt, sell:target, prev:old, buy:Number(d.buy)||0,
       jump: Math.round(jump*100)/100, at:new Date().toISOString(), err:null,
       bigAt: Math.abs(jump)>=3 ? new Date().toISOString() : (cfg.bigAt||null), bigJump: Math.abs(jump)>=3 ? Math.round(jump*100)/100 : (cfg.bigJump||null), bigFrom: Math.abs(jump)>=3 ? old : (cfg.bigFrom||null)};
     try{ await putDoc('private', token, d, priv.updateTime); }
