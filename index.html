@@ -592,6 +592,12 @@ button.sm{padding:7px 12px;font-size:12.5px;width:auto;}
 .ac-i.usdt{background:#26A17B;color:#fff;font-weight:900;border-radius:50%;width:22px;height:22px;display:inline-grid;place-items:center;font-size:13px;}
 .su-box{background:rgba(38,161,123,.08);border:1px solid rgba(38,161,123,.35);border-radius:14px;padding:4px 12px 12px;margin-top:8px;}
 .su-info{font-size:12.5px;color:var(--sub);line-height:1.8;margin-top:4px;} .su-info b{color:#fff;}
+/* BUILD 85 */
+.nw-cur{display:flex;gap:4px;background:rgba(255,255,255,.05);border:1px solid var(--border);border-radius:14px;padding:4px;margin-bottom:10px;}
+.nw-cur button{flex:1;border:0;border-radius:10px;padding:9px;font:800 13.5px inherit;font-family:inherit;color:var(--sub);background:none;}
+.nw-cur button.on{background:linear-gradient(135deg,#26A17B,#0D5C3E);color:#fff;} .nw-cur button.on[data-cur="LYD"]{background:linear-gradient(135deg,#7B61FF,#2B1C7A);}
+.nw-hero.usdt{background:linear-gradient(160deg,rgba(38,161,123,.20),rgba(0,212,255,.08))!important;}
+.nw-hero.usdt .nw-total{background:linear-gradient(90deg,#fff,#7DF0C3);-webkit-background-clip:text;background-clip:text;color:transparent;}
 </style>
 </head>
 <body>
@@ -693,7 +699,7 @@ function openSetupGuide(){
 }
 
 /* ================= BOOTSTRAP ================= */
-const APP_BUILD = 'SOLIX_FINANCE_BUILD_84';
+const APP_BUILD = 'SOLIX_FINANCE_BUILD_85';
 console.log(APP_BUILD);
 
 function cleanStr(s){ return (s||'').replace(/[^\x20-\x7E]/g, '').trim().replace(/\/+$/,''); }
@@ -5464,6 +5470,7 @@ function viewNetWorth(){
     return;
   }
   const x = nwCompute(), t = todayISO(), mStart = t.slice(0,8)+'01', SR = nwSeries(), base = SR ? SR.open.date : null;
+  if(nwCur()==='USDT'){ viewNetWorthUsdt(x, SR); return; }
   let H = S.nwHist;
   if(SR){ H = SR.pts.slice(); H[H.length-1] = {date:t, total:x.total}; H.unshift({date:dcShift(base,-1), total:SR.open.total}); }
   const first = H[0], mFirst = H.find(h=>h.date>=mStart) || null, wk = H.slice().reverse().find(h=>h.date<=dcShift(t,-7)) || null;
@@ -5475,7 +5482,7 @@ function viewNetWorth(){
   if(phPct>=30) tips.push(['📱', `<b>${phPct}%</b> من ثروتك محبوسة في رصيد ليبيانا — هذا اللي يأخر شراء الدولار وإقفال الأيام. حوّل جزء منه لبنك.`]);
   if(recPct>=15) tips.push(['🧾', `<b>${recPct}%</b> من ثروتك ديون عند الزبائن — تحصيلها يرفع سيولتك.`]);
   if(x.liqPct>=70) tips.push(['✅', `سيولتك ممتازة: <b>${x.liqPct}%</b> من ثروتك جاهزة للاستخدام.`]);
-  c.innerHTML = `
+  c.innerHTML = nwCurToggle() + `
     <div class="card nw-hero">
       <small>صافي ثروة SOLIX</small>
       <div class="nw-total">${fmtLYD(x.total)}</div>
@@ -5517,10 +5524,79 @@ function viewNetWorth(){
     </div>
     <div class="help">الدولار والرصيد محسوبين بمتوسط تكلفتهم. الثروة تنحفظ لقطة كل يوم تلقائياً عشان تشوف نموها.</div>
   `;
-  nwBind();
+  nwBind(); nwBindCur();
 }
 function nwBind(){ const g = document.querySelector('[data-go-health]'); if(g) g.onclick = () => goToView('yearClose'); }
 function nwSummary(){ try{ return fmtLYD(nwCompute().total); }catch(e){ return ''; } }
+
+/* ===== BUILD 85: عرض رأس المال والربح بالـ USDT (بسعر شراء P2P) ===== */
+function nwCur(){ try{ return localStorage.getItem('sx_nw_cur')||'LYD'; }catch(e){ return 'LYD'; } }
+function nwCurToggle(){ const c = nwCur(); return `<div class="nw-cur"><button data-cur="LYD" class="${c==='LYD'?'on':''}">د.ل</button><button data-cur="USDT" class="${c==='USDT'?'on':''}">₮ USDT</button></div>`; }
+function nwBindCur(){ document.querySelectorAll('[data-cur]').forEach(b=> b.onclick = () => { try{ localStorage.setItem('sx_nw_cur', b.dataset.cur); }catch(e){} viewNetWorth(); }); }
+const fmtT = v => (v<0?'−':'')+Math.abs(v).toLocaleString('en',{minimumFractionDigits:2,maximumFractionDigits:2})+' USDT';
+function nwUsdt(x){
+  const live = typeof wdP2P==='function' ? wdP2P() : 0, rate = live || avgUsdCost() || 0, lr = libyanaRate();
+  const B = S.balances||{}, U = [];
+  const add = (k, ic, t, u, sub, col, real) => U.push({k, ic, t, u:Math.round(u*100)/100, sub, col, real});
+  add('usd','💲','USDT عندك', usdBalance(), 'رأس مال الدولار', '#26A17B', true);
+  try{ const cu = cashUsdBalance(); if(Math.abs(cu)>0.009) add('cashusd','💵','دولار كاش', cu, 'دولار', '#38B2AC', true); }catch(e){}
+  try{ const v = visaState(); if(Math.abs(v.usd)>0.009) add('visa','💳','الفيزا', v.usd, 'دولار', '#9F7AEA', true); }catch(e){}
+  if(rate>0){
+    add('bank','🏦','البنك', nwN(B.bank)/rate, fmtLYD(B.bank)+' ÷ '+rate.toFixed(3), '#63B3ED', false);
+    add('cash','💵','الكاش', nwN(B.cash)/rate, fmtLYD(B.cash)+' ÷ '+rate.toFixed(3), '#68D391', false);
+    const pu = nwN(B.phone); if(pu>0.009) add('phone','📱','رصيد ليبيانا', pu/lr/rate, fmtUnits(pu)+' ÷ '+lr+' ÷ '+rate.toFixed(3), '#F6AD55', false);
+    const rec = x.P.find(p=>p.k==='rec'); if(rec) add('rec','🧾','ديون لك على الزبائن', rec.v/rate, fmtLYD(rec.v)+' ÷ '+rate.toFixed(3), '#FC8181', false);
+    if(x.wd){ const w = x.wd, n = w.qty - w.debt/rate; if(Math.abs(n)>0.009) add('wd','💸','محفظة السحب (صافي)', n, fmtUSD(w.qty)+' − للوالد '+fmtLYD(w.debt)+' ÷ '+rate.toFixed(3), '#FF6B9D', false); }
+  }
+  const total = Math.round(U.reduce((a,p)=>a+p.u,0)*100)/100;
+  const realU = U.filter(p=>p.real && p.u>0).reduce((a,p)=>a+p.u,0), posU = U.filter(p=>p.u>0).reduce((a,p)=>a+p.u,0)||1;
+  const lydHeld = U.filter(p=>!p.real && p.k!=='wd' && p.u>0).reduce((a,p)=>a+p.u,0)*rate;
+  return {U, total, rate, live:!!live, realPct:Math.round(realU/posU*100), posU, lydHeld};
+}
+function viewNetWorthUsdt(x, SR){
+  const c = document.getElementById('content'), N = nwUsdt(x);
+  if(!(N.rate>0)){ c.innerHTML = nwCurToggle()+'<div class="card"><div class="empty">ما فيه سعر P2P — شغّل اختصار سعر الدولار أو اربط الموقع.</div></div>'; nwBindCur(); return; }
+  let prof = null;
+  if(SR){ const op = S.opening||{}, o = SR.open.parts, orate = Number(op.usdt_rate)||N.rate;
+    const openU = nwN(op.usdt) + nwN(op.cash_usd) + nwN(op.visa_usd) + (nwN(o.lyd)+nwN(o.phone)+nwN(o.rec))/orate;
+    const flowsU = (SR.T.fund - SR.T.wd)/N.rate;
+    prof = {openU:Math.round(openU*100)/100, orate, flowsU, p:Math.round((N.total - openU - flowsU)*100)/100, wdU:SR.T.wd/N.rate, fundU:SR.T.fund/N.rate}; }
+  const shock = N.lydHeld>0 ? N.lydHeld/N.rate - N.lydHeld/(N.rate+0.5) : 0;
+  c.innerHTML = nwCurToggle() + `
+    <div class="card nw-hero usdt">
+      <small>رأس مال SOLIX بالـ USDT</small>
+      <div class="nw-total">${fmtT(N.total)}</div>
+      <div class="nw-mkt">بسعر شراء P2P <b>${N.rate.toFixed(3)}</b>${N.live?'':' (تقديري — ما فيه سعر مباشر)'}</div>
+      ${prof?`<div class="nw-chips"><div class="nw-chip"><small>الربح من الجرد السنوي</small><b class="${prof.p>=0?'green':'red'}">${prof.p>=0?'▲ +':'▼ '}${fmtT(Math.abs(prof.p))}</b></div>
+        <div class="nw-chip"><small>رأس المال يوم الجرد</small><b>${fmtT(prof.openU)}</b></div></div>`:''}
+    </div>
+    <div class="section-title">₮ كم منه USDT فعلاً؟</div>
+    <div class="card">
+      <div class="nw-liq"><div style="width:${N.realPct}%;background:linear-gradient(90deg,#26A17B,#00D4FF)"></div></div>
+      <div class="sub-row" style="margin-top:8px;"><span>محفوظ بالدولار فعلاً</span><b class="green">${N.realPct}%</b></div>
+      <div class="sub-row"><span>بالدينار ورصيد ليبيانا (يتأثر بسعر السوق)</span><b class="orange">${100-N.realPct}%</b></div>
+      ${shock>0.5?`<div class="help" style="margin-top:8px;">⚠️ لو سعر الدولار طلع <b>0.50</b> بس، رأس مالك ينقص <b>${fmtT(shock)}</b> بسبب الدينار والرصيد اللي عندك — كل ما حوّلتهم لـ USDT أسرع، كل ما كان رأس مالك محمي أكثر.</div>`:''}
+    </div>
+    <div class="section-title">🧩 المكوّنات بالـ USDT</div>
+    <div class="card">
+      ${N.U.map(p=>`<div class="nw-row"><span class="nw-dot" style="background:${p.col}"></span>
+        <div class="nw-m"><b>${p.ic} ${p.t}</b><small>${p.sub}</small></div>
+        <div class="nw-v"><b class="${p.u<0?'red':''}">${fmtT(p.u)}</b><small>${p.u>0?Math.round(p.u/N.posU*100)+'%':''}${p.real?' · فعلي':' · تقديري'}</small></div></div>`).join('')}
+      <div class="nw-row nw-sum"><div class="nw-m"><b>الإجمالي</b></div><div class="nw-v"><b>${fmtT(N.total)}</b></div></div>
+    </div>
+    ${prof?`<div class="section-title">📒 الربح بالـ USDT من الجرد السنوي</div>
+    <div class="card nw-flow">
+      <div class="sub-row" style="margin-top:0;"><span>رأس المال يوم الجرد <small>(بسعر ${prof.orate.toFixed(3)})</small></span><b>${fmtT(prof.openU)}</b></div>
+      ${prof.fundU?`<div class="sub-row"><span>＋ رأس مال أضفته</span><b class="cy">${fmtT(prof.fundU)}</b></div>`:''}
+      ${prof.wdU?`<div class="sub-row"><span>－ سحوبات شخصية</span><b class="red">${fmtT(prof.wdU)}</b></div>`:''}
+      <div class="sub-row"><span>رأس المال اليوم</span><b>${fmtT(N.total)}</b></div>
+      <div class="nw-net">ربح المتجر الحقيقي بالدولار: <b class="${prof.p>=0?'green':'red'}">${fmtT(prof.p)}</b></div>
+      <div class="help" style="margin-top:8px;">هذا الربح بعد أثر تغيّر سعر الدولار — يعني لو الدينار ضعف، يبان هنا حتى لو أرباحك بالدينار زادت.</div>
+    </div>`:''}
+    <div class="help">الـ USDT والدولار محسوبين فعلي. الدينار ورصيد ليبيانا (÷ ${libyanaRate()}) والديون محوّلين بسعر شراء P2P — يعني كم USDT تقدر تشتري بيهم اليوم.</div>
+  `;
+  nwBindCur();
+}
 /* ================= BUILD 84: بيع USDT برصيد ليبيانا — الربح بالقيمة الحقيقية للرصيد ================= */
 /* الرصيد اللي يدخل مش دينار: قيمته الحقيقية = الوحدات ÷ نسبة ليبيانا (مثلاً 844 رصيد ≈ 633 د.ل) */
 function usdtPhoneUnits(u){
