@@ -709,7 +709,7 @@ function openSetupGuide(){
 }
 
 /* ================= BOOTSTRAP ================= */
-const APP_BUILD = 'SOLIX_FINANCE_BUILD_90';
+const APP_BUILD = 'SOLIX_FINANCE_BUILD_91';
 console.log(APP_BUILD);
 
 function cleanStr(s){ return (s||'').replace(/[^\x20-\x7E]/g, '').trim().replace(/\/+$/,''); }
@@ -5290,6 +5290,10 @@ function hcChecks(){
   S.expenses.forEach(e=>{ if(e.expense_date>t) fut.push({l:'مصروف · '+e.expense_date, v:fmtLYD(e.amount), go:()=>openExpenseDetail(e)}); });
   if(fut.length) add('fut','red','📅', fut.length+' عملية تاريخها في المستقبل','تتحسب في الإقفال والتقارير غلط', fut);
 
+  // 8.5) شراء USDT من دفع زبون بدون بيع مرتبط (البيع انحذف) — يخصم من البنك بالغلط
+  try{ const pr = usdtPairs(); const orph = (S.usdPurchases||[]).filter(p=> String(p.note||'').startsWith(USDT_PAY_TAG) && !pr.byBuy[p.id])
+      .map(p=>({l:'شراء '+fmtUSD(p.amount_usd)+' · '+p.purchase_date+' · بدون بيع', v:fmtLYD(p.total_paid_lyd), go:()=>openUsdPurchaseDetail(p)}));
+    if(orph.length) add('orph','red','₮', orph.length+' دفع USDT بدون بيع مرتبط','البيع انحذف لكن الـ USDT بقى — خصم من البنك بالغلط. افتحه واحذفه', orph); }catch(e){}
   // 9) رأس المال بالدولار
   const ub = usdBalance();
   if(ub < -0.01) add('usd','red','💵','رأس المال بالدولار بالسالب', fmtUSD(ub)+' — صرفت أكثر من اللي اشتريته، سجّل شراء أو تمويل');
