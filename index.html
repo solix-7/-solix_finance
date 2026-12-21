@@ -699,7 +699,7 @@ function openSetupGuide(){
 }
 
 /* ================= BOOTSTRAP ================= */
-const APP_BUILD = 'SOLIX_FINANCE_BUILD_86';
+const APP_BUILD = 'SOLIX_FINANCE_BUILD_87';
 console.log(APP_BUILD);
 
 function cleanStr(s){ return (s||'').replace(/[^\x20-\x7E]/g, '').trim().replace(/\/+$/,''); }
@@ -1388,10 +1388,12 @@ function renderSaleStepForm(existing, productId, fromCategory, fromRegion){
     <div id="f-usdt-wrap" class="hide su-box">
       <label class="field">كم USDT دفع الزبون؟</label>
       <input id="f-usdt" type="number" step="0.0001" inputmode="decimal" placeholder="مثلاً 1.19">
+      <label class="field">سعر الـ USDT في السوق اليوم (P2P)</label>
+      <input id="f-usdt-rate" type="number" step="0.001" inputmode="decimal" value="${(typeof wdP2P==='function' && wdP2P()) ? wdP2P().toFixed(3) : (avgUsdCost()||0).toFixed(3)}">
       <div class="su-info" id="f-usdt-info">اكتب المبلغ — المنظومة تسجّل البيع وتضيف الـ USDT لرأس مال الدولار مرة وحدة</div>
     </div>
-    <label class="field">${isCounter?'إجمالي سعر البيع (د.ل)':'سعر البيع (د.ل) — للوحدة'}</label>
-    <input id="f-price" type="number" step="0.01" value="${initPrice}">
+    <div id="f-price-wrap"><label class="field">${isCounter?'إجمالي سعر البيع (د.ل)':'سعر البيع (د.ل) — للوحدة'}</label>
+    <input id="f-price" type="number" step="0.01" value="${initPrice}"></div>
     <div class="card" style="margin-bottom:14px;">
       <div class="sub-row" style="margin-top:0;"><span>إجمالي البيع</span><span id="f-total-preview">—</span></div>
       <div class="sub-row"><span>الربح المتوقع</span><span id="f-profit-preview">—</span></div>
@@ -1489,12 +1491,10 @@ function renderSaleStepForm(existing, productId, fromCategory, fromRegion){
     const ui = $('f-usdt-info');
     if(ui && account==='usdt'){
       const u = Number(($('f-usdt')||{}).value||0);
-      if(u>0 && total>0){ const rt = total/u, mk = typeof wdP2P==='function' ? wdP2P() : 0;
-        ui.innerHTML = `يدفع <b dir="ltr">${+u.toFixed(4)} USDT</b> مقابل <b>${fmtLYD(total)}</b><br>سعر الـ USDT في العملية: <b>${rt.toFixed(3)}</b>`
-          + (mk ? `<br><span class="${rt<=mk?'green':'orange'}">${rt<=mk
-              ? '✅ لو اشتريت '+(+u.toFixed(4))+' USDT من السوق (P2P '+mk.toFixed(2)+') بتدفع '+fmtLYD(mk*u)+' — يعني كسبت '+fmtLYD((mk-rt)*u)+' زيادة على ربح البيع'
-              : '⚠️ سعر السوق P2P '+mk.toFixed(2)+' — حسبت الـ USDT على الزبون بأغلى من السوق، خسرت '+fmtLYD((rt-mk)*u)+' مقارنة بالشراء من السوق'}</span>` : '')
-          + `<br><small>يدخل رأس مال الدولار ${fmtUSD(u)} بتكلفة ${rt.toFixed(3)}</small>`;
+      if(u>0 && total>0){ const rt = total/u, qn = Number($('f-qty').value||0), base = bankPrice===null ? null : (isCounter ? bankPrice*qn : bankPrice*qn), c0 = calc().cost;
+        ui.innerHTML = `يدفع <b dir="ltr">${+u.toFixed(4)} USDT</b> = <b>${fmtLYD(total)}</b> بسعر السوق ${rt.toFixed(3)}`
+          + (base ? `<br>سعر المنتج العادي <b>${fmtLYD(base)}</b> → ربح البيع <b>${fmtLYD(base-c0)}</b> ${total-base>=0?'+ فرق الصرف':'− فرق الصرف'} <b class="${total-base>=0?'green':'orange'}">${fmtLYD(Math.abs(total-base))}</b>` : '')
+          + `<br><small>يدخل رأس مال الدولار ${fmtUSD(u)} بتكلفة ${rt.toFixed(3)} (سعر السوق)</small>`;
       } else ui.textContent = 'اكتب كم USDT دفع — والمنظومة تحسب سعره وتضيفه لرأس مال الدولار';
     }
   };
@@ -1502,7 +1502,16 @@ function renderSaleStepForm(existing, productId, fromCategory, fromRegion){
   $('f-qty').oninput = () => { autoPrice(); updatePreview(); };
   $('f-price').oninput = () => { priceTouched = true; updatePreview(); };
   $('f-paid').oninput = updatePreview;
-  if($('f-usdt')) $('f-usdt').oninput = updatePreview;
+  const usdtToPrice = () => {
+    const u = Number(($('f-usdt')||{}).value||0), rt = Number(($('f-usdt-rate')||{}).value||0), qty = Number($('f-qty').value||0);
+    if(account!=='usdt') return;
+    const tot = u>0 && rt>0 ? Math.round(u*rt*100)/100 : 0;
+    $('f-price').value = tot ? (isCounter ? tot : (qty>0 ? Math.round(tot/qty*1e4)/1e4 : tot)) : '';
+    priceTouched = true; updatePreview();
+  };
+  if($('f-usdt')) $('f-usdt').oninput = usdtToPrice;
+  if($('f-usdt-rate')) $('f-usdt-rate').oninput = usdtToPrice;
+  $('f-qty').addEventListener('input', ()=>{ if(account==='usdt') usdtToPrice(); });
   if(hasAlt){
     const altVis = () => { $('f-alt-lib').classList.toggle('hide', costSrc!=='libyana'); $('f-alt-visa').classList.toggle('hide', costSrc!=='visa'); if($('f-usd-rows')) $('f-usd-rows').classList.toggle('hide', costSrc!=='usd'); };
     stepEl.querySelectorAll('#f-csrc button').forEach(b=> b.onclick = () => { costSrc = b.dataset.v; stepEl.querySelectorAll('#f-csrc button').forEach(x=>x.classList.remove('active')); b.classList.add('active'); altVis(); updatePreview(); });
@@ -1518,6 +1527,7 @@ function renderSaleStepForm(existing, productId, fromCategory, fromRegion){
     if(account==='usdt' && status!=='paid'){ status = 'paid'; stepEl.querySelectorAll('#f-status button').forEach(x=>x.classList.toggle('active', x.dataset.v==='paid')); }
     $('f-account-wrap').classList.toggle('hide', status==='debt');
     $('f-usdt-wrap').classList.toggle('hide', account!=='usdt');
+    $('f-price-wrap').classList.toggle('hide', account==='usdt');
     stepEl.querySelectorAll('#f-status button').forEach(x=>{ x.disabled = account==='usdt' && x.dataset.v!=='paid'; x.style.opacity = x.disabled ? .35 : ''; });
     $('f-paid-wrap').classList.toggle('hide', status!=='partial');
     $('f-customer-wrap').classList.toggle('hide', status==='paid');
@@ -1527,7 +1537,7 @@ function renderSaleStepForm(existing, productId, fromCategory, fromRegion){
     b.onclick = ()=>{ status=b.dataset.v; stepEl.querySelectorAll('#f-status button').forEach(x=>x.classList.remove('active')); b.classList.add('active'); updateVis(); updatePreview(); };
   });
   stepEl.querySelectorAll('#f-account button').forEach(b=>{
-    b.onclick = ()=>{ account=b.dataset.v; stepEl.querySelectorAll('#f-account button').forEach(x=>x.classList.remove('active')); b.classList.add('active'); updateVis(); autoPrice(); updatePreview(); };
+    b.onclick = ()=>{ const prev = account; account=b.dataset.v; stepEl.querySelectorAll('#f-account button').forEach(x=>x.classList.remove('active')); b.classList.add('active'); updateVis(); if(prev==='usdt' && account!=='usdt') priceTouched = false; autoPrice(); if(account==='usdt') usdtToPrice(); updatePreview(); };
   });
   updatePreview();
 
@@ -1604,7 +1614,7 @@ function renderSaleStepForm(existing, productId, fromCategory, fromRegion){
         if(e2) debugLog('error', 'تم تسجيل البيع لكن ما تحفظش رقم الطلب/الدولة: ' + e2.message);
       }
       if(payUsdt && saleId!==undefined){
-        const rt = Math.round(total/usdtAmt*1e4)/1e4;
+        const rIn = Number(($('f-usdt-rate')||{}).value||0), rt = rIn>0 ? rIn : Math.round(total/usdtAmt*1e4)/1e4;
         try{ await txOps([{op:'buy_usd', args:{p_amount_usd:Math.round(usdtAmt*1e4)/1e4, p_rate:rt, p_total_paid_lyd:Math.round(total*100)/100, p_source_account:'bank', p_purchase_date:date,
           p_note:('₮ دفع USDT مقابل بيع '+(product?product.name:'')+(orderId?' '+orderId:'')).trim()}}]); }
         catch(eu){ alert('⚠️ البيع انسجل، لكن الـ USDT ما انضاف لرأس المال:\n'+(eu.message||eu)+'\n\nسجّل شراء دولار: '+usdtAmt+'$ بسعر '+rt+' من البنك.'); }
