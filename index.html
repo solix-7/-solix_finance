@@ -672,6 +672,9 @@ body::before{animation:hmAur 18s ease-in-out infinite alternate;}
 .hm-fi em{font-style:normal;font-weight:900;font-size:13px;}
 @media (prefers-reduced-motion: reduce){ .hm-hero,body::before{animation:none;} .hm-live i,.hm-dot{animation:none;} }
 .hm-load{animation:hmBlink 1s infinite;font-size:30px!important;} @keyframes hmBlink{50%{opacity:.3;}}
+.adv-set{margin-top:14px;border:1px dashed var(--border);border-radius:16px;padding:4px 12px 8px;}
+.adv-set summary{cursor:pointer;font-weight:800;font-size:14px;padding:10px 0;list-style:none;} .adv-set summary::-webkit-details-marker{display:none;}
+.adv-set summary small{color:var(--sub);font-weight:600;font-size:11.5px;} .adv-set[open] summary{margin-bottom:6px;}
 </style>
 </head>
 <body>
@@ -773,7 +776,7 @@ function openSetupGuide(){
 }
 
 /* ================= BOOTSTRAP ================= */
-const APP_BUILD = 'SOLIX_FINANCE_BUILD_95';
+const APP_BUILD = 'SOLIX_FINANCE_BUILD_96';
 console.log(APP_BUILD);
 
 function cleanStr(s){ return (s||'').replace(/[^\x20-\x7E]/g, '').trim().replace(/\/+$/,''); }
@@ -7965,8 +7968,9 @@ function viewSettings(){
   const balances = S.balances;
   c.innerHTML = `
     ${atomicCardHtml()}
-    <div class="section-title">سعر الصرف الاحتياطي</div>
-    <div class="card">
+    <details class="adv-set"><summary>🔧 إعدادات متقدمة <small>(نادراً تحتاجها)</small></summary>
+    <div class="section-title ${S.usdPurchases.length?'hide':''}">سعر الصرف الاحتياطي</div>
+    <div class="card ${S.usdPurchases.length?'hide':''}">
       <div class="help">تكلفة المبيعات تُحسب تلقائيًا من متوسط تكلفة الدولار الفعلي (من صفحة الدولار). هذا السعر يُستخدم فقط كبديل مؤقت قبل أي عملية شراء دولار مسجلة.</div>
       <label class="field">السعر (د.ل لكل دولار)</label>
       <input id="s-rate" type="number" step="0.01" value="${settings.current_exchange_rate}">
@@ -7989,7 +7993,9 @@ function viewSettings(){
         <div><label class="field">هاتف</label><input id="s-phone" type="number" step="0.01" value="${balances.phone}"></div>
       </div>
       <button class="primary" id="s-bal-save">حفظ الأرصدة</button>
+      <div class="help" style="margin-top:8px;">💡 الأفضل تستخدم <b>الجرد</b> في صحة الحسابات — يعدّل الأرصدة ويسجّل الفرق.</div>
     </div>
+    </details>
 
     <div class="section-title">النسخ الاحتياطي</div>
     <div class="card">
