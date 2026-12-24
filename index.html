@@ -772,7 +772,7 @@ function openSetupGuide(){
 }
 
 /* ================= BOOTSTRAP ================= */
-const APP_BUILD = 'SOLIX_FINANCE_BUILD_93';
+const APP_BUILD = 'SOLIX_FINANCE_BUILD_94';
 console.log(APP_BUILD);
 
 function cleanStr(s){ return (s||'').replace(/[^\x20-\x7E]/g, '').trim().replace(/\/+$/,''); }
@@ -3377,6 +3377,7 @@ function openDrawer(){
   wrap.innerHTML = `<div class="drawer-overlay" id="dr-ov"></div>
   <div class="drawer dt-drawer"><div class="handle"></div>
     <div class="dt-head"><span class="brand-word">SOLI<span class="brand-x">X</span></span> <span style="color:var(--sub);font-weight:700;font-size:13px;">· كل الأقسام</span></div>
+    ${typeof hmRingsHtml==='function'?hmRingsHtml():''}
     ${secs.map((sec,si)=>`
       <div class="dt-sec">${sec.t}</div>
       <div class="dt-grid ${sec.two?'two':''}">${sec.items.map((it,ii)=>`
@@ -3389,6 +3390,7 @@ function openDrawer(){
   </div>`;
   document.body.appendChild(wrap);
   wrap.querySelector('#dr-ov').onclick = () => wrap.remove();
+  wrap.querySelectorAll('.hm-ring[data-go]').forEach(el=> el.onclick = () => { wrap.remove(); goToView(el.dataset.go); });
   wrap.querySelectorAll('.dt-tile').forEach(el=> el.onclick = () => { wrap.remove(); if(el.dataset.v==='__debug') openDebugPanel(); else goToView(el.dataset.v); });
 }
 
@@ -5853,11 +5855,7 @@ function viewDashboard(){
   const days = []; for(let i=13;i>=0;i--) days.push(dcShift(t,-i));
   const spark = days.map(d=>{ try{ const x = dayCloseData(d); return (x.bought>0||x.lateCov>0||d===t) ? x.realProfit : x.recorded; }catch(e){ return 0; } });
   const dc = dayCloseData(t); let open = 0, miss = 0; for(let i=1;i<=10;i++){ const h = dayCloseData(dcShift(t,-i)); if(h.consumed>0 && !h.closed){ open++; miss += h.missing; } }
-  const dcPct = dc.consumed>0 ? Math.min(100,(dc.bought+(dc.lateCov||0))/dc.consumed*100) : 100;
-  let hs = null; try{ hs = hcScore(hcChecks()); }catch(e){}
-  const A = (()=>{ try{ return smartAlerts(); }catch(e){ return []; } })(); S._alerts = A;
   const B = S.balances||{};
-  let feed = []; try{ feed = lgItems().slice(0,5); }catch(e){}
   const hr = new Date().getHours(), greet = hr<12 ? 'صباح الخير' : hr<18 ? 'مساء الخير' : 'مساء النور';
   c.innerHTML = `
     ${hasV27()?'':migrationBannerHtml()}
@@ -5878,11 +5876,6 @@ function viewDashboard(){
       </div>
     </div>
 
-    <div class="hm-rings">
-      ${hmRing(dcPct, dcPct>=100?'#4ADE80':'#F59E0B', 'إقفال اليوم', Math.round(dcPct)+'%', 'dayClose')}
-      ${hmRing(hs===null?0:hs, hs>=90?'#4ADE80':hs>=70?'#F59E0B':'#F87171', 'صحة الحسابات', hs===null?'—':hs+'%', 'health')}
-      ${hmRing(N?N.realPct:0, '#A78BFA', 'محفوظ USDT', N?N.realPct+'%':'—', 'netWorth')}
-    </div>
     ${open ? `<div class="hm-warn" data-go="dayClose">⟲ <b>${open} أيام إقفال ناقصة</b> · باقي ${fmtUSD(miss)} <span>‹</span></div>` : ''}
 
     <div class="hm-acts">
@@ -5899,17 +5892,26 @@ function viewDashboard(){
       <div><small>📱 ليبيانا</small><b>${fmtUnits(B.phone||0)}</b></div>
     </div>
 
-    ${A.length ? `<div class="hm-sec"><span>🔔 تنبيهات</span><u data-go="health">الكل (${A.length})</u></div>
-      <div class="hm-alerts">${A.slice(0,3).map((a,i)=>`<div class="hm-al ${a.lvl}" data-al="${i}"><span>${a.ic}</span><div><b>${a.t}</b>${a.s?`<small>${a.s}</small>`:''}</div><button class="al-x" data-alx="${i}">✕</button></div>`).join('')}</div>` : ''}
-
-    ${feed.length ? `<div class="hm-sec"><span>⚡ آخر العمليات</span><u data-go="ledger">السجل</u></div>
-      <div class="hm-feed">${feed.map(i=>`<div class="hm-fi" data-go="ledger"><span class="hm-fic" style="--kc:${i.K.c}">${i.K.ic}</span><div><b>${i.K.t}</b><small>${LG_E(i.name||'')}${i.ts?' · '+lgTime(i.ts):''}</small></div><em class="${i.sign>0?'green':i.sign<0?'red':''}">${lgAmt(i)}</em></div>`).join('')}</div>` : ''}
   `;
-  c.querySelectorAll('[data-go]').forEach(el=> el.onclick = e => { if(e.target.closest('[data-al],[data-alx]')) return; goToView(el.dataset.go); });
+  c.querySelectorAll('[data-go]').forEach(el=> el.onclick = () => goToView(el.dataset.go));
   c.querySelectorAll('[data-act]').forEach(b=> b.onclick = () => { const a = b.dataset.act;
     if(a==='sale') openSaleForm(null); else if(a==='usd') openQuickBuyUsdt({title:'شراء USDT'}); else if(a==='exp') openExpenseForm(); else { S.hub.health='h'; goToView('health'); } });
   c.querySelectorAll('.hm-num').forEach(hmCountUp);
   bindMoveLink(); bindMigrationBanner();
+}
+
+/* الحلقات الثلاث — في قائمة المزيد */
+function hmRingsHtml(){
+  try{
+    const t = todayISO(), dc = dayCloseData(t), dcPct = dc.consumed>0 ? Math.min(100,(dc.bought+(dc.lateCov||0))/dc.consumed*100) : 100;
+    let hs = null; try{ hs = hcScore(hcChecks()); }catch(e){}
+    let N = null; try{ N = nwUsdt(nwCompute()); }catch(e){}
+    return `<div class="hm-rings">
+      ${hmRing(dcPct, dcPct>=100?'#4ADE80':'#F59E0B', 'إقفال اليوم', Math.round(dcPct)+'%', 'dayClose')}
+      ${hmRing(hs===null?0:hs, hs>=90?'#4ADE80':hs>=70?'#F59E0B':'#F87171', 'صحة الحسابات', hs===null?'—':hs+'%', 'health')}
+      ${hmRing(N?N.realPct:0, '#A78BFA', 'محفوظ USDT', N?N.realPct+'%':'—', 'netWorth')}
+    </div>`;
+  }catch(e){ return ''; }
 }
 
 async function moveCategory(name, dir){
