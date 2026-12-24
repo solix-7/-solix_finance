@@ -705,6 +705,7 @@ body::before{animation:hmAur 18s ease-in-out infinite alternate;}
 .hm-wc small{position:relative;display:block;color:var(--sub);font-size:11.5px;} .hm-wc b{position:relative;display:block;font-size:17px;font-weight:900;margin-top:2px;white-space:nowrap;}
 .hm-wc:active{transform:scale(.97);}
 @media (prefers-reduced-motion: reduce){ .hm-dk-ic::after,.hm-dc-ic{animation:none;} }
+.hm-wc-ic.logo,.wl-ic.logo{background:none!important;border:0!important;padding:0;overflow:hidden;} .hm-wc-ic.logo>*,.wl-ic.logo>*{border-radius:10px;}
 </style>
 </head>
 <body>
@@ -806,7 +807,7 @@ function openSetupGuide(){
 }
 
 /* ================= BOOTSTRAP ================= */
-const APP_BUILD = 'SOLIX_FINANCE_BUILD_98';
+const APP_BUILD = 'SOLIX_FINANCE_BUILD_99';
 console.log(APP_BUILD);
 
 function cleanStr(s){ return (s||'').replace(/[^\x20-\x7E]/g, '').trim().replace(/\/+$/,''); }
@@ -5814,12 +5815,12 @@ function hubMake(key, tabs){
 /* المحفظة: كل الأرصدة في صفحة وحدة */
 function walletRows(){
   const B = S.balances||{}, R = [], ua = avgUsdCost()||0;
-  R.push({v:'usd', ic:'₮', col:'#26A17B', t:'USDT — رأس المال', a:fmtUSD(usdBalance()), s:'متوسط التكلفة '+ua.toFixed(3), neg:usdBalance()<0});
+  R.push({v:'usd', ic:brandLogo('USDT',42), col:'#26A17B', t:'USDT — رأس المال', a:fmtUSD(usdBalance()), s:'متوسط التكلفة '+ua.toFixed(3), neg:usdBalance()<0});
   try{ const cu = cashUsdBalance(); if(Math.abs(cu)>0.009) R.push({v:'cashUsd', ic:'💵', col:'#38B2AC', t:'دولار كاش', a:fmtUSD(cu), s:''}); }catch(e){}
   try{ if(typeof hasV32==='function' && hasV32()){ const v = visaState(); if(Math.abs(v.usd)>0.009) R.push({v:'visa', ic:'💳', col:'#6366F1', t:'الفيزا', a:fmtUSD(v.usd), s:''}); } }catch(e){}
   R.push({v:'balances', ic:'🏦', col:'#8B5CF6', t:'البنك', a:fmtLYD(B.bank||0), s:'', neg:Number(B.bank||0)<0});
   R.push({v:'balances', ic:'💵', col:'#A78BFA', t:'الكاش', a:fmtLYD(B.cash||0), s:'', neg:Number(B.cash||0)<0});
-  R.push({v:'balanceSales', ic:'📱', col:'#C026D3', t:'رصيد ليبيانا', a:fmtUnits(B.phone||0), s:'≈ '+fmtLYD(Number(B.phone||0)*(avgUnitCost()||0))+' بالتكلفة'});
+  R.push({v:'balanceSales', ic:brandLogo('ليبيانا',42), col:'#C026D3', t:'رصيد ليبيانا', a:fmtUnits(B.phone||0), s:'≈ '+fmtLYD(Number(B.phone||0)*(avgUnitCost()||0))+' بالتكلفة'});
   return R;
 }
 function walletSummary(){ try{ return fmtUSD(usdBalance())+' · '+fmtLYD(lydTotal()); }catch(e){ return ''; } }
@@ -5829,7 +5830,7 @@ function viewWallet(){
   c.innerHTML = `
     ${tot!==null?`<div class="card wl-hero tap" id="wl-nw"><small>كل فلوسك بالدينار (بالتكلفة)</small><b>${fmtLYD(tot)}</b><span>💎 صافي الثروة ‹</span></div>`:''}
     <div class="card wl-list">${R.map((r,i)=>`<div class="wl-row" data-i="${i}">
-      <span class="wl-ic" style="--c:${r.col}">${r.ic}</span>
+      <span class="wl-ic ${String(r.ic).length>4?'logo':''}" style="--c:${r.col}">${r.ic}</span>
       <div class="wl-m"><b>${r.t}</b>${r.s?`<small>${r.s}</small>`:''}</div>
       <div class="wl-a ${r.neg?'red':''}">${r.a}</div><span class="wl-go">‹</span></div>`).join('')}</div>
     <div class="help">اضغط أي رصيد عشان تشوف تفاصيله وعملياته.</div>`;
@@ -5931,11 +5932,11 @@ function viewDashboard(){
 
     <div class="hm-sec2"><span>المحفظة</span><u data-go="wallet">الكل ‹</u></div>
     <div class="hm-wl">
-      ${[['₮','USDT',fmtUSD(usdBalance()),'#26A17B',usdBalance()<0,'usd'],
+      ${[[brandLogo('USDT',32),'USDT',fmtUSD(usdBalance()),'#26A17B',usdBalance()<0,'usd'],
          ['🏦','البنك',fmtLYD(B.bank||0),'#8B5CF6',Number(B.bank||0)<0,'balances'],
          ['💵','الكاش',fmtLYD(B.cash||0),'#22D3EE',Number(B.cash||0)<0,'balances'],
-         ['📱','ليبيانا',Math.round(Number(B.phone||0)).toLocaleString('en')+' رصيد','#D946EF',false,'balanceSales']]
-        .map(([ic,l,v,col,neg,go])=>`<div class="hm-wc" data-go="${go}" style="--wc:${col}"><span class="hm-wc-ic">${ic}</span><small>${l}</small><b class="${neg?'red':''}">${v}</b></div>`).join('')}
+         [brandLogo('ليبيانا',32),'ليبيانا',Math.round(Number(B.phone||0)).toLocaleString('en')+' رصيد','#D946EF',false,'balanceSales']]
+        .map(([ic,l,v,col,neg,go])=>`<div class="hm-wc" data-go="${go}" style="--wc:${col}"><span class="hm-wc-ic ${String(ic).length>4?'logo':''}">${ic}</span><small>${l}</small><b class="${neg?'red':''}">${v}</b></div>`).join('')}
     </div>
   `;
   c.querySelectorAll('[data-go]').forEach(el=> el.onclick = () => goToView(el.dataset.go));
