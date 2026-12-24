@@ -675,6 +675,36 @@ body::before{animation:hmAur 18s ease-in-out infinite alternate;}
 .adv-set{margin-top:14px;border:1px dashed var(--border);border-radius:16px;padding:4px 12px 8px;}
 .adv-set summary{cursor:pointer;font-weight:800;font-size:14px;padding:10px 0;list-style:none;} .adv-set summary::-webkit-details-marker{display:none;}
 .adv-set summary small{color:var(--sub);font-weight:600;font-size:11.5px;} .adv-set[open] summary{margin-bottom:6px;}
+/* BUILD 97: أسفل الرئيسية بنفس روح البطاقة */
+.hm-dc{position:relative;border-radius:18px;padding:12px 14px 10px;margin-bottom:14px;cursor:pointer;overflow:hidden;
+  background:linear-gradient(135deg,rgba(245,158,11,.14),rgba(20,10,40,.85) 60%);border:1px solid rgba(245,158,11,.35);box-shadow:0 0 24px rgba(245,158,11,.10) inset;}
+.hm-dc-t{display:flex;align-items:center;gap:8px;font-size:13px;} .hm-dc-t b{color:#FCD34D;} .hm-dc-t em{font-style:normal;color:#FDE68A;opacity:.8;margin-inline-start:auto;font-weight:700;}
+.hm-dc-ic{width:26px;height:26px;border-radius:8px;display:grid;place-items:center;background:rgba(245,158,11,.2);color:#FCD34D;font-weight:900;animation:hmSpinI 4s linear infinite;}
+@keyframes hmSpinI{to{transform:rotate(-360deg);}}
+.hm-dc-bar{height:5px;border-radius:5px;background:rgba(255,255,255,.07);margin-top:9px;overflow:hidden;}
+.hm-dc-bar i{display:block;height:100%;border-radius:5px;background:linear-gradient(90deg,#F59E0B,#FDE68A);box-shadow:0 0 10px #F59E0B;}
+.hm-dock{position:relative;display:grid;grid-template-columns:repeat(4,1fr);gap:4px;padding:8px;margin-bottom:16px;border-radius:24px;
+  background:linear-gradient(160deg,rgba(139,92,246,.14),rgba(10,6,22,.9));border:1px solid rgba(167,139,250,.25);backdrop-filter:blur(12px);
+  box-shadow:0 10px 30px rgba(0,0,0,.35), inset 0 1px 0 rgba(255,255,255,.06);}
+.hm-dock button{background:none;border:0;color:#fff;font-family:inherit;display:flex;flex-direction:column;align-items:center;gap:6px;padding:8px 2px;border-radius:16px;cursor:pointer;transition:background .2s,transform .15s;}
+.hm-dock button:active{transform:scale(.92);background:rgba(167,139,250,.12);}
+.hm-dk-ic{width:46px;height:46px;border-radius:50%;display:grid;place-items:center;position:relative;
+  background:radial-gradient(circle at 30% 25%,rgba(255,255,255,.25),transparent 45%),linear-gradient(145deg,#8B5CF6,#4C1D95);
+  box-shadow:0 0 0 1px rgba(196,181,253,.35),0 6px 20px rgba(139,92,246,.5);}
+.hm-dk-ic::after{content:"";position:absolute;inset:-3px;border-radius:50%;border:1px solid rgba(196,181,253,.25);animation:hmRip 2.8s ease-out infinite;}
+.hm-dock button:nth-child(2) .hm-dk-ic::after{animation-delay:.7s;} .hm-dock button:nth-child(3) .hm-dk-ic::after{animation-delay:1.4s;} .hm-dock button:nth-child(4) .hm-dk-ic::after{animation-delay:2.1s;}
+@keyframes hmRip{0%{transform:scale(1);opacity:.9;}100%{transform:scale(1.35);opacity:0;}}
+.hm-dk-ic svg{width:22px;height:22px;fill:none;stroke:#fff;stroke-width:1.8;stroke-linecap:round;stroke-linejoin:round;filter:drop-shadow(0 0 4px rgba(255,255,255,.4));}
+.hm-dock b{font-size:11.5px;font-weight:800;color:#E9E3FF;}
+.hm-sec2{display:flex;justify-content:space-between;align-items:center;margin:0 4px 8px;font-weight:900;font-size:14px;} .hm-sec2 u{text-decoration:none;color:#C4B5FD;font-size:12px;font-weight:700;cursor:pointer;}
+.hm-wl{display:grid;grid-template-columns:1fr 1fr;gap:10px;margin-bottom:16px;}
+.hm-wc{position:relative;border-radius:18px;padding:12px 12px 11px;cursor:pointer;overflow:hidden;
+  background:linear-gradient(150deg,color-mix(in srgb,var(--wc) 20%,transparent),rgba(10,6,22,.92) 70%);border:1px solid color-mix(in srgb,var(--wc) 40%,transparent);}
+.hm-wc::before{content:"";position:absolute;width:80px;height:80px;border-radius:50%;top:-30px;left:-30px;background:var(--wc);filter:blur(30px);opacity:.35;}
+.hm-wc-ic{position:relative;width:32px;height:32px;border-radius:10px;display:grid;place-items:center;font-size:16px;font-weight:900;color:#fff;background:color-mix(in srgb,var(--wc) 35%,transparent);margin-bottom:8px;}
+.hm-wc small{position:relative;display:block;color:var(--sub);font-size:11.5px;} .hm-wc b{position:relative;display:block;font-size:17px;font-weight:900;margin-top:2px;white-space:nowrap;}
+.hm-wc:active{transform:scale(.97);}
+@media (prefers-reduced-motion: reduce){ .hm-dk-ic::after,.hm-dc-ic{animation:none;} }
 </style>
 </head>
 <body>
@@ -776,7 +806,7 @@ function openSetupGuide(){
 }
 
 /* ================= BOOTSTRAP ================= */
-const APP_BUILD = 'SOLIX_FINANCE_BUILD_96';
+const APP_BUILD = 'SOLIX_FINANCE_BUILD_98';
 console.log(APP_BUILD);
 
 function cleanStr(s){ return (s||'').replace(/[^\x20-\x7E]/g, '').trim().replace(/\/+$/,''); }
@@ -5865,7 +5895,7 @@ function viewDashboard(){
   const pT = combinedProfitInRange(t), pM = combinedProfitInRange(m);
   const days = []; for(let i=13;i>=0;i--) days.push(dcShift(t,-i));
   const spark = days.map(d=>{ try{ const x = dayCloseData(d); return (x.bought>0||x.lateCov>0||d===t) ? x.realProfit : x.recorded; }catch(e){ return 0; } });
-  const dc = dayCloseData(t); let open = 0, miss = 0; for(let i=1;i<=10;i++){ const h = dayCloseData(dcShift(t,-i)); if(h.consumed>0 && !h.closed){ open++; miss += h.missing; } }
+  const dc = dayCloseData(t); let open = 0, miss = 0, cons = 0; for(let i=1;i<=10;i++){ const h = dayCloseData(dcShift(t,-i)); if(h.consumed>0 && !h.closed){ open++; miss += h.missing; cons += h.consumed; } }
   const B = S.balances||{};
   const hr = new Date().getHours(), greet = hr<12 ? 'صباح الخير' : hr<18 ? 'مساء الخير' : 'مساء النور';
   c.innerHTML = `
@@ -5887,22 +5917,26 @@ function viewDashboard(){
       </div>
     </div>
 
-    ${open ? `<div class="hm-warn" data-go="dayClose">⟲ <b>${open} أيام إقفال ناقصة</b> · باقي ${fmtUSD(miss)} <span>‹</span></div>` : ''}
+    ${open ? `<div class="hm-dc" data-go="dayClose">
+      <div class="hm-dc-t"><span class="hm-dc-ic">⟲</span><b>${open} أيام إقفال ناقصة</b><em>باقي ${fmtUSD(miss)} · تغطّى ${cons>0?Math.round((1-miss/cons)*100):0}%</em></div>
+      <div class="hm-dc-bar"><i style="width:${Math.max(4, Math.min(100, cons>0 ? (1-miss/cons)*100 : 0))}%"></i></div></div>` : ''}
 
-    <div class="hm-acts">
-      <button data-act="sale"><i>🛒</i><span>بيع</span></button>
-      <button data-act="usd"><i>₮</i><span>شراء USDT</span></button>
-      <button data-act="exp"><i>🧾</i><span>مصروف</span></button>
-      <button data-act="count"><i>🧮</i><span>جرد</span></button>
+    <div class="hm-dock">
+      ${[['sale','بيع','<path d="M3 4h2l2.4 10.2a2 2 0 0 0 2 1.5h7.7a2 2 0 0 0 1.9-1.4L21 8H6.2"/><circle cx="10" cy="20" r="1.4"/><circle cx="17" cy="20" r="1.4"/>'],
+         ['usd','شراء USDT','<circle cx="12" cy="12" r="9"/><path d="M8 8h8M12 8v9M8.5 11.5c1 .8 2.3 1.2 3.5 1.2s2.5-.4 3.5-1.2"/>'],
+         ['exp','مصروف','<path d="M6 3h12v18l-3-2-3 2-3-2-3 2z"/><path d="M9 8h6M9 12h6"/>'],
+         ['count','جرد','<path d="M4 7h16M4 12h16M4 17h10"/><circle cx="18" cy="17" r="2.5"/>']]
+        .map(([a,l,s])=>`<button data-act="${a}"><span class="hm-dk-ic"><svg viewBox="0 0 24 24">${s}</svg></span><b>${l}</b></button>`).join('')}
     </div>
 
-    <div class="hm-wallet" data-go="wallet">
-      <div><small>₮ USDT</small><b>${fmtUSD(usdBalance())}</b></div>
-      <div><small>🏦 بنك</small><b class="${Number(B.bank||0)<0?'red':''}">${fmtLYD(B.bank||0)}</b></div>
-      <div><small>💵 كاش</small><b>${fmtLYD(B.cash||0)}</b></div>
-      <div><small>📱 ليبيانا</small><b>${fmtUnits(B.phone||0)}</b></div>
+    <div class="hm-sec2"><span>المحفظة</span><u data-go="wallet">الكل ‹</u></div>
+    <div class="hm-wl">
+      ${[['₮','USDT',fmtUSD(usdBalance()),'#26A17B',usdBalance()<0,'usd'],
+         ['🏦','البنك',fmtLYD(B.bank||0),'#8B5CF6',Number(B.bank||0)<0,'balances'],
+         ['💵','الكاش',fmtLYD(B.cash||0),'#22D3EE',Number(B.cash||0)<0,'balances'],
+         ['📱','ليبيانا',Math.round(Number(B.phone||0)).toLocaleString('en')+' رصيد','#D946EF',false,'balanceSales']]
+        .map(([ic,l,v,col,neg,go])=>`<div class="hm-wc" data-go="${go}" style="--wc:${col}"><span class="hm-wc-ic">${ic}</span><small>${l}</small><b class="${neg?'red':''}">${v}</b></div>`).join('')}
     </div>
-
   `;
   c.querySelectorAll('[data-go]').forEach(el=> el.onclick = () => goToView(el.dataset.go));
   c.querySelectorAll('[data-act]').forEach(b=> b.onclick = () => { const a = b.dataset.act;
