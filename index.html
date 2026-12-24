@@ -671,6 +671,7 @@ body::before{animation:hmAur 18s ease-in-out infinite alternate;}
 .hm-fi div{flex:1;min-width:0;} .hm-fi b{display:block;font-size:13px;} .hm-fi small{display:block;font-size:11px;color:var(--sub);white-space:nowrap;overflow:hidden;text-overflow:ellipsis;}
 .hm-fi em{font-style:normal;font-weight:900;font-size:13px;}
 @media (prefers-reduced-motion: reduce){ .hm-hero,body::before{animation:none;} .hm-live i,.hm-dot{animation:none;} }
+.hm-load{animation:hmBlink 1s infinite;font-size:30px!important;} @keyframes hmBlink{50%{opacity:.3;}}
 </style>
 </head>
 <body>
@@ -772,7 +773,7 @@ function openSetupGuide(){
 }
 
 /* ================= BOOTSTRAP ================= */
-const APP_BUILD = 'SOLIX_FINANCE_BUILD_94';
+const APP_BUILD = 'SOLIX_FINANCE_BUILD_95';
 console.log(APP_BUILD);
 
 function cleanStr(s){ return (s||'').replace(/[^\x20-\x7E]/g, '').trim().replace(/\/+$/,''); }
@@ -5850,7 +5851,14 @@ function hmCountUp(el){
 
 function viewDashboard(){
   const c = document.getElementById('content'), t = todayISO(), m = startOfMonth();
-  let N = null, X = null; try{ X = nwCompute(); N = nwUsdt(X); }catch(e){}
+  const needWd = typeof WD!=='undefined' && !WD.loaded && typeof wdLoad==='function';
+  const needSite = typeof siteConnected==='function' && siteConnected() && !(SITE && SITE.pricing);
+  const ready = (!needWd && !needSite) || S._hmTried;
+  if(!ready && !S._hmWait){
+    S._hmWait = Promise.all([needWd ? wdLoad().catch(()=>{}) : null, needSite ? siteSync({silent:true}).catch(()=>{}) : null])
+      .then(()=>{ S._hmWait = null; S._hmTried = true; if(S.view==='dashboard') viewDashboard(); });
+  }
+  let N = null, X = null; if(ready){ try{ X = nwCompute(); N = nwUsdt(X); }catch(e){} }
   const pT = combinedProfitInRange(t), pM = combinedProfitInRange(m);
   const days = []; for(let i=13;i>=0;i--) days.push(dcShift(t,-i));
   const spark = days.map(d=>{ try{ const x = dayCloseData(d); return (x.bought>0||x.lateCov>0||d===t) ? x.realProfit : x.recorded; }catch(e){ return 0; } });
@@ -5865,7 +5873,7 @@ function viewDashboard(){
     <div class="hm-hero" data-go="netWorth">
       <div class="hm-hero-in">
         <div class="hm-hero-top"><span class="hm-live"><i></i>LIVE</span><span>رأس مال SOLIX</span></div>
-        ${N ? `<div class="hm-cap"><span class="hm-num" data-to="${N.total}" data-dec="2">0.00</span><em>USDT</em></div>
+        ${!ready ? `<div class="hm-cap"><span class="hm-load">• • •</span></div><div class="hm-sub">⏳ يحدّث رأس المال بسعر السوق…</div>` : N ? `<div class="hm-cap"><span class="hm-num" data-to="${N.total}" data-dec="2">0.00</span><em>USDT</em></div>
           <div class="hm-sub">≈ ${fmtLYD(X.total)} · سعر السوق ${N.rate.toFixed(2)}</div>` : `<div class="hm-cap"><span>${fmtUSD(usdBalance())}</span></div>`}
         ${hmSpark(spark)}
         <div class="hm-kpis">
