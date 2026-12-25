@@ -334,7 +334,7 @@ input:focus,select:focus,textarea:focus{border-color:#A78BFA;box-shadow:0 0 0 3p
 .qb-rate input{flex:1;font-size:20px;font-weight:900;text-align:center;margin:0;}
 .qb-pair,.qb-row2{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1fr);gap:10px;}
 .qb-row2 input{min-width:0;max-width:100%;box-sizing:border-box;} .qb-row2 input[type=date]{-webkit-appearance:none;appearance:none;}
-.qb-pin{width:100%;background:rgba(167,139,250,.12);border:1px dashed rgba(167,139,250,.5);color:#A78BFA;border-radius:11px;padding:9px;font-weight:800;font-size:12.5px;margin:2px 0 6px;font-family:inherit;}
+.qb-pin{width:100%;background:none;border:0;color:#A78BFA;padding:4px 6px 8px;font-weight:700;font-size:12px;font-family:inherit;text-align:center;} .qb-pin:disabled{opacity:1;color:var(--sub);} .qb-pin.live{color:#34D399;}
 .qb-eff{font-size:12px;color:var(--sub);margin-top:7px;text-align:center;} .qb-eff b{color:#F5BE46;}
 .qb-pair input{font-size:17px;font-weight:800;}
 .qb-accs{display:grid;grid-template-columns:repeat(3,1fr);gap:8px;}
@@ -810,7 +810,7 @@ function openSetupGuide(){
 }
 
 /* ================= BOOTSTRAP ================= */
-const APP_BUILD = 'SOLIX_FINANCE_BUILD_100';
+const APP_BUILD = 'SOLIX_FINANCE_BUILD_101';
 console.log(APP_BUILD);
 
 function cleanStr(s){ return (s||'').replace(/[^\x20-\x7E]/g, '').trim().replace(/\/+$/,''); }
@@ -3687,11 +3687,17 @@ function viewDayClose(){
 }
 
 /* شراء سريع: السعر محفوظ، الكمية والإجمالي مربوطين ببعض */
-/* السعر الثابت اللي يطلع دائماً في شراء USDT (يتغيّر بزر التثبيت فقط) */
-function qbPin(){ try{ const r = Number(localStorage.getItem('sx_buy_pin')); if(r>0) return r; }catch(e){} return 11.84; }
+/* السعر الافتراضي = سعر شراء USDT في P2P (يتحدث مع السوق)، ولو مش متوفر → آخر سعر شراء */
+function qbMarket(){ const v = typeof wdP2P==='function' ? wdP2P() : 0; return v>0 ? Math.round(v*1000)/1000 : 0; }
+function qbMarketAgo(){
+  const a = (typeof SITE!=='undefined' && SITE.pricing && SITE.pricing.autoFx) || {}, t = a.p2pAt ? Date.now()-new Date(a.p2pAt).getTime() : NaN;
+  if(!(t>=0)) return '';
+  const m = Math.round(t/60000);
+  return m<1 ? 'الآن' : m<60 ? `قبل ${m} دقيقة` : m<1440 ? `قبل ${Math.round(m/60)} ساعة` : `قبل ${Math.round(m/1440)} يوم`;
+}
 function openQuickBuyUsdt(o){
   o = o || {};
-  const rate0 = qbPin();
+  const rate0 = qbMarket() || dcLastRate();
   let acc = 'bank';
   try{ acc = localStorage.getItem('sx_p2p_acc') || 'bank'; }catch(e){}
   const usd0 = o.usd>0 ? Math.round(o.usd*100)/100 : '';
@@ -3699,7 +3705,7 @@ function openQuickBuyUsdt(o){
   const usdFromLyd = o.lyd>0 && rate0 ? Math.floor(o.lyd/rate0*100)/100 : usd0;
   openModal(o.title || 'شراء USDT', `
     <div class="qb-rate"><label>السعر</label><input id="qb-rate" type="number" step="0.001" value="${rate0||''}"><span>د.ل / USDT</span></div>
-    <button type="button" class="qb-pin" id="qb-pin" style="display:none;"></button>
+    <button type="button" class="qb-pin" id="qb-pin"></button>
     <div class="qb-pair">
       <div><label class="field">الكمية USDT</label><input id="qb-usd" type="number" step="0.01" value="${usdFromLyd||''}"></div>
       <div><label class="field">المدفوع د.ل</label><input id="qb-lyd" type="number" step="0.01" value="${lyd0||''}"></div>
@@ -3718,16 +3724,17 @@ function openQuickBuyUsdt(o){
   `, ()=>{
     const $ = id => document.getElementById(id);
     /* last = الخانة اللي كتبتها أنت. man = عدّلت المدفوع بيدك والكمية ثابتة (عمولة بسيطة) */
-    let last = o.lyd>0 ? 'lyd' : 'usd', man = false;
+    let last = o.lyd>0 ? 'lyd' : 'usd', man = false, touched = false;
     const r2 = n => Math.round(n*100)/100;
+    const rateEl = $('qb-rate');
     const info = () => {
       const r = numVal('qb-rate'), u = numVal('qb-usd'), l = numVal('qb-lyd'), e = $('qb-eff'), p = $('qb-pin');
       const d = r2(l - r2(u*r)), show = man && u>0 && l>0 && Math.abs(d)>=0.01;
       e.style.display = show ? '' : 'none';
       if(show) e.innerHTML = `${d>0?'زيادة':'أقل بـ'} <b>${fmtLYD(Math.abs(d))}</b> · السعر الفعلي <b dir="ltr">${(l/u).toFixed(3)}</b>`;
-      const np = r>0 && Math.abs(r-qbPin())>0.0005;
-      p.style.display = np ? '' : 'none';
-      if(np) p.textContent = `📌 خلّي ${r} يطلع دائماً`;
+      const mk = qbMarket(), off = mk>0 && Math.abs(r-mk)>0.0005;
+      p.classList.toggle('live', mk>0 && !off); p.disabled = !off;
+      p.textContent = !mk ? 'ما وصل سعر P2P — هذا آخر سعر اشتريت به' : off ? `↺ ارجع لسعر السوق ${mk}` : `● سعر شراء P2P · تحدّث ${qbMarketAgo()}`;
     };
     const sync = () => {
       const r = numVal('qb-rate');
@@ -3742,8 +3749,12 @@ function openQuickBuyUsdt(o){
       if(last==='usd' && numVal('qb-usd')>0){ man=true; info(); return; }
       last='lyd'; man=false; sync();
     };
-    $('qb-rate').oninput = () => { man=false; sync(); };
-    $('qb-pin').onclick = () => { const r = numVal('qb-rate'); if(r>0){ try{ localStorage.setItem('sx_buy_pin', String(r)); }catch(e){} info(); } };
+    $('qb-rate').oninput = () => { touched=true; man=false; sync(); };
+    const toMarket = () => { const mk = qbMarket(); if(mk>0){ $('qb-rate').value = mk; if(man) info(); else sync(); } else info(); };
+    $('qb-pin').onclick = () => { touched=false; man=false; toMarket(); };
+    info();
+    /* نجيب أحدث سعر أول ما تنفتح النافذة، ولو كتبت سعر بيدك ما نلمسه */
+    if(typeof siteConnected==='function' && siteConnected()) Promise.resolve(siteSync({silent:true})).catch(()=>{}).then(()=>{ if($('qb-rate')===rateEl && !touched) toMarket(); });
     document.querySelectorAll('.qb-acc').forEach(b=> b.onclick = () => { acc = b.dataset.a; document.querySelectorAll('.qb-acc').forEach(x=>x.classList.toggle('on', x===b)); });
     $('qb-fund').onclick = () => { closeModal(); setTimeout(openFundingForm, 120); };
     $('qb-save').onclick = async () => {
