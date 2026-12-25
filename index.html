@@ -335,7 +335,6 @@ input:focus,select:focus,textarea:focus{border-color:#A78BFA;box-shadow:0 0 0 3p
 .qb-pair,.qb-row2{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1fr);gap:10px;}
 .qb-row2 input{min-width:0;max-width:100%;box-sizing:border-box;} .qb-row2 input[type=date]{-webkit-appearance:none;appearance:none;}
 .qb-pin{width:100%;background:none;border:0;color:#A78BFA;padding:4px 6px 8px;font-weight:700;font-size:12px;font-family:inherit;text-align:center;} .qb-pin:disabled{opacity:1;color:var(--sub);} .qb-pin.live{color:#34D399;}
-.qb-eff{font-size:12px;color:var(--sub);margin-top:7px;text-align:center;} .qb-eff b{color:#F5BE46;}
 .qb-pair input{font-size:17px;font-weight:800;}
 .qb-accs{display:grid;grid-template-columns:repeat(3,1fr);gap:8px;}
 .qb-acc{padding:10px 4px;border-radius:12px;border:1px solid var(--border);background:rgba(16,36,60,.7);color:var(--sub);font-weight:800;font-family:inherit;font-size:13px;}
@@ -810,7 +809,7 @@ function openSetupGuide(){
 }
 
 /* ================= BOOTSTRAP ================= */
-const APP_BUILD = 'SOLIX_FINANCE_BUILD_101';
+const APP_BUILD = 'SOLIX_FINANCE_BUILD_102';
 console.log(APP_BUILD);
 
 function cleanStr(s){ return (s||'').replace(/[^\x20-\x7E]/g, '').trim().replace(/\/+$/,''); }
@@ -3710,7 +3709,6 @@ function openQuickBuyUsdt(o){
       <div><label class="field">الكمية USDT</label><input id="qb-usd" type="number" step="0.01" value="${usdFromLyd||''}"></div>
       <div><label class="field">المدفوع د.ل</label><input id="qb-lyd" type="number" step="0.01" value="${lyd0||''}"></div>
     </div>
-    <div class="qb-eff" id="qb-eff" style="display:none;"></div>
     <label class="field">دفعت من</label>
     <div class="qb-accs">
       ${[['bank','🏦','مصرف'],['cash','💵','كاش'],['phone','📱','رصيد هاتف']].map(a=>`<button class="qb-acc ${a[0]===acc?'on':''}" data-a="${a[0]}">${a[1]} ${a[2]}</button>`).join('')}
@@ -3728,10 +3726,7 @@ function openQuickBuyUsdt(o){
     const r2 = n => Math.round(n*100)/100;
     const rateEl = $('qb-rate');
     const info = () => {
-      const r = numVal('qb-rate'), u = numVal('qb-usd'), l = numVal('qb-lyd'), e = $('qb-eff'), p = $('qb-pin');
-      const d = r2(l - r2(u*r)), show = man && u>0 && l>0 && Math.abs(d)>=0.01;
-      e.style.display = show ? '' : 'none';
-      if(show) e.innerHTML = `${d>0?'زيادة':'أقل بـ'} <b>${fmtLYD(Math.abs(d))}</b> · السعر الفعلي <b dir="ltr">${(l/u).toFixed(3)}</b>`;
+      const r = numVal('qb-rate'), p = $('qb-pin');
       const mk = qbMarket(), off = mk>0 && Math.abs(r-mk)>0.0005;
       p.classList.toggle('live', mk>0 && !off); p.disabled = !off;
       p.textContent = !mk ? 'ما وصل سعر P2P — هذا آخر سعر اشتريت به' : off ? `↺ ارجع لسعر السوق ${mk}` : `● سعر شراء P2P · تحدّث ${qbMarketAgo()}`;
@@ -3761,7 +3756,7 @@ function openQuickBuyUsdt(o){
       const r = numVal('qb-rate'), u = numVal('qb-usd'), l = numVal('qb-lyd');
       if(!(r>0) || !(u>0) || !(l>0)){ modalErr('أدخل السعر والكمية.'); return; }
       $('qb-save').disabled = true;
-      const { error } = await supa.rpc('fn_buy_usd', {p_amount_usd:u, p_rate:(man && Math.abs(l-r2(u*r))>=0.01) ? Math.round(l/u*10000)/10000 : r, p_total_paid_lyd:l, p_source_account:acc, p_purchase_date:$('qb-date').value, p_note:$('qb-note').value.trim()||null});
+      const { error } = await supa.rpc('fn_buy_usd', {p_amount_usd:u, p_rate:r, p_total_paid_lyd:l, p_source_account:acc, p_purchase_date:$('qb-date').value, p_note:$('qb-note').value.trim()||null});
       if(error){ $('qb-save').disabled = false; modalErr(error.message); return; }
       try{ localStorage.setItem('sx_p2p_rate', String(r)); localStorage.setItem('sx_p2p_acc', acc); }catch(e){}
       closeModal(); await refresh();
