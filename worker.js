@@ -97,6 +97,25 @@ function pricing(state){
   return {prApplyRates};
 }
 
+/* ---------- الأسعار الخاصة (الثابتة) تتحرك مع الدولار ----------
+   ref[k] = {b: السعر الأصلي, s: سعر الدولار وقتها, v: آخر قيمة كتبناها}
+   لو تغيّر السعر من اللوحة (v ما تطابق) نعتبره سعر جديد ونبدأ منه */
+function linkFixed(d, old, target){
+  if(!(old>0) || !(target>0)) return;
+  if(!d.linkRef || typeof d.linkRef!=='object') d.linkRef = {};
+  const live = {};
+  [['cr', d.cr||{}], ['man', d.man||{}]].forEach(([t, o])=> Object.keys(o).forEach(k=>{
+    const v = Number(o[k]); if(!(v>0) || (t==='man' && (k==='USD'||k==='LYD'))) return;
+    const id = t+':'+k; live[id] = 1;
+    let ref = d.linkRef[id];
+    if(!ref || Math.abs(ref.v - v) > 1e-9 || !(ref.b>0) || !(ref.s>0)) ref = {b:v, s:old, v};
+    if(Math.abs(target - ref.s) < 0.0005) o[k] = ref.b;
+    else o[k] = Math.round(ref.b*target/ref.s*100000)/100000;
+    ref.v = o[k]; d.linkRef[id] = ref;
+  }));
+  Object.keys(d.linkRef).forEach(id=>{ if(!live[id]) delete d.linkRef[id]; });
+}
+
 /* ---------- منتج USDT: سعر كل شريحة = P2P + فرقها (مقرّب لأعلى 0.05) وما ينزل تحت التكلفة + 0.15 ---------- */
 function applyUsdt(state, p2p, buy, cfg){
   if(!cfg || cfg.on === false) return null;
@@ -171,6 +190,7 @@ async function runFx(env, opts){
       return {unchanged:true, p2p:p2p.avg, sell:old, src:p2p.source};
     }
     if(!(Number(d.buy)>0)) throw new Error('سعر شراء الدولار في الموقع فاضي');
+    linkFixed(d, old, target);
     d.sell = target;
     // 1) أسعار الموقع العامة
     const main = await getDoc('main', null);
