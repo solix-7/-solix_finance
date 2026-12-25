@@ -332,7 +332,10 @@ input:focus,select:focus,textarea:focus{border-color:#A78BFA;box-shadow:0 0 0 3p
 .qb-rate{display:flex;align-items:center;gap:10px;background:rgba(167,139,250,.07);border:1px solid rgba(167,139,250,.3);border-radius:14px;padding:10px 12px;margin-bottom:6px;}
 .qb-rate label{font-weight:800;color:var(--text);} .qb-rate span{font-size:11px;color:var(--sub);white-space:nowrap;}
 .qb-rate input{flex:1;font-size:20px;font-weight:900;text-align:center;margin:0;}
-.qb-pair,.qb-row2{display:grid;grid-template-columns:1fr 1fr;gap:10px;}
+.qb-pair,.qb-row2{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1fr);gap:10px;}
+.qb-row2 input{min-width:0;max-width:100%;box-sizing:border-box;} .qb-row2 input[type=date]{-webkit-appearance:none;appearance:none;}
+.qb-pin{width:100%;background:rgba(167,139,250,.12);border:1px dashed rgba(167,139,250,.5);color:#A78BFA;border-radius:11px;padding:9px;font-weight:800;font-size:12.5px;margin:2px 0 6px;font-family:inherit;}
+.qb-eff{font-size:12px;color:var(--sub);margin-top:7px;text-align:center;} .qb-eff b{color:#F5BE46;}
 .qb-pair input{font-size:17px;font-weight:800;}
 .qb-accs{display:grid;grid-template-columns:repeat(3,1fr);gap:8px;}
 .qb-acc{padding:10px 4px;border-radius:12px;border:1px solid var(--border);background:rgba(16,36,60,.7);color:var(--sub);font-weight:800;font-family:inherit;font-size:13px;}
@@ -807,7 +810,7 @@ function openSetupGuide(){
 }
 
 /* ================= BOOTSTRAP ================= */
-const APP_BUILD = 'SOLIX_FINANCE_BUILD_99';
+const APP_BUILD = 'SOLIX_FINANCE_BUILD_100';
 console.log(APP_BUILD);
 
 function cleanStr(s){ return (s||'').replace(/[^\x20-\x7E]/g, '').trim().replace(/\/+$/,''); }
@@ -3684,9 +3687,11 @@ function viewDayClose(){
 }
 
 /* شراء سريع: السعر محفوظ، الكمية والإجمالي مربوطين ببعض */
+/* السعر الثابت اللي يطلع دائماً في شراء USDT (يتغيّر بزر التثبيت فقط) */
+function qbPin(){ try{ const r = Number(localStorage.getItem('sx_buy_pin')); if(r>0) return r; }catch(e){} return 11.84; }
 function openQuickBuyUsdt(o){
   o = o || {};
-  const rate0 = dcLastRate();
+  const rate0 = qbPin();
   let acc = 'bank';
   try{ acc = localStorage.getItem('sx_p2p_acc') || 'bank'; }catch(e){}
   const usd0 = o.usd>0 ? Math.round(o.usd*100)/100 : '';
@@ -3694,10 +3699,12 @@ function openQuickBuyUsdt(o){
   const usdFromLyd = o.lyd>0 && rate0 ? Math.floor(o.lyd/rate0*100)/100 : usd0;
   openModal(o.title || 'شراء USDT', `
     <div class="qb-rate"><label>السعر</label><input id="qb-rate" type="number" step="0.001" value="${rate0||''}"><span>د.ل / USDT</span></div>
+    <button type="button" class="qb-pin" id="qb-pin" style="display:none;"></button>
     <div class="qb-pair">
       <div><label class="field">الكمية USDT</label><input id="qb-usd" type="number" step="0.01" value="${usdFromLyd||''}"></div>
       <div><label class="field">المدفوع د.ل</label><input id="qb-lyd" type="number" step="0.01" value="${lyd0||''}"></div>
     </div>
+    <div class="qb-eff" id="qb-eff" style="display:none;"></div>
     <label class="field">دفعت من</label>
     <div class="qb-accs">
       ${[['bank','🏦','مصرف'],['cash','💵','كاش'],['phone','📱','رصيد هاتف']].map(a=>`<button class="qb-acc ${a[0]===acc?'on':''}" data-a="${a[0]}">${a[1]} ${a[2]}</button>`).join('')}
@@ -3710,23 +3717,40 @@ function openQuickBuyUsdt(o){
     <button class="fd-link" id="qb-fund">💼 الفلوس من خارج المنظومة؟ سجّلها كتمويل</button>
   `, ()=>{
     const $ = id => document.getElementById(id);
-    let last = o.lyd>0 ? 'lyd' : 'usd';
+    /* last = الخانة اللي كتبتها أنت. man = عدّلت المدفوع بيدك والكمية ثابتة (عمولة بسيطة) */
+    let last = o.lyd>0 ? 'lyd' : 'usd', man = false;
+    const r2 = n => Math.round(n*100)/100;
+    const info = () => {
+      const r = numVal('qb-rate'), u = numVal('qb-usd'), l = numVal('qb-lyd'), e = $('qb-eff'), p = $('qb-pin');
+      const d = r2(l - r2(u*r)), show = man && u>0 && l>0 && Math.abs(d)>=0.01;
+      e.style.display = show ? '' : 'none';
+      if(show) e.innerHTML = `${d>0?'زيادة':'أقل بـ'} <b>${fmtLYD(Math.abs(d))}</b> · السعر الفعلي <b dir="ltr">${(l/u).toFixed(3)}</b>`;
+      const np = r>0 && Math.abs(r-qbPin())>0.0005;
+      p.style.display = np ? '' : 'none';
+      if(np) p.textContent = `📌 خلّي ${r} يطلع دائماً`;
+    };
     const sync = () => {
       const r = numVal('qb-rate');
-      if(!(r>0)) return;
-      if(last==='usd'){ const u = numVal('qb-usd'); $('qb-lyd').value = u>0 ? (Math.round(u*r*100)/100) : ''; }
-      else { const l = numVal('qb-lyd'); $('qb-usd').value = l>0 ? (Math.round(l/r*100)/100) : ''; }
+      if(r>0){
+        if(last==='usd'){ const u = numVal('qb-usd'); $('qb-lyd').value = u>0 ? r2(u*r) : ''; }
+        else { const l = numVal('qb-lyd'); $('qb-usd').value = l>0 ? r2(l/r) : ''; }
+      }
+      info();
     };
-    $('qb-usd').oninput = () => { last='usd'; sync(); };
-    $('qb-lyd').oninput = () => { last='lyd'; sync(); };
-    $('qb-rate').oninput = sync;
+    $('qb-usd').oninput = () => { last='usd'; man=false; sync(); };
+    $('qb-lyd').oninput = () => {
+      if(last==='usd' && numVal('qb-usd')>0){ man=true; info(); return; }
+      last='lyd'; man=false; sync();
+    };
+    $('qb-rate').oninput = () => { man=false; sync(); };
+    $('qb-pin').onclick = () => { const r = numVal('qb-rate'); if(r>0){ try{ localStorage.setItem('sx_buy_pin', String(r)); }catch(e){} info(); } };
     document.querySelectorAll('.qb-acc').forEach(b=> b.onclick = () => { acc = b.dataset.a; document.querySelectorAll('.qb-acc').forEach(x=>x.classList.toggle('on', x===b)); });
     $('qb-fund').onclick = () => { closeModal(); setTimeout(openFundingForm, 120); };
     $('qb-save').onclick = async () => {
       const r = numVal('qb-rate'), u = numVal('qb-usd'), l = numVal('qb-lyd');
       if(!(r>0) || !(u>0) || !(l>0)){ modalErr('أدخل السعر والكمية.'); return; }
       $('qb-save').disabled = true;
-      const { error } = await supa.rpc('fn_buy_usd', {p_amount_usd:u, p_rate:r, p_total_paid_lyd:l, p_source_account:acc, p_purchase_date:$('qb-date').value, p_note:$('qb-note').value.trim()||null});
+      const { error } = await supa.rpc('fn_buy_usd', {p_amount_usd:u, p_rate:(man && Math.abs(l-r2(u*r))>=0.01) ? Math.round(l/u*10000)/10000 : r, p_total_paid_lyd:l, p_source_account:acc, p_purchase_date:$('qb-date').value, p_note:$('qb-note').value.trim()||null});
       if(error){ $('qb-save').disabled = false; modalErr(error.message); return; }
       try{ localStorage.setItem('sx_p2p_rate', String(r)); localStorage.setItem('sx_p2p_acc', acc); }catch(e){}
       closeModal(); await refresh();
