@@ -732,6 +732,8 @@ body::before{animation:hmAur 18s ease-in-out infinite alternate;}
 .sl2-pv{text-align:center;font-size:44px;font-weight:900;color:#fff;} .sl2-range{width:100%;accent-color:#8B5CF6;margin:10px 0 12px;padding:0;height:34px;}
 /* الشريط العلوي ينزل تحت الساعة والبطارية */
 .top{padding-top:calc(12px + env(safe-area-inset-top))!important;} .hub-tabs{top:calc(62px + env(safe-area-inset-top));}
+
+.hm-wc{isolation:isolate;-webkit-mask-image:-webkit-radial-gradient(white,black);} /* آيفون: التوهج ما يطلع من الزاوية */
 </style>
 </head>
 <body>
@@ -833,7 +835,7 @@ function openSetupGuide(){
 }
 
 /* ================= BOOTSTRAP ================= */
-const APP_BUILD = 'SOLIX_FINANCE_BUILD_105';
+const APP_BUILD = 'SOLIX_FINANCE_BUILD_106';
 console.log(APP_BUILD);
 
 function cleanStr(s){ return (s||'').replace(/[^\x20-\x7E]/g, '').trim().replace(/\/+$/,''); }
@@ -6067,7 +6069,7 @@ function viewDashboard(){
     <div class="hm-dock">
       ${[['sale','بيع','<path d="M3 4h2l2.4 10.2a2 2 0 0 0 2 1.5h7.7a2 2 0 0 0 1.9-1.4L21 8H6.2"/><circle cx="10" cy="20" r="1.4"/><circle cx="17" cy="20" r="1.4"/>'],
          ['usd','شراء USDT','<circle cx="12" cy="12" r="9"/><path d="M8 8h8M12 8v9M8.5 11.5c1 .8 2.3 1.2 3.5 1.2s2.5-.4 3.5-1.2"/>'],
-         ['exp','مصروف','<path d="M6 3h12v18l-3-2-3 2-3-2-3 2z"/><path d="M9 8h6M9 12h6"/>'],
+         ['sal','الراتب','<rect x="3" y="8" width="18" height="12" rx="2.5"/><path d="M9 8V6a2 2 0 0 1 2-2h2a2 2 0 0 1 2 2v2M3 13h18M12 12v2.5"/>'],
          ['count','جرد','<path d="M4 7h16M4 12h16M4 17h10"/><circle cx="18" cy="17" r="2.5"/>']]
         .map(([a,l,s])=>`<button data-act="${a}"><span class="hm-dk-ic"><svg viewBox="0 0 24 24">${s}</svg></span><b>${l}</b></button>`).join('')}
     </div>
@@ -6082,7 +6084,7 @@ function viewDashboard(){
     </div>
   `;
   c.querySelectorAll('[data-go]').forEach(el=> el.onclick = () => goToView(el.dataset.go));
-  c.querySelectorAll('[data-act]').forEach(b=> b.onclick = () => { const a = b.dataset.act;
+  c.querySelectorAll('[data-act]').forEach(b=> b.onclick = () => { const a = b.dataset.act; if(a==='sal'){ S.hub.salary = 's'; return goToView('salary'); }
     if(a==='sale') openSaleForm(null); else if(a==='usd') openQuickBuyUsdt({title:'شراء USDT'}); else if(a==='exp') openExpenseForm(); else { S.hub.health='h'; goToView('health'); } });
   c.querySelectorAll('.hm-num').forEach(hmCountUp);
   bindMoveLink(); bindMigrationBanner();
