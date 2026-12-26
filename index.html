@@ -717,7 +717,6 @@ body::before{animation:hmAur 18s ease-in-out infinite alternate;}
 .sl2-amt{font-size:36px;font-weight:900;color:#fff;margin:6px 0 2px;letter-spacing:-.5px;}
 .sl2-sub{font-size:13px;color:var(--sub);margin-bottom:14px;} .sl2-hero.done .sl2-sub{margin-bottom:0;}
 .sl2-after{display:flex;justify-content:space-between;align-items:center;gap:8px;margin-top:12px;font-size:12.5px;color:var(--sub);} .sl2-after b{color:#fff;} .sl2-after i{font-style:normal;opacity:.5;}
-.sl2-warn{margin-top:12px;padding:10px 12px;border-radius:12px;background:rgba(246,173,85,.12);border:1px solid rgba(246,173,85,.35);color:#FBD38D;font-size:12.5px;line-height:1.7;}
 .sl2-h{display:flex;justify-content:space-between;align-items:center;font-size:14px;} .sl2-h span{font-size:12px;color:#C9BCE8;background:rgba(167,139,250,.12);border-radius:20px;padding:4px 10px;}
 .sl2-cv{display:flex;align-items:baseline;gap:8px;margin:8px 0 10px;} .sl2-cv b{font-size:24px;font-weight:900;color:#68D391;} .sl2-cv small{color:var(--sub);font-size:12px;}
 .sl2-bars{display:grid;grid-template-columns:repeat(7,1fr);gap:7px;align-items:end;} .sl2-bars>div{display:flex;flex-direction:column;align-items:center;justify-content:flex-end;gap:4px;height:92px;}
@@ -834,7 +833,7 @@ function openSetupGuide(){
 }
 
 /* ================= BOOTSTRAP ================= */
-const APP_BUILD = 'SOLIX_FINANCE_BUILD_104';
+const APP_BUILD = 'SOLIX_FINANCE_BUILD_105';
 console.log(APP_BUILD);
 
 function cleanStr(s){ return (s||'').replace(/[^\x20-\x7E]/g, '').trim().replace(/\/+$/,''); }
@@ -5801,12 +5800,6 @@ const salFmtD = d => { const x = new Date(d+'T12:00:00Z'); return x.getUTCDate()
 const isSalPay = w => String(w.note||'').includes(SAL_TAG);
 const salR = n => Math.round(n*100)/100;
 function salLeftOf(L){ return salR(L.reduce((a,w)=>a+w.left,0)); }
-/* الدينار اللي محتاجه عشان ترجّع الدولار المبيوع (أيام الإقفال الناقصة) */
-function salCloseNeed(){
-  let miss = 0; const t = todayISO();
-  try{ for(let i=0;i<=10;i++){ const h = dayCloseData(dcShift(t,-i)); if(h.consumed>0 && !h.closed) miss += h.missing; } }catch(e){}
-  return salR(miss*((typeof qbMarket==='function' && qbMarket()) || dcLastRate() || 0));
-}
 function salWeeks(){
   const cur = salWeekStart(todayISO()), L = [];
   for(let i=1;i<=12;i++){ const ws = dcShift(cur,-7*i); if(S.YS && dcShift(ws,6) < S.YS) break; L.push(salWeek(ws)); }
@@ -5816,7 +5809,7 @@ function salWeeks(){
 function viewSalary(){
   const c = document.getElementById('content'), t = todayISO(), curWs = salWeekStart(t);
   const W = salWeeks(), open = W.filter(w=>w.left>0.009), tot = salLeftOf(open), cur = salWeek(curWs);
-  const B = S.balances||{}, lyd = Number(B.bank||0)+Number(B.cash||0), after = salR(lyd-tot), need = salCloseNeed();
+  const B = S.balances||{}, lyd = Number(B.bank||0)+Number(B.cash||0), after = salR(lyd-tot);
   const past = W.filter(w=>w.due>0), avg = past.length ? past.reduce((a,w)=>a+w.due,0)/past.length : 0, mx = Math.max(1, ...W.map(w=>w.due));
   const mS = t.slice(0,8)+'01', yS = S.YS || t.slice(0,4)+'-01-01';
   const sum = (from, f) => S.withdrawals.filter(w=>f(w) && w.withdrawal_date>=from).reduce((a,w)=>a+Number(w.amount||0),0);
@@ -5829,8 +5822,7 @@ function viewSalary(){
       <div class="sl2-amt">${tot>0 ? fmtLYD(tot) : '✓ كلها مصروفة'}</div>
       ${tot>0 ? `<div class="sl2-sub">${open.length===1 ? 'راتب أسبوع '+salFmtD(open[0].ws)+' – '+salFmtD(open[0].we) : open.length===2 ? 'راتب أسبوعين' : 'راتب '+open.length+' أسابيع'}</div>
         <button class="primary" id="sal-pay">💼 ${open.length>1?'اصرف الكل':'اصرف الراتب'}</button>
-        <div class="sl2-after"><span>عندك <b>${fmtLYD(lyd)}</b></span><i>←</i><span>يبقى <b class="${after<0?'red':''}">${fmtLYD(after)}</b></span></div>
-        ${need>1 && after<need ? `<div class="sl2-warn">⟲ محتاج حوالي <b>${fmtLYD(need)}</b> لإقفال الأيام الناقصة${after<0?'':'، واللي يبقى ما يغطيها'}. الأفضل تقفلها أول.</div>` : ''}`
+        <div class="sl2-after"><span>عندك <b>${fmtLYD(lyd)}</b></span><i>←</i><span>يبقى <b class="${after<0?'red':''}">${fmtLYD(after)}</b></span></div>`
       : `<div class="sl2-sub">الراتب الجاي ${daysLeft===1?'بكرة':'بعد '+daysLeft+' أيام'} — السبت ${salFmtD(dcShift(curWs,7))}</div>`}
     </div>
 
