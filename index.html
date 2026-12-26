@@ -809,7 +809,7 @@ function openSetupGuide(){
 }
 
 /* ================= BOOTSTRAP ================= */
-const APP_BUILD = 'SOLIX_FINANCE_BUILD_102';
+const APP_BUILD = 'SOLIX_FINANCE_BUILD_103';
 console.log(APP_BUILD);
 
 function cleanStr(s){ return (s||'').replace(/[^\x20-\x7E]/g, '').trim().replace(/\/+$/,''); }
@@ -832,7 +832,7 @@ async function boot(){
     return;
   }
   try{
-    supa = window.supabase.createClient(cfg.url, cfg.anonKey);
+    supa = onceRpc(window.supabase.createClient(cfg.url, cfg.anonKey));
     const { data:{ session } } = await supa.auth.getSession();
     S.session = session;
     if(!session){ renderLoginScreen(); return; }
@@ -928,42 +928,42 @@ async function loadAll(){
   const [settings, balances, products, sales, debtPayments, usdPurchases, transfers, expenses, withdrawals, balanceSales, balanceSalePayments, usdtSales, usdtSalePayments, cashUsdPurchases, usdConversions] = await Promise.all([
     supa.from('settings').select('*').single(),
     supa.from('balances').select('*').single(),
-    supa.from('products').select('*').order('created_at',{ascending:false}),
-    supa.from('sales').select('*').eq('deleted', false).order('sale_date',{ascending:false}).order('created_at',{ascending:false}),
-    supa.from('debt_payments').select('*').eq('deleted', false).order('created_at',{ascending:false}),
-    supa.from('usd_purchases').select('*').eq('deleted', false).order('purchase_date',{ascending:false}),
-    supa.from('transfers').select('*').order('transfer_date',{ascending:false}),
-    supa.from('expenses').select('*').eq('deleted', false).order('expense_date',{ascending:false}),
-    supa.from('personal_withdrawals').select('*').eq('deleted', false).order('withdrawal_date',{ascending:false}),
-    supa.from('balance_sales').select('*').eq('deleted', false).order('sale_date',{ascending:false}).order('created_at',{ascending:false}),
-    supa.from('balance_sale_payments').select('*').eq('deleted', false).order('created_at',{ascending:false}),
-    supa.from('usdt_sales').select('*').eq('deleted', false).order('sale_date',{ascending:false}).order('created_at',{ascending:false}),
-    supa.from('usdt_sale_payments').select('*').eq('deleted', false).order('created_at',{ascending:false}),
-    supa.from('cash_usd_purchases').select('*').eq('deleted', false).order('purchase_date',{ascending:false}),
-    supa.from('usd_conversions').select('*').eq('deleted', false).order('conversion_date',{ascending:false}),
+    allRows(()=>supa.from('products').select('*').order('created_at',{ascending:false})),
+    allRows(()=>supa.from('sales').select('*').eq('deleted', false).order('sale_date',{ascending:false}).order('created_at',{ascending:false})),
+    allRows(()=>supa.from('debt_payments').select('*').eq('deleted', false).order('created_at',{ascending:false})),
+    allRows(()=>supa.from('usd_purchases').select('*').eq('deleted', false).order('purchase_date',{ascending:false})),
+    allRows(()=>supa.from('transfers').select('*').order('transfer_date',{ascending:false})),
+    allRows(()=>supa.from('expenses').select('*').eq('deleted', false).order('expense_date',{ascending:false})),
+    allRows(()=>supa.from('personal_withdrawals').select('*').eq('deleted', false).order('withdrawal_date',{ascending:false})),
+    allRows(()=>supa.from('balance_sales').select('*').eq('deleted', false).order('sale_date',{ascending:false}).order('created_at',{ascending:false})),
+    allRows(()=>supa.from('balance_sale_payments').select('*').eq('deleted', false).order('created_at',{ascending:false})),
+    allRows(()=>supa.from('usdt_sales').select('*').eq('deleted', false).order('sale_date',{ascending:false}).order('created_at',{ascending:false})),
+    allRows(()=>supa.from('usdt_sale_payments').select('*').eq('deleted', false).order('created_at',{ascending:false})),
+    allRows(()=>supa.from('cash_usd_purchases').select('*').eq('deleted', false).order('purchase_date',{ascending:false})),
+    allRows(()=>supa.from('usd_conversions').select('*').eq('deleted', false).order('conversion_date',{ascending:false})),
   ]);
-  S.settings = settings.data;
-  S.balances = balances.data;
-  S.products = products.data || [];
-  S.sales = sales.data || [];
-  S.debtPayments = debtPayments.data || [];
-  S.usdPurchases = usdPurchases.data || [];
-  S.transfers = transfers.data || [];
-  S.expenses = expenses.data || [];
-  S.withdrawals = withdrawals.data || [];
-  S.balanceSales = balanceSales.data || [];
-  S.balanceSalePayments = balanceSalePayments.data || [];
-  S.usdtSales = usdtSales.data || [];
-  S.usdtSalePayments = usdtSalePayments.data || [];
-  S.cashUsdPurchases = cashUsdPurchases.data || [];
-  S.usdConversions = usdConversions.data || [];
-  { const bp = await supa.from('balance_purchases').select('*').eq('deleted', false).order('purchase_date',{ascending:false}).order('created_at',{ascending:false});
+  S.settings = keepRows('settings', settings, null);
+  S.balances = keepRows('balances', balances, null);
+  S.products = keepRows('products', products, []);
+  S.sales = keepRows('sales', sales, []);
+  S.debtPayments = keepRows('debt_payments', debtPayments, []);
+  S.usdPurchases = keepRows('usd_purchases', usdPurchases, []);
+  S.transfers = keepRows('transfers', transfers, []);
+  S.expenses = keepRows('expenses', expenses, []);
+  S.withdrawals = keepRows('personal_withdrawals', withdrawals, []);
+  S.balanceSales = keepRows('balance_sales', balanceSales, []);
+  S.balanceSalePayments = keepRows('balance_sale_payments', balanceSalePayments, []);
+  S.usdtSales = keepRows('usdt_sales', usdtSales, []);
+  S.usdtSalePayments = keepRows('usdt_sale_payments', usdtSalePayments, []);
+  S.cashUsdPurchases = keepRows('cash_usd_purchases', cashUsdPurchases, []);
+  S.usdConversions = keepRows('usd_conversions', usdConversions, []);
+  { const bp = await allRows(()=>supa.from('balance_purchases').select('*').eq('deleted', false).order('purchase_date',{ascending:false}).order('created_at',{ascending:false}));
     S.balancePurchases = bp.error ? null : (bp.data || []);
     const rs = await supa.from('audit_logs').select('created_at,old_value').eq('action','balance_reset').order('created_at',{ascending:false}).limit(1);
     S.balanceReset = (!rs.error && rs.data && rs.data[0]) ? {at: rs.data[0].created_at, units: (rs.data[0].old_value||{}).phone||0} : null;
-    const vl = await supa.from('visa_loads').select('*').eq('deleted', false).order('load_date',{ascending:false}).order('created_at',{ascending:false});
+    const vl = await allRows(()=>supa.from('visa_loads').select('*').eq('deleted', false).order('load_date',{ascending:false}).order('created_at',{ascending:false}));
     S.visaLoads = vl.error ? null : (vl.data || []);
-    const em = await supa.from('audit_logs').select('created_at,action,new_value').eq('entity_type','employee').order('created_at',{ascending:true});
+    const em = await allRows(()=>supa.from('audit_logs').select('created_at,action,new_value').eq('entity_type','employee').order('created_at',{ascending:true}));
     S.empEvents = em.error ? [] : (em.data||[]).map(r=>({at:(r.new_value||{}).date || r.created_at, action:r.action, emp:(r.new_value||{}).employee})); }
   try{ await yearLoadHook(); }catch(e){ debugLog('error','year: '+e.message); }
   S.loading = false;
@@ -994,9 +994,7 @@ function usdBalance(){
   const usdtSold = S.usdtSales.reduce((a,u)=>a+Number(u.quantity_usdt),0);
   const converted = S.usdConversions.reduce((a,c)=>a+Number(c.usdt_received),0);
   const productExpenseUsd = S.expenses.reduce((a,e)=>{
-    if(!e.product_id || !e.quantity) return a;
-    const p = S.products.find(x=>x.id===e.product_id);
-    return (p && p.cost_currency==='USD') ? a+Number(p.cost_usd||0)*Number(e.quantity) : a;
+    return a+expUsd(e);
   },0);
   return cap + purchased - outflow - usdtSold + converted - productExpenseUsd;
 }
@@ -1672,6 +1670,10 @@ function renderSaleStepForm(existing, productId, fromCategory, fromRegion){
       const dup = S.sales.find(s=>s.order_id===orderId && (!existing || s.id!==existing.id));
       if(dup && !confirm(`رقم الطلب ${orderId} مسجّل قبل (${saleLabel(dup)} — ${dup.sale_date}).\nتبي تسجّله مرة ثانية؟`)) return;
     }
+    const pays0 = existing ? paysOf('sales', existing.id) : [], pair0 = existing ? usdtPairs().bySale[existing.id] : null;
+    if(pays0.length){ const ps = pays0.reduce((a,p)=>a+Number(p.amount||0),0);
+      if(status==='debt' || paid < ps-0.005 || (acc||null)!==(existing.payment_account||null)){ modalErr('هذا البيع عليه تسديدات ('+fmtLYD(ps)+'). لتغيير الحساب أو المدفوع: عدّل التسديد نفسه أو احذفه من السجل أولاً.'); return; } }
+    if(pair0 && (status!=='paid' || (acc!=='bank' && acc!=='cash'))){ modalErr('هذا البيع مدفوع بـ USDT. لتغيير طريقة الدفع: احذفه وسجّله من جديد.'); return; }
     const btn = $('f-save');
     btn.disabled = true; btn.textContent = 'جاري الحفظ...';   // يمنع تسجيل نفس البيع مرتين بالضغط المزدوج
     try{
@@ -1683,6 +1685,8 @@ function renderSaleStepForm(existing, productId, fromCategory, fromRegion){
           p_notes: notes, p_paid_amount: paid, p_sale_date: date
         });
         if(error) throw error;
+        if(pair0 && (Math.abs(total-Number(pair0.total_paid_lyd))>0.005 || acc!==pair0.source_account || date!==pair0.purchase_date)){
+          try{ await txOps(usdtPairOps(pair0, total, acc, date)); }catch(eu){ alert('⚠️ تعدّل البيع، لكن شراء الدولار المرافق ما تعدّل: '+(eu.message||eu)); } }
       } else {
         const { data, error } = await supa.rpc('fn_add_sale', {
           p_product_id: productId, p_quantity: qty, p_exchange_rate: rate, p_selling_price_lyd: price,
@@ -1735,6 +1739,7 @@ function renderSaleStepForm(existing, productId, fromCategory, fromRegion){
         const { error: eb } = await supa.rpc('fn_apply_balance_sale', {p_sale_id: existing.id, p_units: 0, p_unit_cost: null});
         if(eb){ modalErr(eb.message); return; }
       }
+      try{ await purgePays('sales', existing.id); }catch(ep){ modalErr((ep&&ep.message)||String(ep)); return; }
       const { error } = await supa.rpc('fn_delete_sale', {p_sale_id: existing.id});
       if(!error && typeof usdtPairDelete==='function') await usdtPairDelete(existing.id);
       if(error){ modalErr(error.message); return; }
@@ -3441,9 +3446,7 @@ function usdWacState(){
   S.sales.forEach(s=>{ if(s.cost_currency!=='LYD'){ const q=+(s.cost_usd||0)*+s.quantity; if(q>0) ev.push({key:k(s.sale_date,s.created_at), q:-q}); } });
   S.usdtSales.forEach(u=> ev.push({key:k(u.sale_date,u.created_at), q:-(+u.quantity_usdt)}));
   S.expenses.forEach(e=>{
-    if(!e.product_id || !e.quantity) return;
-    const p = S.products.find(x=>x.id===e.product_id);
-    if(p && p.cost_currency==='USD') ev.push({key:k(e.expense_date,e.created_at), q:-(+p.cost_usd||0)*+e.quantity});
+    const xu = expUsd(e); if(xu>0) ev.push({key:k(e.expense_date,e.created_at), q:-xu});
   });
   ev.sort((a,b)=> a.key<b.key?-1:a.key>b.key?1:(b.q-a.q)); // في نفس اللحظة: الدخول قبل الخروج
   let qty = Number(S.settings?.initial_capital_usd||0), last = null;
@@ -3534,8 +3537,7 @@ function dayCloseDataRaw(D){
   S.sales.forEach(s=>{ if(!s.deleted && onD(s.sale_date) && s.cost_currency!=='LYD'){ const q = Number(s.cost_usd||0)*Number(s.quantity); if(q>0){ prodUsd += q; prodCount++; } } });
   S.expenses.forEach(e=>{
     if(!onD(e.expense_date) || !e.product_id || !e.quantity) return;
-    const p = S.products.find(x=>x.id===e.product_id);
-    if(p && p.cost_currency==='USD') prodUsd += Number(p.cost_usd||0)*Number(e.quantity);
+    prodUsd += expUsd(e);
   });
   const usdtSold = (S.usdtSales||[]).filter(u=>onD(u.sale_date)).reduce((a,u)=>a+Number(u.quantity_usdt),0);
   const consumed = prodUsd + usdtSold;
@@ -3952,7 +3954,7 @@ function ycDateOf(k, r){ return String(r[YC_DATE[k]] || r.created_at || '').slic
 function yClamp(f){ return !S.YS ? f : (!f || f < S.YS ? S.YS : f); }
 
 async function yearLoadHook(){
-  const r = await supa.from('audit_logs').select('created_at,action,new_value').eq('entity_type','year_close').order('created_at',{ascending:true});
+  const r = await allRows(()=>supa.from('audit_logs').select('created_at,action,new_value').eq('entity_type','year_close').order('created_at',{ascending:true}));
   const closes = []; let opening = {};
   if(!r.error) (r.data||[]).forEach(e=>{
     const v = e.new_value || {};
@@ -4448,7 +4450,7 @@ function fundingTotals(){
            lydOnly: (S.fundings||[]).filter(f=>f.kind==='lyd').reduce((a,f)=>a+Number(f.amount),0) };
 }
 async function loadFundings(){
-  const r = await supa.from('audit_logs').select('created_at,new_value').eq('entity_type','owner_deposit').order('created_at',{ascending:true});
+  const r = await allRows(()=>supa.from('audit_logs').select('created_at,new_value').eq('entity_type','owner_deposit').order('created_at',{ascending:true}));
   S.fundings = (!r.error ? (r.data||[]) : []).map(e=>Object.assign({at:e.created_at}, e.new_value||{})).filter(f=> !S.YS || String(f.date||'')>=S.YS);
 }
 
@@ -4957,7 +4959,7 @@ document.addEventListener('visibilitychange', ()=>{ if(document.visibilityState=
 const WD = { rows:[], loaded:false };
 const WD_DIFF_KEY = 'solix_wd_diff';
 async function wdLoad(){
-  const r = await supa.from('audit_logs').select('id,created_at,action,new_value').eq('entity_type','wd').order('created_at',{ascending:true});
+  const r = await allRows(()=>supa.from('audit_logs').select('id,created_at,action,new_value').eq('entity_type','wd').order('created_at',{ascending:true}));
   if(r.error) throw r.error;
   WD.rows = (r.data||[]).map(e=>Object.assign({_lid:e.id, _at:e.created_at, k:e.action}, e.new_value||{}));
   WD.loaded = true;
@@ -6898,6 +6900,7 @@ function openBalanceSaleDetail(id){
     }
     document.getElementById('bs-delete').onclick = async () => {
       if(!confirm('تأكيد حذف هذي العملية؟ راح يرجع رصيد الهاتف ويخصم أي مبلغ كان استلمناه.')) return;
+      try{ await purgePays('balance_sales', b.id); }catch(ep){ modalErr((ep&&ep.message)||String(ep)); return; }
       const { error } = await supa.rpc('fn_delete_balance_sale', {p_id: b.id});
       if(error){ modalErr(error.message); return; }
       closeModal(); await refresh();
@@ -7121,6 +7124,7 @@ function openUsdtSaleForm(edit){
     });
     updateVis();
     document.getElementById('us-save').onclick = async () => {
+      if(edit && paysOf('usdt_sales', edit.id).length){ modalErr('هذا البيع عليه تسديدات. احذف التسديد من السجل أولاً، وبعدها عدّل البيع.'); return; }
       const qty = num('us-qty');
       const usd = r2(num('us-usd'));
       const usdRate = costRate;
@@ -7192,6 +7196,7 @@ function openUsdtSaleDetail(id){
     }
     document.getElementById('us-delete').onclick = async () => {
       if(!confirm('تأكيد حذف هذي العملية؟ راح يرجع الدولار ويخصم أي مبلغ كان استلمناه.')) return;
+      try{ await purgePays('usdt_sales', u.id); }catch(ep){ modalErr((ep&&ep.message)||String(ep)); return; }
       const { error } = await supa.rpc('fn_delete_usdt_sale', {p_id: u.id});
       if(error){ modalErr(error.message); return; }
       closeModal(); await refresh();
@@ -7955,7 +7960,7 @@ function lgEdit(i){
 
 async function lgDelPay(i){
   const K = i.K, r = i.row, [ptbl, pkey, sKey] = K.parent;
-  const p = (S[sKey]||[]).find(x=>x.id===r[pkey]);
+  const p = ((S._raw && S._raw[ptbl]) || S[sKey]||[]).find(x=>x.id===r[pkey]);
   if(!confirm(`حذف تسديد ${fmtLYD(i.amount)}؟\nالمبلغ ينخصم من ${ACCOUNTS[r.account]||''} ويرجع دين على ${p?(p.customer_name||p.agent_name||'العملية'):'العملية'}.`)) return;
   try{
     const paid = p ? Math.max(0, lgN(p.paid_amount)-i.amount) : 0, rem = p ? lgN(p.remaining_amount)+i.amount : 0;
@@ -8020,6 +8025,119 @@ async function usdtPairDelete(saleId){
   const { error } = await supa.rpc('fn_soft_delete_usd_purchase', {p_id: p.id});
   if(error) alert('⚠️ انحذف البيع، لكن شراء الـ USDT المرافق ما انحذف: '+error.message+'\nاحذفه من السجل.');
 }
+
+/* ================= BUILD 103: تدقيق الحسابات ================= */
+/* 1) قراءة كل السجلات (Supabase يرجّع 1000 كحد أقصى في الطلب الواحد) */
+async function allRows(mk){
+  const N = 1000, out = [], seen = new Set();
+  for(let i=0;i<200;i++){
+    let q = mk(); const pg = typeof q.range==='function';
+    if(pg) q = q.order('id',{ascending:true}).range(i*N, i*N+N-1);
+    let r = await q; if(r.error && pg){ q = mk().order('id',{ascending:true}).range(i*N, i*N+N-1); r = await q; }
+    if(r.error) return {data:null, error:r.error};
+    const d = r.data||[]; d.forEach(x=>{ if(x.id===undefined || !seen.has(x.id)){ if(x.id!==undefined) seen.add(x.id); out.push(x); } });
+    if(!pg || d.length<N) break;
+  }
+  return {data:out, error:null};
+}
+/* 2) لو فشل تحميل جدول: نخلي آخر بيانات صحيحة بدل ما نعتبره فاضي */
+function keepRows(name, r, empty){
+  S._raw = S._raw || {};
+  if(r && !r.error && r.data){ S._raw[name] = r.data; return r.data; }
+  S._loadFail = (S._loadFail||[]).concat(name);
+  return S._raw[name]!==undefined ? S._raw[name] : empty;
+}
+/* 3) نفس العملية المالية ما تتسجل مرتين بضغطة مزدوجة */
+function onceRpc(client){
+  const orig = client.rpc.bind(client), live = {};
+  client.rpc = function(name, args){
+    if(!/^fn_/.test(name) || name==='fn_tx' || name==='fn_bump_balance') return orig(name, args);
+    const k = name+JSON.stringify(args||{});
+    if(live[k]) return live[k];
+    const p = Promise.resolve(orig(name, args)).then(r=>{ if(r && r.error) delete live[k]; else setTimeout(()=>{ delete live[k]; }, 2500); return r; }, e=>{ delete live[k]; throw e; });
+    return live[k] = p;
+  };
+  return client;
+}
+/* 4) حذف عملية عليها تسديدات: كل تسديد يرجع من الحساب اللي دخل فيه، بعدها تنحذف العملية */
+const PURGE = {
+  sales:         ['debtPayments','debt_payments','sale_id','debt_payments'],
+  usdt_sales:    ['usdtSalePayments','usdt_sale_payments','usdt_sale_id','usdt_sale_payments'],
+  balance_sales: ['balanceSalePayments','balance_sale_payments','balance_sale_id','balance_sale_payments'],
+};
+function paysOf(tbl, id){ const P = PURGE[tbl]; return ((S._raw && S._raw[P[1]]) || S[P[0]] || []).filter(p=>p[P[2]]===id && !p.deleted); }
+async function purgePays(tbl, id){
+  const pays = paysOf(tbl, id); if(!pays.length) return;
+  const row = ((S._raw && S._raw[tbl]) || []).find(x=>x.id===id); if(!row) return;
+  const sum = pays.reduce((a,p)=>a+Number(p.amount||0),0), r2 = n=>Math.round(n*100)/100;
+  const paid = r2(Math.max(0, Number(row.paid_amount||0)-sum)), rem = r2(Number(row.remaining_amount||0)+sum);
+  const by = {}; pays.forEach(p=>{ by[p.account] = (by[p.account]||0)+Number(p.amount||0); });
+  await txOps([...pays.map(p=>({op:'update', table:PURGE[tbl][1], id:p.id, set:{deleted:true}})),
+    {op:'update', table:tbl, id, set:{paid_amount:paid, remaining_amount:rem, payment_status: paid>0.005?'partial':'debt'}},
+    ...Object.keys(by).map(a=>({op:'bump', acc:a, delta:-by[a]})),
+    {op:'insert', table:'audit_logs', row:{entity_type:tbl, entity_id:id, action:'payments_reversed', old_value:{pays}, new_value:{by}}}]);
+  pays.forEach(p=>{ p.deleted = true; }); Object.assign(row, {paid_amount:paid, remaining_amount:rem});
+}
+/* 5) تعديل بيع مدفوع بـ USDT: شراء الدولار المرافق يتعدل معه، والبنك ما يتأثر */
+function usdtPairOps(pair, total, acc, date){
+  const t = Math.round(total*100)/100, usd = Number(pair.amount_usd);
+  return [{op:'update', table:'usd_purchases', id:pair.id, set:{total_paid_lyd:t, rate:Math.round(t/usd*1e4)/1e4, source_account:acc, purchase_date:date}},
+    {op:'bump', acc:pair.source_account, delta:Number(pair.total_paid_lyd)}, {op:'bump', acc, delta:-t}];
+}
+/* 6) مصروف من المنتجات: قيمته بالدولار تتثبت وقتها، وما تتغير لو تغيّرت تكلفة المنتج بعدين */
+function expUsd(e){
+  if(!e.product_id || !e.quantity) return 0;
+  if(S.expUsd && S.expUsd[e.id]!==undefined) return Number(S.expUsd[e.id]);
+  const p = S.products.find(x=>x.id===e.product_id);
+  return (p && p.cost_currency==='USD') ? Number(p.cost_usd||0)*Number(e.quantity) : 0;
+}
+async function expUsdFreeze(){
+  const r = await allRows(()=>supa.from('audit_logs').select('id,entity_id,new_value').eq('entity_type','expense_usd').order('created_at',{ascending:true}));
+  if(r.error) return;
+  const M = {}; r.data.forEach(x=>{ if(M[x.entity_id]===undefined) M[x.entity_id] = Number((x.new_value||{}).usd||0); });
+  S.expUsd = M;
+  if((S._loadFail||[]).length) return;
+  const add = ((S._raw && S._raw.expenses)||[]).filter(e=>e.product_id && e.quantity && M[e.id]===undefined)
+    .map(e=>({e, p:S.products.find(x=>x.id===e.product_id)})).filter(x=>x.p && x.p.cost_currency==='USD');
+  if(!add.length) return;
+  const rows = add.map(({e})=>({entity_type:'expense_usd', entity_id:e.id, action:'created', new_value:{usd:Math.round(expUsd(e)*1e6)/1e6}}));
+  const w = await supa.from('audit_logs').insert(rows);
+  if(!w.error) rows.forEach(x=>{ M[x.entity_id] = x.new_value.usd; });
+}
+{ const _laG = loadAll; loadAll = async function(){
+  S._loadFail = [];
+  const r = await _laG.apply(this, arguments);
+  try{ await expUsdFreeze(); }catch(e){ debugLog('error','expense usd: '+e.message); }
+  if(S._loadFail.length) toast('⚠️ ما تحمّلت كل البيانات — الأرقام ممكن تكون قديمة. حدّث الصفحة قبل ما تسجّل أي عملية', 'bad');
+  return r;
+}; }
+/* 7) آثار الخلل القديم: عمليات انحذفت وتسديداتها رجعت من حساب غلط (بعد آخر تسوية جرد) */
+async function hcOldDeletes(){
+  S.oldDel = [];
+  const have = new Set(((S._raw && S._raw.sales)||[]).map(s=>s.id));
+  const orph = ((S._raw && S._raw.debt_payments)||[]).filter(p=>!p.deleted && !have.has(p.sale_id));
+  const fixAt = ((S.counts||[]).find(c=>c.fixed)||{}).at || '';
+  for(const id of [...new Set(orph.map(p=>p.sale_id))].slice(0,60)){
+    const { data:s, error } = await supa.from('sales').select('*').eq('id', id).single();
+    if(error || !s || !s.deleted || String(s.updated_at||'') <= String(fixAt)) continue;
+    orph.filter(p=>p.sale_id===id && s.payment_account && p.account!==s.payment_account).forEach(p=> S.oldDel.push({name:s.product_name, who:s.customer_name||'', date:String(s.updated_at||'').slice(0,10), plus:p.account, minus:s.payment_account, amt:Number(p.amount)}));
+  }
+}
+{ const _lc = hcLoadCounts; hcLoadCounts = async function(){ const r = await _lc.apply(this, arguments); try{ await hcOldDeletes(); }catch(e){ debugLog('error','old deletes: '+e.message); } return r; }; }
+{ const _hc = hcChecks; hcChecks = function(){
+  const C = _hc.apply(this, arguments);
+  const push = (id,lvl,ic,t,s,items)=>C.push({id,lvl,ic,t,s,items:items||[]});
+  if((S._loadFail||[]).length) push('load','red','📡','فيه بيانات ما تحمّلت','حدّث الصفحة قبل ما تسجّل أي عملية: '+S._loadFail.join('، '));
+  try{ const pr = usdtPairs(), no = S.sales.filter(s=>!s._carried && /₮ دُفع بـ/.test(s.notes||'') && !pr.bySale[s.id]);
+    if(no.length) push('nopair','red','₮', no.length+' بيع مدفوع USDT بدون إضافة الدولار','البنك زاد بالغلط ورأس مال الدولار ناقص — سجّل شراء الدولار من البنك أو احذف البيع وسجّله من جديد', no.map(s=>({l:saleLabel(s)+' · '+s.sale_date, v:fmtLYD(s.total_sales_lyd), go:()=>openSaleDetail(s.id)}))); }catch(e){}
+  if((S.oldDel||[]).length){ const net = {}; S.oldDel.forEach(o=>{ net[o.plus]=(net[o.plus]||0)+o.amt; net[o.minus]=(net[o.minus]||0)-o.amt; });
+    push('olddel','red','🔀','عمليات قديمة انحذفت ورجعت من حساب غلط', Object.keys(net).filter(a=>Math.abs(net[a])>0.005).map(a=>ACCOUNTS[a]+' '+(net[a]>0?'زايد ':'ناقص ')+fmtLYD(Math.abs(net[a]))).join(' · ')+' — سوّي جرد وفعّل "عدّل الأرصدة"',
+      S.oldDel.map(o=>({l:o.name+' · '+o.who+' · انحذف '+o.date, v:fmtLYD(o.amt), go:()=>goToView('health')}))); }
+  return C;
+}; }
+/* الديون المرحّلة من السنة الماضية: نفتحها بأرقامها الأصلية */
+{ const _u = openUsdtSaleDetail; openUsdtSaleDetail = function(id){ const u=S.usdtSales.find(x=>x.id===id); return (S.full && (!u||u._carried)) ? withFull(_u)(id) : _u(id); }; }
+{ const _b = openBalanceSaleDetail; openBalanceSaleDetail = function(id){ const u=S.balanceSales.find(x=>x.id===id); return (S.full && (!u||u._carried)) ? withFull(_b)(id) : _b(id); }; }
 
 /* ================= SETTINGS ================= */
 function viewSettings(){
