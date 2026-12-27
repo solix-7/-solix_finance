@@ -835,7 +835,7 @@ function openSetupGuide(){
 }
 
 /* ================= BOOTSTRAP ================= */
-const APP_BUILD = 'SOLIX_FINANCE_BUILD_107';
+const APP_BUILD = 'SOLIX_FINANCE_BUILD_108';
 console.log(APP_BUILD);
 
 function cleanStr(s){ return (s||'').replace(/[^\x20-\x7E]/g, '').trim().replace(/\/+$/,''); }
@@ -1424,7 +1424,7 @@ function renderSaleStepForm(existing, productId, fromCategory, fromRegion){
   const altSrcs = (product && !isBal && !isLyd) ? productAltSources(product) : [];
   if(existing && existing.cost_source && !altSrcs.includes(existing.cost_source)) altSrcs.push(existing.cost_source);
   const hasAlt = typeof hasV32==='function' && hasV32() && !isBal && altSrcs.length>0;
-  let costSrc = (existing && existing.cost_source) || 'usd';
+  let costSrc = (existing && existing.cost_source) || (!existing && hasAlt && isShahid(product) && altSrcs.includes('libyana') ? 'libyana' : 'usd');
   const altUnitsInit = existing && existing.cost_source==='libyana' ? Number(existing.balance_units)/Number(existing.quantity||1) : (product && Number(product.alt_balance_units)>0 ? Number(product.alt_balance_units) : '');
   const visaUsdInit = existing && existing.cost_source==='visa' ? Number(existing.visa_usd)/Number(existing.quantity||1) : Number(costUsd||0);
   const altLibCost = existing && existing.cost_source==='libyana' && existing.balance_unit_cost!=null ? Number(existing.balance_unit_cost) : (hasAlt ? avgUnitCost() : 0);
@@ -1735,6 +1735,10 @@ function renderSaleStepForm(existing, productId, fromCategory, fromRegion){
           p_balance_units: costSrc==='libyana' ? Math.round(altUnits*qty*10000)/10000 : 0, p_unit_cost: costSrc==='libyana' ? Math.round(altLibCost*1e6)/1e6 : null,
           p_visa_usd: costSrc==='visa' ? Math.round(altUsd*qty*10000)/10000 : 0, p_visa_rate: costSrc==='visa' ? Math.round(visaR*1e6)/1e6 : null});
         if(ea){ debugLog('error','تحفظ البيع لكن ما تحفظش مصدر التكلفة: '+ea.message); alert('⚠️ تحفظ البيع لكن ما تحفظش مصدر التكلفة ('+COST_SOURCES[costSrc]+'): '+ea.message); }
+      }
+      if(!existing && saleId && isShahid(product) && hasAlt && costSrc==='libyana' && hasV31()){   // نتذكر رصيد الوحدة: المرة الجاية ينخصم لحاله
+        const { error: es } = await supa.from('products').update({balance_units:altUnits, cost_currency:'LYD', cost_usd:null, cost_lyd:0, cost_source_account:null, updated_at:new Date().toISOString()}).eq('id', product.id);
+        if(es) debugLog('error','شاهد: '+es.message);
       }
       if(v27 && saleId){
         const extra = { order_id: orderId };
@@ -2152,6 +2156,7 @@ function renderSiteImportPlan(rows, st, costNote){
     const say = t => { btn.textContent = t; };
     try{
       // 1) الإضافات دفعة وحدة
+      plan.inserts = await freshInserts(plan.inserts);
       for(let i=0;i<plan.inserts.length;i+=200){
         say('إضافة الفئات... '+Math.min(i+200, plan.inserts.length)+'/'+plan.inserts.length);
         const { error } = await supa.from('products').insert(plan.inserts.slice(i,i+200));
@@ -2367,8 +2372,10 @@ async function siteSync(opts){
       let added = [];
       try{
         const plan = planSiteImport(buildSiteCatalog(main.obj, priv.obj), main.obj);
+        if(plan.inserts.length && !(S._loadFail||[]).length) plan.inserts = await freshInserts(plan.inserts); else plan.inserts = [];
         if(plan.inserts.length){
           const sk = await supa.from('audit_logs').select('new_value').eq('entity_type','product_skip');
+          if(sk.error) throw sk.error;
           const skip = new Set(((sk && sk.data)||[]).map(r=>r.new_value && r.new_value.key));
           added = plan.inserts.filter(x=> !skip.has(prodKey(x.category, x.region, x.name)));
           for(let i=0;i<added.length;i+=200){
@@ -8280,6 +8287,97 @@ function counterSell(p, base, qty){
 { const _laS = loadAll; loadAll = async function(){ const r = await _laS.apply(this, arguments); try{ sellApply(); }catch(e){ debugLog('error','sell: '+e.message); } return r; }; }
 { const _ss = siteSync; let last = null; siteSync = function(){ const r = _ss.apply(this, arguments); if(r!==last){ last = r; Promise.resolve(r).then(()=>{ if(SITE.status!=='ok') return;
     if(sellFromSite()>0 && !document.getElementById('modal-wrap') && ['dashboard','products','health','alerts','usd'].includes(S.view)) render(); }).catch(()=>{}); } return r; }; }
+
+/* ================= BUILD 108: حذف المنتجات المكررة + منع رجوعها + شاهد من رصيد ليبيانا ================= */
+/* السبب: لو فشل تحميل جدول المنتجات لحظة الفتح، المزامنة كانت تعتبره فاضي وتضيف كتالوج الموقع كله من جديد.
+   الآن: قبل أي إضافة نقرأ مفاتيح المنتجات من قاعدة البيانات مباشرة، ولو القراءة فشلت ما نضيف شي. */
+async function freshInserts(list){
+  if(!list.length) return list;
+  const r = await allRows(()=>supa.from('products').select('id,category,region,name'));
+  if(r.error || !r.data) throw new Error('تعذّر التأكد من المنتجات الموجودة — ما انضاف شي.');
+  const have = new Set(r.data.map(p=>prodKey(p.category, p.region, p.name)));
+  return list.filter(x=>{ const k = prodKey(x.category, x.region, x.name); if(have.has(k)) return false; have.add(k); return true; });
+}
+function dupGroups(){
+  const g = {};
+  S.products.forEach(p=>{ if(p.active) (g[prodKey(p.category, p.region, p.name)] ||= []).push(p); });
+  return Object.values(g).filter(a=>a.length>1);
+}
+/* نخلي النسخة اللي فيها تكلفة، بعدها الأكثر مبيعات، بعدها الأقدم */
+function dupPlan(){
+  const uses = {}, F = S.full || S;
+  (F.sales||[]).concat(F.expenses||[]).forEach(s=>{ if(s.product_id) uses[s.product_id] = (uses[s.product_id]||0)+1; });
+  const cost = p => (isBalanceProduct(p) || Number(p.cost_usd)>0 || Number(p.cost_lyd)>0) ? 1 : 0;
+  const out = [];
+  dupGroups().forEach(a=>{
+    const s = a.slice().sort((x,y)=> cost(y)-cost(x) || (uses[y.id]||0)-(uses[x.id]||0) || String(x.created_at||'').localeCompare(String(y.created_at||'')));
+    s.slice(1).forEach(p=> out.push({p, keep:s[0], used:!!uses[p.id]}));
+  });
+  return out;
+}
+async function dedupeProducts(){
+  if((S._loadFail||[]).length) return {n:0, errs:1};
+  const plan = dupPlan(); if(!plan.length) return {n:0, errs:0};
+  // نسخة كاملة من كل صف قبل الحذف (للرجوع لو احتجنا)
+  for(let i=0;i<plan.length;i+=200){
+    const { error } = await supa.from('audit_logs').insert({entity_type:'products', action:'dedupe_backup', old_value:{rows:plan.slice(i,i+200).map(x=>x.p)}, new_value:{count:plan.length}});
+    if(error) throw error;
+  }
+  const off = plan.filter(x=>x.used).map(x=>x.p.id), del = plan.filter(x=>!x.used).map(x=>x.p.id);
+  let errs = 0;
+  const deact = async ids => { if(!ids.length) return; const { error } = await supa.from('products').update({active:false, updated_at:new Date().toISOString()}).in('id', ids); if(error){ errs++; debugLog('error','تكرار: '+error.message); } };
+  for(let i=0;i<off.length;i+=50) await deact(off.slice(i,i+50));
+  for(let i=0;i<del.length;i+=50){
+    const ids = del.slice(i,i+50);
+    const { error } = await supa.from('products').delete().in('id', ids);
+    if(error) await deact(ids);   // مرتبط بعملية محذوفة: نوقفه بدل الحذف
+  }
+  return {n:plan.length, errs};
+}
+/* شاهد: التكلفة من محفظة رصيد ليبيانا بمتوسط تكلفة الرصيد */
+const isShahid = p => !!p && normTxt(p.category)==='شاهد';
+async function shahidToLibyana(){
+  if(!hasV31()) return 0;
+  let n = 0;
+  for(const p of S.products.filter(x=>isShahid(x) && x.active && !isBalanceProduct(x))){
+    let upd = null;
+    if(p.cost_currency==='LYD' && Number(p.cost_lyd)>0) upd = {balance_units:Number(p.cost_lyd), cost_currency:'LYD', cost_usd:null, cost_lyd:0, cost_source_account:null};
+    else if(hasV32() && !productAltSources(p).includes('libyana')) upd = {cost_sources: productAltSources(p).concat('libyana').join(',')};
+    if(!upd) continue;
+    const { error } = await supa.from('products').update(Object.assign(upd, {updated_at:new Date().toISOString()})).eq('id', p.id);
+    if(error) throw error; n++;
+  }
+  return n;
+}
+/* مرة وحدة تلقائياً على الحساب */
+let _b108 = false;
+async function fix108(){
+  if(_b108 || !S.session || !hasV27() || (S._loadFail||[]).length || !S.products.length) return;
+  _b108 = true;
+  try{
+    const r = await supa.from('audit_logs').select('created_at').eq('entity_type','products').eq('action','fix108').limit(1);
+    if(r.error){ _b108 = false; return; }
+    if(r.data && r.data.length) return;
+    const d = await dedupeProducts();
+    if(d.errs){ _b108 = false; return; }
+    if(d.n) await loadAll();
+    const sh = await shahidToLibyana();
+    const { error } = await supa.from('audit_logs').insert({entity_type:'products', action:'fix108', new_value:{removed:d.n, shahid:sh}});
+    if(error) debugLog('error','fix108: '+error.message);
+    await loadAll();
+    if(!document.getElementById('modal-wrap')) render();
+    if(d.n||sh) toast('✓ انحذف '+d.n+' منتج مكرر'+(sh?' · شاهد يخصم من رصيد ليبيانا':''));
+  }catch(e){ _b108 = false; debugLog('error','fix108: '+(e.message||e)); }
+}
+{ const _la8 = loadAll; loadAll = async function(){ const r = await _la8.apply(this, arguments); if(!_b108) setTimeout(fix108, 50); return r; }; }
+{ const _hc8 = hcChecks; hcChecks = function(){
+  const C = _hc8.apply(this, arguments);
+  try{ const d = dupPlan(); if(d.length) C.push({id:'dup', lvl:'amber', ic:'👯', t:d.length+' منتج مكرر', s:'نفس الصنف والدولة والفئة مسجلة أكثر من مرة',
+    items:[{l:'🧹 احذف التكرار', v:'', go:async()=>{ if(!confirm('نحذف '+d.length+' نسخة مكررة؟ تبقى نسخة وحدة من كل فئة.')) return;
+      try{ const r = await dedupeProducts(); closeModal(); await refresh(); toast(r.errs?'⚠️ بعضها ما انحذف':'✓ انحذف '+r.n+' منتج مكرر', r.errs?'bad':''); }catch(e){ alert(e.message||e); } }}]
+      .concat(d.slice(0,40).map(x=>({l:productLabel(x.p), v:fmtCost(x.p), go:()=>{}})))}); }catch(e){}
+  return C;
+}; }
 
 /* ================= SETTINGS ================= */
 function viewSettings(){
