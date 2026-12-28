@@ -836,7 +836,7 @@ function openSetupGuide(){
 }
 
 /* ================= BOOTSTRAP ================= */
-const APP_BUILD = 'SOLIX_FINANCE_BUILD_111';
+const APP_BUILD = 'SOLIX_FINANCE_BUILD_112';
 console.log(APP_BUILD);
 
 function cleanStr(s){ return (s||'').replace(/[^\x20-\x7E]/g, '').trim().replace(/\/+$/,''); }
@@ -5182,16 +5182,25 @@ function wdForm(kind){
       ${dateF}${noteF}
       <div class="card" style="margin-top:12px;"><div class="sub-row" style="margin-top:0;"><span>${isSell?'التكلفة':'يندفع من حسابك'}</span><span id="wd-c">—</span></div>${isSell?'':'<div class="sub-row" id="wd-lfr"><span id="wd-lft">الباقي في المحفظة</span><span id="wd-lf">—</span></div>'}${isSell?'<div class="sub-row"><span>الربح → صندوق السحب</span><span id="wd-pf">—</span></div><div class="sub-row"><span>يرجع للوالد</span><span id="wd-bk">—</span></div>':''}</div>
       <button class="primary" id="wd-save">${isSell?'تسجيل البيع':'نقل لرأس مالي'}</button>`, ()=>{
-      let lydTouched = false, pay = 'bank', xm = '';   // xm: '' متوسط · 'r' كتب السعر · 'l' كتب الإجمالي
-      const xCalc = () => { const q = Math.min(numVal('wd-q'), s.qty), base = r2w(s.avg*q);
-        const l = xm==='l' ? r2w(numVal('wd-l')) : xm==='r' ? r2w(numVal('wd-r')*q) : base;
-        return {q, base, l, all: s.qty-q < 0.005, d: r2w(l-base)}; };
-      const xUpd = () => { const x = xCalc();
-        if(xm!=='l') $('wd-l').value = x.q>0 && x.l>0 ? x.l : '';
-        if(xm!=='r') $('wd-r').value = x.q>0 && x.l>0 ? +(x.l/x.q).toFixed(3) : (xm==='l' ? '' : +s.avg.toFixed(3));
+      let lydTouched = false, pay = 'bank', ed = [];   // BUILD 112: ed = آخر خانات كتبها بيده؛ آخر خانتين يحددوا الثالثة
+      const xTouch = k => { ed = ed.filter(x=>x!==k); if(numVal('wd-'+k)>0) ed.push(k); };
+      const xCalc = () => { const u = ed.slice(-2), has = k => u.includes(k);
+        const rt = has('r') ? numVal('wd-r') : s.avg, auto = has('l') ? (has('q') ? 'r' : 'q') : 'l';
+        let q = auto==='q' ? r2w(numVal('wd-l')/rt) : (document.getElementById('wd-q').value==='' ? 0 : numVal('wd-q'));
+        if(auto==='q' && Math.abs(q-s.qty)<0.011) q = s.qty;
+        const over = q > s.qty + 1e-6, base = r2w(s.avg*q), l = auto==='l' ? r2w(rt*q) : r2w(numVal('wd-l'));
+        return {q, base, l, rt, auto, over, all: s.qty-q < 0.005, d: r2w(l-base)}; };
+      const xSet = (id, v) => { const e = $(id); if(e!==document.activeElement) e.value = v; };
+      const xUpd = () => { const x = xCalc(), ok = x.q>0 && x.l>0;
+        if(x.auto==='q') xSet('wd-q', ok ? x.q : '');
+        if(x.auto==='l') xSet('wd-l', ok ? x.l : '');
+        if(!ed.slice(-2).includes('r')) xSet('wd-r', x.auto==='r' && ok ? +(x.l/x.q).toFixed(3) : +s.avg.toFixed(3));
         $('wd-c').textContent = x.q>0 && x.l>0 ? fmtLYD(x.l) : '—';
-        $('wd-rs').style.display = xm ? '' : 'none';
-        $('wd-xh').textContent = xm ? (x.d ? 'المتوسط كان '+fmtLYD(x.base)+' · الفرق '+(x.d>0?'+':'−')+fmtLYD(Math.abs(x.d)) : '') : 'محسوبة بمتوسط الشراء — عدّل السعر أو الإجمالي لو التكلفة الفعلية غير.';
+        $('wd-rs').style.display = ed.length ? '' : 'none';
+        $('wd-xh').innerHTML = x.over ? `<span class="red">⚠️ ${fmtUSD(x.q)} أكثر من المتوفر (${fmtUSD(s.qty)})</span>`
+          : !ed.length ? 'اكتب أي خانتين والثالثة تنحسب لحالها. مثلاً: السعر والدينار ← تطلع الكمية بالدولار.'
+          : x.auto==='q' && ok ? `${fmtLYD(x.l)} ÷ ${+x.rt.toFixed(3)} = <b class="green">${fmtUSD(x.q)}</b>`
+          : Math.abs(x.d)>=0.1 && ok ? 'بالمتوسط كانت '+fmtLYD(x.base)+' · الفرق '+(x.d>0?'+':'−')+fmtLYD(Math.abs(x.d)) : '';
         if(x.all){ $('wd-lft').textContent = x.d<0 ? 'خسارة على صندوق السحب' : 'ربح لصندوق السحب'; $('wd-lf').textContent = fmtLYD(Math.abs(x.d)); $('wd-lfr').style.display = x.d ? '' : 'none'; }
         else { const lq = s.qty-x.q, lc = r2w(s.cost-x.l); $('wd-lfr').style.display = x.q>0 ? '' : 'none'; $('wd-lft').textContent = 'الباقي في المحفظة'; $('wd-lf').textContent = lc>0 ? fmtUSD(lq)+' بمتوسط '+(lc/lq).toFixed(3) : '⚠️ التكلفة أكبر من المتبقي'; } };
       if(!isSell) $('wd-pay').querySelectorAll('button').forEach(b=> b.onclick = () => { pay = b.dataset.v; $('wd-pay').querySelectorAll('button').forEach(x=>x.classList.toggle('active', x===b));
@@ -5200,10 +5209,11 @@ function wdForm(kind){
         if(isSell){ const r = numVal('wd-r'); if(!lydTouched) $('wd-l').value = q>0&&r>0 ? r2w(q*r) : ''; const l = numVal('wd-l');
           $('wd-pf').innerHTML = q>0&&l>0 ? '<span class="'+(l-c>=0?'green':'red')+'">'+fmtLYD(r2w(l-c))+'</span>' : '—'; $('wd-bk').textContent = q>0 ? fmtLYD(c) : '—'; } };
       $('wd-q').oninput = upd; if(isSell){ $('wd-r').oninput = () => { lydTouched = false; upd(); }; $('wd-l').oninput = () => { lydTouched = true; upd(); }; }
-      else { $('wd-r').oninput = () => { xm = 'r'; upd(); }; $('wd-l').oninput = () => { xm = 'l'; upd(); }; $('wd-rs').onclick = () => { xm = ''; upd(); }; }
+      else { ['q','r','l'].forEach(k=>{ const e = $('wd-'+k); e.oninput = () => { xTouch(k); upd(); }; e.onblur = () => setTimeout(()=>{ if($('wd-q')) upd(); }, 0); });
+        $('wd-rs').onclick = () => { ed = []; if(!(numVal('wd-q')>0)) $('wd-q').value = s.qty; upd(); }; }
       upd();
       $('wd-save').onclick = async () => {
-        const q = numVal('wd-q'); if(!(q>0) || q > s.qty + 1e-6) return modalErr('الكمية لازم تكون بين 0 و '+s.qty);
+        const q = isSell ? numVal('wd-q') : xCalc().q; if(!(q>0) || q > s.qty + 1e-6) return modalErr('الكمية لازم تكون بين 0 و '+s.qty);
         const date = $('wd-date').value||today, note = $('wd-note').value.trim();
         const b = $('wd-save'); b.disabled = true;
         try{
