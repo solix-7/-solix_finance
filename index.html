@@ -835,7 +835,7 @@ function openSetupGuide(){
 }
 
 /* ================= BOOTSTRAP ================= */
-const APP_BUILD = 'SOLIX_FINANCE_BUILD_109';
+const APP_BUILD = 'SOLIX_FINANCE_BUILD_110';
 console.log(APP_BUILD);
 
 function cleanStr(s){ return (s||'').replace(/[^\x20-\x7E]/g, '').trim().replace(/\/+$/,''); }
@@ -5638,7 +5638,7 @@ function viewNetWorth(){
       .then(()=>nwSnap(true)).then(()=>{ if(S.view==='netWorth') viewNetWorth(); });
     return;
   }
-  const x = nwCompute(); if(x.mkt!==null){ const n = nwUsdt(x); x.mkt = nwR(n.total*n.rate); }   // نفس رقم الرئيسية
+  const x = nwCompute(), K = nwMarket(x), m = K || x;   // m = المعروض (سعر السوق)، x = متوسط التكلفة (لقياس النمو)
   const t = todayISO(), mStart = t.slice(0,8)+'01', SR = nwSeries(), base = SR ? SR.open.date : null;
   if(nwCur()==='USDT'){ viewNetWorthUsdt(x, SR); return; }
   let H = S.nwHist;
@@ -5646,17 +5646,18 @@ function viewNetWorth(){
   const first = H[0], mFirst = H.find(h=>h.date>=mStart) || null, wk = H.slice().reverse().find(h=>h.date<=dcShift(t,-7)) || null;
   const delta = (h) => h ? nwR(x.total - h.total) : null;
   const chip = (lbl, d) => d===null ? '' : `<div class="nw-chip"><small>${lbl}</small><b class="${d>=0?'green':'red'}">${d>=0?'▲ +':'▼ '}${fmtLYD(Math.abs(d))}</b></div>`;
-  const phone = x.P.find(p=>p.k==='phone'), phPct = phone && phone.v>0 ? Math.round(phone.v/x.posSum*100) : 0;
-  const rec = x.P.find(p=>p.k==='rec'), recPct = rec ? Math.round(rec.v/x.posSum*100) : 0;
+  const phone = m.P.find(p=>p.k==='phone'), phPct = phone && phone.v>0 ? Math.round(phone.v/m.posSum*100) : 0;
+  const rec = m.P.find(p=>p.k==='rec'), recPct = rec ? Math.round(rec.v/m.posSum*100) : 0;
   const tips = [];
   if(phPct>=30) tips.push(['📱', `<b>${phPct}%</b> من ثروتك محبوسة في رصيد ليبيانا — هذا اللي يأخر شراء الدولار وإقفال الأيام. حوّل جزء منه لبنك.`]);
   if(recPct>=15) tips.push(['🧾', `<b>${recPct}%</b> من ثروتك ديون عند الزبائن — تحصيلها يرفع سيولتك.`]);
-  if(x.liqPct>=70) tips.push(['✅', `سيولتك ممتازة: <b>${x.liqPct}%</b> من ثروتك جاهزة للاستخدام.`]);
+  if(m.liqPct>=70) tips.push(['✅', `سيولتك ممتازة: <b>${m.liqPct}%</b> من ثروتك جاهزة للاستخدام.`]);
   c.innerHTML = nwCurToggle() + `
     <div class="card nw-hero">
       <small>صافي ثروة SOLIX</small>
-      <div class="nw-total">${fmtLYD(x.total)}</div>
-      ${x.mkt!==null && Math.abs(x.mkt-x.total)>1 ? `<div class="nw-mkt">بسعر السوق اليوم (P2P ${+x.p2p.toFixed(3)}): <b>${fmtLYD(x.mkt)}</b></div>` : ''}
+      <div class="nw-total">${fmtLYD(m.total)}</div>
+      <div class="nw-mkt">${K ? `بسعر السوق اليوم <b>${+K.rate.toFixed(3)}</b> · بمتوسط تكلفتك ${fmtLYD(x.total)}` : 'بمتوسط تكلفتك — ما وصل سعر السوق'}</div>
+      ${K?'<div class="nw-mkt" style="margin-top:10px;">📈 نموك من الشغل (بمتوسط التكلفة)</div>':''}
       <div class="nw-chips">${chip('هذا الشهر', mFirst && mFirst.date!==t ? delta(mFirst) : null)}${chip('آخر 7 أيام', wk?delta(wk):null)}${chip(base?'من الجرد السنوي':'من البداية', first && first.date!==t ? delta(first) : null)}</div>
       ${nwChart(H)}
       ${base ? `<div class="nw-base">📒 المتابعة من الجرد السنوي ${SR.open.label?'('+SR.open.label+') ':''}— ${ycFmtDate(base)}</div>` : `<div class="nw-base warn">⚠️ ما فيه جرد سنوي بأرصدة افتتاحية — الرسم يعتمد على لقطات يومية من اليوم. <u data-go-health>الجرد السنوي</u></div>`}
@@ -5670,34 +5671,45 @@ function viewNetWorth(){
         <div class="sub-row"><span>－ سحوبات شخصية</span><b class="red">${fmtLYD(SR.T.wd)}</b></div>
         ${SR.T.fund?`<div class="sub-row"><span>＋ رأس مال أضفته من برا</span><b class="cy">${fmtLYD(SR.T.fund)}</b></div>`:''}
         <div class="sub-row nw-eq"><span>= المفروض يكون</span><b>${fmtLYD(SR.recon)}</b></div>
-        <div class="sub-row"><span>الموجود فعلاً اليوم</span><b>${fmtLYD(x.total)}</b></div>
+        <div class="sub-row"><span>الموجود فعلاً اليوم${K?' <small>(بمتوسط التكلفة)</small>':''}</span><b>${fmtLYD(x.total)}</b></div>
         <div class="sub-row"><span>فرق ${Math.abs(resid)<1?'':'<small>(تغيّر متوسطات الأسعار أو عمليات ناقصة)</small>'}</span><b class="${Math.abs(resid)<1?'green':resid<0?'red':'orange'}">${Math.abs(resid)<1?'✓ مطابق':(resid>0?'+':'')+fmtLYD(resid)}</b></div>
+        ${K?`<div class="sub-row"><span>${K.total<x.total?'－':'＋'} فرق سعر السوق <small>(على الورق)</small></span><b class="${K.total<x.total?'red':'green'}">${fmtLYD(Math.abs(nwR(K.total-x.total)))}</b></div>
+        <div class="sub-row nw-eq"><span>= بسعر السوق اليوم</span><b>${fmtLYD(K.total)}</b></div>`:''}
         <div class="nw-net">صافي الربح من الجرد: <b class="${net>=0?'green':'red'}">${fmtLYD(net)}</b></div>
       </div>`; })() : ''}
 
     <div class="section-title">💧 السيولة</div>
     <div class="card">
-      <div class="nw-liq"><div style="width:${x.liqPct}%"></div></div>
-      <div class="sub-row" style="margin-top:8px;"><span>جاهز للاستخدام (بنك، كاش، دولار${x.P.find(p=>p.k==='visa')?'، فيزا':''})</span><b class="green">${fmtLYD(x.liquid)} · ${x.liqPct}%</b></div>
-      <div class="sub-row"><span>محبوس (رصيد ليبيانا، ديون${x.P.find(p=>p.k==='wd')?'، محفظة السحب':''})</span><b class="orange">${fmtLYD(nwR(x.posSum-x.liquid))} · ${100-x.liqPct}%</b></div>
+      <div class="nw-liq"><div style="width:${m.liqPct}%"></div></div>
+      <div class="sub-row" style="margin-top:8px;"><span>جاهز للاستخدام (بنك، كاش، دولار${m.P.find(p=>p.k==='visa')?'، فيزا':''})</span><b class="green">${fmtLYD(m.liquid)} · ${m.liqPct}%</b></div>
+      <div class="sub-row"><span>محبوس (رصيد ليبيانا، ديون${m.P.find(p=>p.k==='wd')?'، محفظة السحب':''})</span><b class="orange">${fmtLYD(nwR(m.posSum-m.liquid))} · ${100-m.liqPct}%</b></div>
     </div>
     ${tips.length?`<div class="card nw-tips">${tips.map(([i,s])=>`<div><span>${i}</span><p>${s}</p></div>`).join('')}</div>`:''}
 
     <div class="section-title">🧩 مكوّنات الثروة</div>
     <div class="card">
-      <div class="nw-bar">${x.pos.map(p=>`<i style="width:${p.v/x.posSum*100}%;background:${p.col}"></i>`).join('')}</div>
-      ${x.P.map(p=>`<div class="nw-row">
+      <div class="nw-bar">${m.pos.map(p=>`<i style="width:${p.v/m.posSum*100}%;background:${p.col}"></i>`).join('')}</div>
+      ${m.P.map(p=>`<div class="nw-row">
         <span class="nw-dot" style="background:${p.col}"></span>
         <div class="nw-m"><b>${p.ic} ${p.t}</b><small>${p.sub}</small></div>
-        <div class="nw-v"><b class="${p.v<0?'red':''}">${fmtLYD(p.v)}</b><small>${p.v>0?Math.round(p.v/x.posSum*100)+'%':''}</small></div></div>`).join('')}
-      <div class="nw-row nw-sum"><div class="nw-m"><b>الإجمالي</b></div><div class="nw-v"><b>${fmtLYD(x.total)}</b></div></div>
+        <div class="nw-v"><b class="${p.v<0?'red':''}">${fmtLYD(p.v)}</b><small>${p.v>0?Math.round(p.v/m.posSum*100)+'%':''}</small></div></div>`).join('')}
+      <div class="nw-row nw-sum"><div class="nw-m"><b>الإجمالي</b></div><div class="nw-v"><b>${fmtLYD(m.total)}</b></div></div>
     </div>
-    <div class="help">الدولار والرصيد محسوبين بمتوسط تكلفتهم. الثروة تنحفظ لقطة كل يوم تلقائياً عشان تشوف نموها.</div>
+    <div class="help">${K?'المكوّنات محسوبة بسعر السوق، والرسم والنمو بمتوسط التكلفة عشان يبينوا شغلك مش تغيّر الدولار.':'الدولار والرصيد محسوبين بمتوسط تكلفتهم.'} الثروة تنحفظ لقطة كل يوم تلقائياً عشان تشوف نموها.</div>
   `;
   nwBind(); nwBindCur();
 }
+/* BUILD 110: نفس المكوّنات لكن بسعر السوق — الأساس في صفحة صافي الثروة */
+function nwMarket(x){
+  const N = nwUsdt(x); if(!N.live) return null;
+  const P = N.U.map(p=>{ const o = x.P.find(q=>q.k===p.k)||{};
+    return {k:p.k, ic:o.ic||p.ic, t:o.t||p.t, v:nwR(p.r*N.rate), col:p.col, liquid:!!o.liquid,
+      sub: p.real ? fmtUSD(p.r)+' × '+(+N.rate.toFixed(3)) : p.k==='phone' ? fmtUnits(nwN((S.balances||{}).phone))+' ÷ '+libyanaRate() : p.k==='wd' && x.wd ? fmtUSD(x.wd.qty)+' × '+(+N.rate.toFixed(3))+' − للوالد '+fmtLYD(x.wd.debt) : (o.sub||'')}; });
+  const pos = P.filter(p=>p.v>0), posSum = pos.reduce((a,p)=>a+p.v,0)||1, liquid = nwR(pos.filter(p=>p.liquid).reduce((a,p)=>a+p.v,0));
+  return {P, pos, posSum, liquid, liqPct:Math.round(liquid/posSum*100), total:N.lyd, rate:N.rate};
+}
 function nwBind(){ const g = document.querySelector('[data-go-health]'); if(g) g.onclick = () => goToView('yearClose'); }
-function nwSummary(){ try{ return fmtLYD(nwCompute().total); }catch(e){ return ''; } }
+function nwSummary(){ try{ const x = nwCompute(), K = nwMarket(x); return fmtLYD((K||x).total); }catch(e){ return ''; } }
 
 /* ===== BUILD 85: عرض رأس المال والربح بالـ USDT (بسعر شراء P2P) ===== */
 function nwCur(){ try{ return localStorage.getItem('sx_nw_cur')||'LYD'; }catch(e){ return 'LYD'; } }
@@ -5707,7 +5719,7 @@ const fmtT = v => (v<0?'−':'')+Math.abs(v).toLocaleString('en',{minimumFractio
 function nwUsdt(x){
   const live = typeof wdP2P==='function' ? wdP2P() : 0, rate = live || avgUsdCost() || 0, lr = libyanaRate();
   const B = S.balances||{}, U = [];
-  const add = (k, ic, t, u, sub, col, real) => U.push({k, ic, t, u:Math.round(u*100)/100, sub, col, real});
+  const add = (k, ic, t, u, sub, col, real) => U.push({k, ic, t, u:Math.round(u*100)/100, r:u, sub, col, real});
   add('usd','💲','USDT عندك', usdBalance(), 'رأس مال الدولار', '#26A17B', true);
   try{ const cu = cashUsdBalance(); if(Math.abs(cu)>0.009) add('cashusd','💵','دولار كاش', cu, 'دولار', '#38B2AC', true); }catch(e){}
   try{ const v = visaState(); if(Math.abs(v.usd)>0.009) add('visa','💳','الفيزا', v.usd, 'دولار', '#9F7AEA', true); }catch(e){}
@@ -5721,7 +5733,7 @@ function nwUsdt(x){
   const total = Math.round(U.reduce((a,p)=>a+p.u,0)*100)/100;
   const realU = U.filter(p=>p.real && p.u>0).reduce((a,p)=>a+p.u,0), posU = U.filter(p=>p.u>0).reduce((a,p)=>a+p.u,0)||1;
   const lydHeld = U.filter(p=>!p.real && p.k!=='wd' && p.u>0).reduce((a,p)=>a+p.u,0)*rate;
-  return {U, total, rate, live:!!live, realPct:Math.round(realU/posU*100), posU, lydHeld};
+  return {U, total, rate, lyd:nwR(U.reduce((a,p)=>a+p.r,0)*rate), live:!!live, realPct:Math.round(realU/posU*100), posU, lydHeld};
 }
 function viewNetWorthUsdt(x, SR){
   const c = document.getElementById('content'), N = nwUsdt(x);
@@ -6060,7 +6072,7 @@ function viewDashboard(){
       <div class="hm-hero-in">
         <div class="hm-hero-top"><span class="hm-live"><i></i>LIVE</span><span>رأس مال SOLIX</span></div>
         ${!ready ? `<div class="hm-cap"><span class="hm-load">• • •</span></div><div class="hm-sub">⏳ يحدّث رأس المال بسعر السوق…</div>` : N ? `<div class="hm-cap"><span class="hm-num" data-to="${N.total}" data-dec="2">0.00</span><em>USDT</em></div>
-          <div class="hm-sub">≈ ${fmtLYD(N.total*N.rate)} · ${N.live?'سعر السوق':'متوسط تكلفتك (ما وصل سعر السوق)'} ${+N.rate.toFixed(3)}</div>` : `<div class="hm-cap"><span>${fmtUSD(usdBalance())}</span></div>`}
+          <div class="hm-sub">≈ ${fmtLYD(N.lyd)} · ${N.live?'سعر السوق':'متوسط تكلفتك (ما وصل سعر السوق)'} ${+N.rate.toFixed(3)}</div>` : `<div class="hm-cap"><span>${fmtUSD(usdBalance())}</span></div>`}
         ${hmSpark(spark)}
         <div class="hm-kpis">
           <div><small>ربح اليوم</small><b class="${pT<0?'red':'green'}">${fmtLYD(pT)}</b></div>
