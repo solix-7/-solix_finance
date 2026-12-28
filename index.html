@@ -89,6 +89,7 @@ button.danger{background:rgba(217,83,79,.12);color:var(--red);border:1px solid r
 input,select,textarea{width:100%;background:var(--card2);border:1px solid var(--border);color:var(--text);
   border-radius:10px;padding:12px;font-size:15px;margin-bottom:12px;font-family:inherit;}
 input:focus,select:focus,textarea:focus{outline:none;border-color:var(--gold-dim);}
+input[type=date]{-webkit-appearance:none;appearance:none;min-width:0;max-width:100%;box-sizing:border-box;min-height:50px;}
 label.field{display:block;font-size:12.5px;color:var(--sub);margin-bottom:6px;}
 .field-wrap{margin-bottom:2px;}
 .seg{display:flex;background:var(--card2);border-radius:10px;padding:3px;margin-bottom:12px;}
@@ -835,7 +836,7 @@ function openSetupGuide(){
 }
 
 /* ================= BOOTSTRAP ================= */
-const APP_BUILD = 'SOLIX_FINANCE_BUILD_110';
+const APP_BUILD = 'SOLIX_FINANCE_BUILD_111';
 console.log(APP_BUILD);
 
 function cleanStr(s){ return (s||'').replace(/[^\x20-\x7E]/g, '').trim().replace(/\/+$/,''); }
@@ -5017,11 +5018,17 @@ function wdState(){
     const o = Object.assign({}, x);
     if(x.k==='buy'){ qty += +x.qty; cost += +x.lyd; debt += +x.lyd; }
     else if(x.k==='sell' || x.k==='xfer'){
-      const avg = qty>0 ? cost/qty : 0, q = Math.min(+x.qty, qty), c = r2w(avg*q);
+      const avg = qty>0 ? cost/qty : 0, q = Math.min(+x.qty, qty);
+      let c = r2w(avg*q);
+      if(x.k==='xfer' && +x.lyd>0){   // BUILD 111: تكلفة كتبها بيده
+        const l = r2w(x.lyd);
+        if(qty-q < 0.005 || l >= cost){ const d = r2w(l-c); if(d){ o.profit = d; profit += d; debt += d; } o.paid = l; }   // نقل الكل: الفرق ربح/خسارة للصندوق
+        else c = l;   // نقل جزء: الباقي يشيل باقي التكلفة
+      }
       qty -= q; cost -= c; if(qty < 1e-9){ qty = 0; cost = 0; }
-      o.cost = c; o.avg = avg;
+      o.cost = c; o.avg = o.paid && q>0 ? o.paid/q : x.k==='xfer' && q>0 ? c/q : avg;
       if(x.k==='sell'){ o.profit = r2w(+x.lyd - c); profit += o.profit; debt -= c; }
-      if(x.k==='xfer'){ if(x.pay==='debt') myDebt += c; else debt -= c; }
+      if(x.k==='xfer'){ const v = o.paid || c; if(x.pay==='debt') myDebt += v; else debt -= v; }
     }
     else if(x.k==='repay'){ debt -= +x.lyd; }
     else if(x.k==='mypay'){ myDebt -= +x.lyd; debt -= +x.lyd; }
@@ -5080,7 +5087,7 @@ function wdOpHtml(o){
     : o.k==='xfer' ? `${fmtUSD(o.qty)} بسعر ${(o.avg||0).toFixed(3)} · ${o.pay==='debt'?'<span class="gold-text">دين</span>':'مدفوع'}`
     : o.k==='mypay' ? (o.acc==='cash'?'من الكاش':'من البنك')
     : o.k==='pw' ? (o.who==='dad'?'للوالد':'لي') : (o.note||'');
-  const amt = o.k==='buy' ? '−'+fmtLYD(o.lyd) : o.k==='sell' ? '+'+fmtLYD(o.lyd) : o.k==='xfer' ? fmtLYD(o.cost) : fmtLYD(o.lyd);
+  const amt = o.k==='buy' ? '−'+fmtLYD(o.lyd) : o.k==='sell' ? '+'+fmtLYD(o.lyd) : o.k==='xfer' ? fmtLYD(o.paid||o.cost) : fmtLYD(o.lyd);
   return `<div class="list-item tap" data-wop="${o.id}"><span class="wd-ic" style="background:${k[2]}22;color:${k[2]}">${k[0]}</span>
     <div class="l"><div class="name">${k[1]}</div><div class="meta">${o.date||''} · ${sub}</div></div><div class="amt">${amt}</div></div>`;
 }
@@ -5090,7 +5097,7 @@ function wdOpDetail(id){
   const row = (a,b) => b===undefined||b===null||b==='' ? '' : `<div class="sub-row"><span>${a}</span><span>${b}</span></div>`;
   openModal(k[0]+' '+k[1], `<div class="card">
       ${row('التاريخ', o.date)}${row('الكمية', o.qty!=null?fmtUSD(o.qty):'')}${row('السعر', o.rate?(+o.rate).toFixed(3)+' د.ل':'')}
-      ${row('المبلغ', o.lyd!=null?fmtLYD(o.lyd):'')}${row('التكلفة', o.cost!=null?fmtLYD(o.cost):'')}${row('الربح', o.profit!=null?fmtLYD(o.profit):'')}
+      ${row(o.k==='xfer'?'التكلفة اللي كتبتها':'المبلغ', o.lyd!=null?fmtLYD(o.lyd):'')}${row('التكلفة', o.cost!=null?fmtLYD(o.cost):'')}${row('الربح', o.profit!=null?fmtLYD(o.profit):'')}
       ${row('الزبون', o.cust)}${row('الهاتف', o.phone?'<span dir="ltr">'+o.phone+'</span>':'')}${row('الاستلام', o.net)}${row('TXID', o.tx?'<span dir="ltr" style="word-break:break-all;font-size:11px;">'+o.tx+'</span>':'')}
       ${row('لمين', o.k==='pw'?(o.who==='dad'?'الوالد':'أنا'):'')}${row('الدفع', o.k==='xfer'?(o.pay==='debt'?'دين على رأس مالي':'مدفوع من '+(o.acc==='cash'?'الكاش':'البنك')):'')}${row('ملاحظة', o.note)}
     </div>
@@ -5108,7 +5115,8 @@ function wdAnalysisHtml(s, tab){
   const G = {};
   s.ops.forEach(o=>{ if(!o.date) return; const g = G[key(o.date)] = G[key(o.date)] || {n:0, inQ:0, inL:0, outQ:0, profit:0};
     if(o.k==='buy'){ g.n++; g.inQ += +o.qty; g.inL += +o.lyd; }
-    if(o.k==='sell'){ g.outQ += +o.qty; g.profit += +o.profit; } });
+    if(o.k==='sell'){ g.outQ += +o.qty; g.profit += +o.profit; }
+    if(o.k==='xfer' && o.profit) g.profit += +o.profit; });
   const keys = Object.keys(G).sort().reverse().slice(0, tab==='day'?14:tab==='week'?10:12);
   if(!keys.length) return '<div class="card empty" style="padding:18px;">ما فيه بيانات بعد</div>';
   const mx = Math.max(1, ...keys.map(k=>Math.abs(G[k].profit)));
@@ -5166,19 +5174,33 @@ function wdForm(kind){
       <label class="field">الكمية (USDT)</label><input id="wd-q" type="number" step="0.01" inputmode="decimal" value="${s.qty}">
       ${isSell?`<label class="field">سعر البيع (د.ل لكل 1$)</label><input id="wd-r" type="number" step="0.001" inputmode="decimal" value="${p2p?p2p.toFixed(3):''}">
       <label class="field">المبلغ المستلم (د.ل)</label><input id="wd-l" type="number" step="0.01" inputmode="decimal">`
-      :`<div class="help" style="margin-top:8px;">رأس مالك يشتري الـUSDT بسعر الشراء نفسه (${s.avg.toFixed(3)}).</div>
+      :`<label class="field">سعر الوحدة (د.ل لكل 1$)</label><input id="wd-r" type="number" step="0.001" inputmode="decimal" value="${+s.avg.toFixed(3)}">
+      <label class="field">التكلفة الإجمالية (د.ل)</label><input id="wd-l" type="number" step="0.01" inputmode="decimal">
+      <div class="help" style="margin-top:6px;"><span id="wd-xh"></span> <button type="button" id="wd-rs" style="display:none;background:none;border:none;color:var(--gold);text-decoration:underline;font:inherit;cursor:pointer;">↺ رجّع للمتوسط</button></div>
       <label class="field">الدفع</label><div class="seg" id="wd-pay"><button data-v="bank" class="active">🏦 دفعت من البنك</button><button data-v="cash">💵 من الكاش</button><button data-v="debt">🧾 دين علي</button></div>
       <div class="help" id="wd-payh" style="margin-top:6px;">المبلغ يطلع من حسابك ويرجع للوالد (ينقص المستحق له).</div>`}
       ${dateF}${noteF}
-      <div class="card" style="margin-top:12px;"><div class="sub-row" style="margin-top:0;"><span>التكلفة</span><span id="wd-c">—</span></div>${isSell?'<div class="sub-row"><span>الربح → صندوق السحب</span><span id="wd-pf">—</span></div><div class="sub-row"><span>يرجع للوالد</span><span id="wd-bk">—</span></div>':''}</div>
+      <div class="card" style="margin-top:12px;"><div class="sub-row" style="margin-top:0;"><span>${isSell?'التكلفة':'يندفع من حسابك'}</span><span id="wd-c">—</span></div>${isSell?'':'<div class="sub-row" id="wd-lfr"><span id="wd-lft">الباقي في المحفظة</span><span id="wd-lf">—</span></div>'}${isSell?'<div class="sub-row"><span>الربح → صندوق السحب</span><span id="wd-pf">—</span></div><div class="sub-row"><span>يرجع للوالد</span><span id="wd-bk">—</span></div>':''}</div>
       <button class="primary" id="wd-save">${isSell?'تسجيل البيع':'نقل لرأس مالي'}</button>`, ()=>{
-      let lydTouched = false, pay = 'bank';
+      let lydTouched = false, pay = 'bank', xm = '';   // xm: '' متوسط · 'r' كتب السعر · 'l' كتب الإجمالي
+      const xCalc = () => { const q = Math.min(numVal('wd-q'), s.qty), base = r2w(s.avg*q);
+        const l = xm==='l' ? r2w(numVal('wd-l')) : xm==='r' ? r2w(numVal('wd-r')*q) : base;
+        return {q, base, l, all: s.qty-q < 0.005, d: r2w(l-base)}; };
+      const xUpd = () => { const x = xCalc();
+        if(xm!=='l') $('wd-l').value = x.q>0 && x.l>0 ? x.l : '';
+        if(xm!=='r') $('wd-r').value = x.q>0 && x.l>0 ? +(x.l/x.q).toFixed(3) : (xm==='l' ? '' : +s.avg.toFixed(3));
+        $('wd-c').textContent = x.q>0 && x.l>0 ? fmtLYD(x.l) : '—';
+        $('wd-rs').style.display = xm ? '' : 'none';
+        $('wd-xh').textContent = xm ? (x.d ? 'المتوسط كان '+fmtLYD(x.base)+' · الفرق '+(x.d>0?'+':'−')+fmtLYD(Math.abs(x.d)) : '') : 'محسوبة بمتوسط الشراء — عدّل السعر أو الإجمالي لو التكلفة الفعلية غير.';
+        if(x.all){ $('wd-lft').textContent = x.d<0 ? 'خسارة على صندوق السحب' : 'ربح لصندوق السحب'; $('wd-lf').textContent = fmtLYD(Math.abs(x.d)); $('wd-lfr').style.display = x.d ? '' : 'none'; }
+        else { const lq = s.qty-x.q, lc = r2w(s.cost-x.l); $('wd-lfr').style.display = x.q>0 ? '' : 'none'; $('wd-lft').textContent = 'الباقي في المحفظة'; $('wd-lf').textContent = lc>0 ? fmtUSD(lq)+' بمتوسط '+(lc/lq).toFixed(3) : '⚠️ التكلفة أكبر من المتبقي'; } };
       if(!isSell) $('wd-pay').querySelectorAll('button').forEach(b=> b.onclick = () => { pay = b.dataset.v; $('wd-pay').querySelectorAll('button').forEach(x=>x.classList.toggle('active', x===b));
         $('wd-payh').textContent = pay==='debt' ? 'ينضاف لرأس مالك الآن كتمويل، ويتسجل دين عليك لصندوق السحب لين تسدّده (ودين الوالد يبقى).' : 'المبلغ يطلع من '+(pay==='cash'?'الكاش':'البنك')+' ويرجع للوالد (ينقص المستحق له).'; });
-      const upd = () => { const q = Math.min(numVal('wd-q'), s.qty), c = r2w(s.avg*q); $('wd-c').textContent = q>0 ? fmtLYD(c) : '—';
+      const upd = () => { if(!isSell) return xUpd(); const q = Math.min(numVal('wd-q'), s.qty), c = r2w(s.avg*q); $('wd-c').textContent = q>0 ? fmtLYD(c) : '—';
         if(isSell){ const r = numVal('wd-r'); if(!lydTouched) $('wd-l').value = q>0&&r>0 ? r2w(q*r) : ''; const l = numVal('wd-l');
           $('wd-pf').innerHTML = q>0&&l>0 ? '<span class="'+(l-c>=0?'green':'red')+'">'+fmtLYD(r2w(l-c))+'</span>' : '—'; $('wd-bk').textContent = q>0 ? fmtLYD(c) : '—'; } };
       $('wd-q').oninput = upd; if(isSell){ $('wd-r').oninput = () => { lydTouched = false; upd(); }; $('wd-l').oninput = () => { lydTouched = true; upd(); }; }
+      else { $('wd-r').oninput = () => { xm = 'r'; upd(); }; $('wd-l').oninput = () => { xm = 'l'; upd(); }; $('wd-rs').onclick = () => { xm = ''; upd(); }; }
       upd();
       $('wd-save').onclick = async () => {
         const q = numVal('wd-q'); if(!(q>0) || q > s.qty + 1e-6) return modalErr('الكمية لازم تكون بين 0 و '+s.qty);
@@ -5188,15 +5210,17 @@ function wdForm(kind){
           if(isSell){ const l = numVal('wd-l'), r = numVal('wd-r'); if(!(l>0)) throw new Error('أدخل المبلغ المستلم.');
             await wdAdd('sell', {date, qty:q, rate: r>0?r:r2w(l/q), lyd:l, note}); }
           else {
-            const rate = r2w(s.avg*1000)/1000, l = r2w(q*s.avg);
+            const X = xCalc(); if(!(X.l>0)) throw new Error('أدخل التكلفة.');
+            if(!X.all && X.l >= s.cost) throw new Error('التكلفة أكبر من تكلفة المحفظة كلها ('+fmtLYD(s.cost)+') وأنت تنقل جزء بس.');
+            const l = X.l, rate = r2w(l/q*1000)/1000, man = X.d ? {lyd:l} : {};
             if(pay==='debt'){
               await txOps([{op:'bump', acc:'bank', delta:l},
                 {op:'buy_usd', args:{p_amount_usd:q, p_rate:rate, p_total_paid_lyd:l, p_source_account:'bank', p_purchase_date:date, p_note:(FUND_TAG+' نقل من محفظة السحب (دين) '+note).trim()}},
                 {op:'insert', table:'audit_logs', row:{entity_type:'owner_deposit', action:'created', new_value:{kind:'usdt_direct', amount:l, usd:q, rate, account:'bank', date, note:'نقل من محفظة السحب (دين)'}}},
-                wdOp('xfer', {date, qty:q, rate, pay:'debt', acc:null, note})]);
+                wdOp('xfer', Object.assign({date, qty:q, rate, pay:'debt', acc:null, note}, man))]);
             } else {
               await txOps([{op:'buy_usd', args:{p_amount_usd:q, p_rate:rate, p_total_paid_lyd:l, p_source_account:pay, p_purchase_date:date, p_note:('نقل من محفظة السحب '+note).trim()}},
-                wdOp('xfer', {date, qty:q, rate, pay:'paid', acc:pay, note})]);
+                wdOp('xfer', Object.assign({date, qty:q, rate, pay:'paid', acc:pay, note}, man))]);
             }
             await wdLoad();
             await refresh();
