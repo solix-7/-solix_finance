@@ -835,7 +835,7 @@ function openSetupGuide(){
 }
 
 /* ================= BOOTSTRAP ================= */
-const APP_BUILD = 'SOLIX_FINANCE_BUILD_108';
+const APP_BUILD = 'SOLIX_FINANCE_BUILD_109';
 console.log(APP_BUILD);
 
 function cleanStr(s){ return (s||'').replace(/[^\x20-\x7E]/g, '').trim().replace(/\/+$/,''); }
@@ -5638,7 +5638,8 @@ function viewNetWorth(){
       .then(()=>nwSnap(true)).then(()=>{ if(S.view==='netWorth') viewNetWorth(); });
     return;
   }
-  const x = nwCompute(), t = todayISO(), mStart = t.slice(0,8)+'01', SR = nwSeries(), base = SR ? SR.open.date : null;
+  const x = nwCompute(); if(x.mkt!==null){ const n = nwUsdt(x); x.mkt = nwR(n.total*n.rate); }   // نفس رقم الرئيسية
+  const t = todayISO(), mStart = t.slice(0,8)+'01', SR = nwSeries(), base = SR ? SR.open.date : null;
   if(nwCur()==='USDT'){ viewNetWorthUsdt(x, SR); return; }
   let H = S.nwHist;
   if(SR){ H = SR.pts.slice(); H[H.length-1] = {date:t, total:x.total}; H.unshift({date:dcShift(base,-1), total:SR.open.total}); }
@@ -5655,7 +5656,7 @@ function viewNetWorth(){
     <div class="card nw-hero">
       <small>صافي ثروة SOLIX</small>
       <div class="nw-total">${fmtLYD(x.total)}</div>
-      ${x.mkt!==null && Math.abs(x.mkt-x.total)>1 ? `<div class="nw-mkt">بسعر السوق اليوم (P2P ${x.p2p.toFixed(2)}): <b>${fmtLYD(x.mkt)}</b></div>` : ''}
+      ${x.mkt!==null && Math.abs(x.mkt-x.total)>1 ? `<div class="nw-mkt">بسعر السوق اليوم (P2P ${+x.p2p.toFixed(3)}): <b>${fmtLYD(x.mkt)}</b></div>` : ''}
       <div class="nw-chips">${chip('هذا الشهر', mFirst && mFirst.date!==t ? delta(mFirst) : null)}${chip('آخر 7 أيام', wk?delta(wk):null)}${chip(base?'من الجرد السنوي':'من البداية', first && first.date!==t ? delta(first) : null)}</div>
       ${nwChart(H)}
       ${base ? `<div class="nw-base">📒 المتابعة من الجرد السنوي ${SR.open.label?'('+SR.open.label+') ':''}— ${ycFmtDate(base)}</div>` : `<div class="nw-base warn">⚠️ ما فيه جرد سنوي بأرصدة افتتاحية — الرسم يعتمد على لقطات يومية من اليوم. <u data-go-health>الجرد السنوي</u></div>`}
@@ -6059,7 +6060,7 @@ function viewDashboard(){
       <div class="hm-hero-in">
         <div class="hm-hero-top"><span class="hm-live"><i></i>LIVE</span><span>رأس مال SOLIX</span></div>
         ${!ready ? `<div class="hm-cap"><span class="hm-load">• • •</span></div><div class="hm-sub">⏳ يحدّث رأس المال بسعر السوق…</div>` : N ? `<div class="hm-cap"><span class="hm-num" data-to="${N.total}" data-dec="2">0.00</span><em>USDT</em></div>
-          <div class="hm-sub">≈ ${fmtLYD(X.total)} · سعر السوق ${N.rate.toFixed(2)}</div>` : `<div class="hm-cap"><span>${fmtUSD(usdBalance())}</span></div>`}
+          <div class="hm-sub">≈ ${fmtLYD(N.total*N.rate)} · ${N.live?'سعر السوق':'متوسط تكلفتك (ما وصل سعر السوق)'} ${+N.rate.toFixed(3)}</div>` : `<div class="hm-cap"><span>${fmtUSD(usdBalance())}</span></div>`}
         ${hmSpark(spark)}
         <div class="hm-kpis">
           <div><small>ربح اليوم</small><b class="${pT<0?'red':'green'}">${fmtLYD(pT)}</b></div>
@@ -8378,6 +8379,11 @@ async function fix108(){
       .concat(d.slice(0,40).map(x=>({l:productLabel(x.p), v:fmtCost(x.p), go:()=>{}})))}); }catch(e){}
   return C;
 }; }
+
+/* BUILD 109: رأس المال بالدينار = USDT × سعر السوق، والشاشة تتحدث أول ما يتغير السعر */
+{ const _s9 = siteSync; let last9 = null, p9 = 0; siteSync = function(){ const r = _s9.apply(this, arguments); if(r!==last9){ last9 = r; Promise.resolve(r).then(()=>{
+    const v = wdP2P(); if(!(v>0) || v===p9) return; const first = !p9; p9 = v;
+    if(!first && !document.getElementById('modal-wrap') && ['dashboard','netWorth'].includes(S.view)) render(); }).catch(()=>{}); } return r; }; }
 
 /* ================= SETTINGS ================= */
 function viewSettings(){
