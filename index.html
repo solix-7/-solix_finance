@@ -857,7 +857,7 @@ function openSetupGuide(){
 }
 
 /* ================= BOOTSTRAP ================= */
-const APP_BUILD = 'SOLIX_FINANCE_BUILD_116';
+const APP_BUILD = 'SOLIX_FINANCE_BUILD_117';
 console.log(APP_BUILD);
 
 function cleanStr(s){ return (s||'').replace(/[^\x20-\x7E]/g, '').trim().replace(/\/+$/,''); }
@@ -1008,7 +1008,7 @@ async function loadAll(){
   { const bp = await allRows(()=>supa.from('balance_purchases').select('*').eq('deleted', false).order('purchase_date',{ascending:false}).order('created_at',{ascending:false}));
     S.balancePurchases = bp.error ? null : (bp.data || []);
     const rs = await supa.from('audit_logs').select('created_at,old_value').eq('action','balance_reset').order('created_at',{ascending:false}).limit(1);
-    S.balanceReset = (!rs.error && rs.data && rs.data[0]) ? {at: rs.data[0].created_at, units: (rs.data[0].old_value||{}).phone||0} : null;
+    S.balanceReset = (!rs.error && rs.data && rs.data[0]) ? {at: rs.data[0].created_at, units: (rs.data[0].old_value||{}).phone||0, avg: (rs.data[0].old_value||{}).avg_unit_cost||0} : null;
     const vl = await allRows(()=>supa.from('visa_loads').select('*').eq('deleted', false).order('load_date',{ascending:false}).order('created_at',{ascending:false}));
     S.visaLoads = vl.error ? null : (vl.data || []);
     const em = await allRows(()=>supa.from('audit_logs').select('created_at,action,new_value').eq('entity_type','employee').order('created_at',{ascending:true}));
@@ -2671,8 +2671,8 @@ function balanceEvents(){
   const ev = [], lr = libyanaRate();
   const outOf = (list, t) => (list||[]).forEach(x=>{
     if((x.source_account||x.account)!=='phone') return;
-    const amt = Number(x.total_paid_lyd ?? x.amount_lyd ?? x.amount ?? 0);
-    if(amt>0) ev.push({t:x.created_at, u:-amt});
+    const amt = Number(x.units ?? x.total_paid_lyd ?? x.amount_lyd ?? x.amount ?? 0);
+    if(amt>0) ev.push({t:x.created_at, u:-amt, ref:x});
   });
   S.sales.forEach(s=>{
     const dps = S.debtPayments.filter(d=>d.sale_id===s.id);
@@ -2720,6 +2720,21 @@ function avgUnitCost(){
   return avg;
 }
 /* تكلفة الوحدة الخارجة = المتوسط المرجّح الحالي */
+/* BUILD 117: مصروفات رصيد ليبيانا = الرصيد × متوسط تكلفته وقت المصروف.
+   المبلغ المسجل في القاعدة يبقى بالرصيد (units)، والتقارير تشوف amount بالدينار. */
+function phoneExpenseCosts(){
+  const L = (S.expenses||[]).filter(e=>e.account==='phone'); if(!L.length) return;
+  L.forEach(e=>{ if(e.units===undefined) e.units = Number(e.amount||0); });
+  const now = avgUnitCost(), old = S.balanceReset ? Number(S.balanceReset.avg)||0 : 0;
+  const have = Math.max(0, Number(S.balances?.phone||0)), ev = balanceEvents(), at = new Map();
+  let units = 0; ev.forEach(e=>{ units = Math.max(0, units + e.u); });
+  let extra = Math.max(0, units - have), avg = 0; units = 0;
+  ev.forEach(e=>{
+    if(e.u>0){ const burn = Math.min(extra, units); units -= burn; extra -= burn; avg = (units*avg + e.v)/(units + e.u); units += e.u; }
+    else { if(e.ref) at.set(e.ref, avg); units = Math.max(0, units + e.u); }
+  });
+  L.forEach(e=>{ const r = at.get(e) || (at.has(e) ? 0 : old) || now; e.unit_cost = r; e.amount = Math.round(e.units*r*100)/100; });
+}
 function fifoUnitCost(n){ return avgUnitCost(); }
 function brokerUnitCost(b){ return (b.unit_cost!==null && b.unit_cost!==undefined && b.unit_cost!=='') ? Number(b.unit_cost) : 1/libyanaRate(); }
 function brokerProfit(b){ return Number(b.amount_received) - Number(b.amount_phone)*brokerUnitCost(b); }
@@ -7428,7 +7443,7 @@ function viewExpenses(){
       const prod = e.product_id? S.products.find(p=>p.id===e.product_id) : null;
       return `
       <div class="list-item tap" data-id="${e.id}">${prod || S.products.some(p=>catKey(p)===e.category) ? brandLogo(prod?prod.category:e.category,38) : '<span class="blogo blogo-txt" style="width:38px;height:38px;border-radius:11px;background:#FBF1E0;font-size:18px;">🧾</span>'}<div class="l" style="margin-inline-start:12px;"><div class="name">${prod? productLabel(prod)+' × '+(+e.quantity) : (e.category||'مصروف')}</div>
-        <div class="meta">${e.expense_date}${e.account?' · '+ACCOUNTS[e.account]:' · رأس المال بالدولار'}${e.note?' · '+e.note:''}</div></div>
+        <div class="meta">${e.expense_date}${e.units!==undefined?' · '+fmtUnits(e.units):e.account?' · '+ACCOUNTS[e.account]:' · رأس المال بالدولار'}${e.note?' · '+e.note:''}</div></div>
         <div class="amt orange">-${fmtLYD(e.amount)}</div></div>`;}).join('') + `</div>`}
   `;
   c.querySelectorAll('[data-id]').forEach(el=> el.onclick = () => openExpenseDetail(S.expenses.find(e=>e.id===el.dataset.id)));
@@ -7439,6 +7454,7 @@ function openExpenseDetail(e){
   openModal('تفاصيل المصروف', `
     <div class="card">
       <div class="sub-row" style="margin-top:0;"><span>المبلغ</span><span class="orange">${fmtLYD(e.amount)}</span></div>
+      ${e.units!==undefined?`<div class="sub-row"><span>الرصيد المستهلك</span><span>${fmtUnits(e.units)}</span></div><div class="sub-row"><span>متوسط التكلفة وقتها</span><span>${fmtLYD(e.unit_cost*100)} / 100</span></div>`:''}
       ${prod?`<div class="sub-row"><span>المنتج</span><span>${productLabel(prod)} × ${+e.quantity}</span></div>`:''}
       <div class="sub-row"><span>من حساب</span><span>${e.account? ACCOUNTS[e.account] : 'رأس المال بالدولار'}</span></div>
       <div class="sub-row"><span>التصنيف</span><span>${e.category||'—'}</span></div>
@@ -7512,10 +7528,11 @@ function openExpenseForm(){
   openModal('إضافة مصروف', `
     <div class="seg" id="e-mode"><button data-v="direct" class="active">مبلغ مباشر</button><button data-v="product">من منتج</button></div>
     <div id="e-direct-wrap">
-      <label class="field">المبلغ (د.ل)</label>
+      <label class="field" id="e-amt-l">المبلغ (د.ل)</label>
       <input id="e-amt" type="number" step="0.01">
       <label class="field">من حساب</label>
-      <select id="e-acc"><option value="cash">كاش</option><option value="bank">بنك</option><option value="phone">رصيد هاتف</option></select>
+      <select id="e-acc"><option value="cash">كاش</option><option value="bank">بنك</option><option value="phone">رصيد ليبيانا</option></select>
+      <div class="help hide" id="e-amt-h"></div>
       <label class="field">التصنيف</label>
       <input id="e-cat" placeholder="إعلانات، اشتراكات، ...">
     </div>
@@ -7545,7 +7562,7 @@ function openExpenseForm(){
       $('e-sum').innerHTML = `<div class="label">تكلفة المصروف</div><div class="big orange">${x.q>0 ? fmtLYD(x.lyd) : '—'}</div>`
         + ln('ينخصم من', isLib() ? 'رصيد ليبيانا' : prod.cost_currency==='LYD' ? ACCOUNTS[$('e-product-acc').value] : 'رأس المال USDT')
         + (x.q>0 ? ln('الخصم', '−'+f(use)) + ln('الباقي بعده', f(left), left < -0.005 ? 'red' : 'green') : '')
-        + (isLib() && x.q>0 ? '<div class="help" style="margin:8px 0 0;">يتسجل في قائمة المصروفات بقيمة الرصيد ('+fmtUnits(x.u)+').</div>' : '')
+        + (isLib() && x.q>0 ? '<div class="help" style="margin:8px 0 0;">محسوب بمتوسط تكلفة الرصيد: '+fmtLYD(avgUnitCost()*100)+' لكل 100.</div>' : '')
         + (x.q>0 && !(use>0) ? '<div class="help red" style="margin:8px 0 0;">⚠️ المنتج هذا بدون تكلفة — حددها من قسم المنتجات أول.</div>' : left < -0.005 ? '<div class="help red" style="margin:8px 0 0;">⚠️ الكمية أكثر من المتوفر.</div>' : '');
     };
     const show = () => {
@@ -7585,6 +7602,10 @@ function openExpenseForm(){
       if(mode==='product' && !prod) prodPicker($('e-pick'), pick);
       show();
     });
+    const dUpd = () => { const ph = $('e-acc').value==='phone', a = Number($('e-amt').value||0);
+      $('e-amt-l').textContent = ph ? 'كمية الرصيد' : 'المبلغ (د.ل)'; $('e-amt-h').classList.toggle('hide', !ph);
+      $('e-amt-h').innerHTML = 'التكلفة بالمتوسط ('+fmtLYD(avgUnitCost()*100)+' لكل 100)'+(a>0 ? ' = <b class="orange">'+fmtLYD(a*avgUnitCost())+'</b>' : ''); };
+    $('e-acc').onchange = dUpd; $('e-amt').oninput = dUpd;
     $('e-save').onclick = async () => {
       const date = $('e-date').value, btn = $('e-save');
       const notes = $('e-notes').value.trim() || null;
@@ -8066,7 +8087,7 @@ function lgItems(){
   (S.cashUsdPurchases||[]).forEach(p=> push('cash_usd', p, {date:p.purchase_date, name:fmtUSD(p.amount_usd), amount:lgN(p.total_paid_lyd), sign:-1, acc:p.source_account, note:p.note}));
   (S.usdConversions||[]).forEach(c=> push('conv', c, {date:c.conversion_date, name:fmtUSD(c.usd_spent)+' → '+c.usdt_received+' USDT', amount:lgN(c.cost_lyd), sign:0, acc:null}));
   S.transfers.forEach(t=> push('transfer', t, {date:t.transfer_date, name:ACCOUNTS[t.from_account]+' ← '+ACCOUNTS[t.to_account], amount:lgN(t.amount), sign:0, acc:null, note:t.note}));
-  S.expenses.forEach(e=> push('expense', e, {date:e.expense_date, name:e.category||'', amount:lgN(e.amount), sign:-1, acc:e.account, note:e.note}));
+  S.expenses.forEach(e=> push('expense', e, {date:e.expense_date, name:e.category||'', amount:lgN(e.amount), tag:e.units!==undefined?fmtUnits(e.units):'', sign:-1, acc:e.account, note:e.note}));
   S.withdrawals.forEach(w=> push('wdl', w, {date:w.withdrawal_date, name:'', amount:lgN(w.amount), sign:-1, acc:w.source_account, note:w.note}));
   L.forEach(i=>{ if(i.cash==null) i.cash = i.amount; });
   return L.sort((a,b)=> String(b.date).localeCompare(String(a.date)) || String(b.ts).localeCompare(String(a.ts)));
@@ -8175,7 +8196,7 @@ function lgBindPicker(id){ const box = document.getElementById(id); box.querySel
 function lgAuditOp(tbl, id, action, oldV, newV){ return {op:'insert', table:'audit_logs', row:{entity_type:tbl, entity_id:id, action, old_value:oldV, new_value:newV}}; }
 
 function lgEdit(i){
-  const K = i.K, r = i.row, oldAcc = r[K.acc] || null, hasNote = ('note' in r);
+  const K = i.K, r = i.row, oldAcc = r[K.acc] || null, hasNote = ('note' in r), mv = r.units!==undefined ? Number(r.units) : i.amount;
   openModal('تعديل — '+K.t, `
     <div class="lg-sheet-h" style="--kc:${K.c}"><div class="lg-sheet-a ${i.sign>0?'green':'red'}">${lgAmt(i)}</div><div class="lg-sheet-t">${i.name?LG_E(i.name):''}</div></div>
     ${oldAcc?`<label class="field">${i.sign>0?'دخلت في حساب':'انخصمت من حساب'}</label>${lgAccPicker('lg-acc', oldAcc)}
@@ -8186,7 +8207,7 @@ function lgEdit(i){
   `, ()=>{
     const $ = id => document.getElementById(id);
     if(oldAcc){ lgBindPicker('lg-acc'); const box = $('lg-acc'); const hint = () => { const v = box.dataset.v;
-        $('lg-acc-h').innerHTML = v && v!==oldAcc ? `↺ ${fmtLYD(i.amount)} ${i.sign>0?'تنتقل من':'ترجع لـ'} <b>${ACCOUNTS[oldAcc]}</b> ${i.sign>0?'إلى':'وتنخصم من'} <b>${ACCOUNTS[v]}</b>` : ''; };
+        $('lg-acc-h').innerHTML = v && v!==oldAcc ? `↺ ${oldAcc==='phone' && r.units!==undefined ? fmtUnits(mv) : fmtLYD(mv)} ${i.sign>0?'تنتقل من':'ترجع لـ'} <b>${ACCOUNTS[oldAcc]}</b> ${i.sign>0?'إلى':'وتنخصم من'} <b>${ACCOUNTS[v]}</b>` : ''; };
       box.addEventListener('click', ()=>setTimeout(hint,0)); }
     $('lg-save').onclick = async () => {
       const btn = $('lg-save'); const newAcc = oldAcc ? $('lg-acc').dataset.v : null, newDate = $('lg-date').value, newNote = hasNote ? $('lg-note').value.trim() || null : undefined;
@@ -8195,7 +8216,7 @@ function lgEdit(i){
       btn.disabled = true; btn.textContent = 'جاري الحفظ…';
       try{
         await txOps([{op:'update', table:K.tbl, id:r.id, set:upd},
-          upd[K.acc] && {op:'bump', acc:oldAcc, delta:-K.sign*i.amount}, upd[K.acc] && {op:'bump', acc:newAcc, delta:K.sign*i.amount},
+          upd[K.acc] && {op:'bump', acc:oldAcc, delta:-K.sign*mv}, upd[K.acc] && {op:'bump', acc:newAcc, delta:K.sign*mv},
           lgAuditOp(K.tbl, r.id, 'updated', {[K.acc]:oldAcc, [K.date]:r[K.date], note:r.note||null}, upd)]);
         closeModal(); toast('✓ تم التعديل'); await refresh();
       }catch(e){ btn.disabled = false; btn.textContent = 'حفظ التعديل'; modalErr((e&&e.message)||String(e)); }
@@ -8587,7 +8608,7 @@ function viewSettings(){
       exported_at: new Date().toISOString(),
       settings: S.settings, balances: S.balances, products: S.products, sales: S.sales,
       debt_payments: S.debtPayments, usd_purchases: S.usdPurchases, transfers: S.transfers,
-      expenses: S.expenses, personal_withdrawals: S.withdrawals,
+      expenses: S.expenses.map(e=> e.units===undefined ? e : (({units, unit_cost, ...x}) => Object.assign(x, {amount:units}))(e)), personal_withdrawals: S.withdrawals,
       balance_sales: S.balanceSales, balance_sale_payments: S.balanceSalePayments,
       usdt_sales: S.usdtSales, usdt_sale_payments: S.usdtSalePayments,
       cash_usd_purchases: S.cashUsdPurchases, usd_conversions: S.usdConversions,
@@ -8710,6 +8731,8 @@ function openDebugPanel(){
   wrap.onclick = (e)=>{ if(e.target===wrap) wrap.remove(); };
   wrap.querySelector('#debug-clear').onclick = () => { DEBUG_LOG = []; renderDebugBadge(); wrap.remove(); };
 }
+
+{ const _la17 = loadAll; loadAll = async function(){ const r = await _la17.apply(this, arguments); try{ phoneExpenseCosts(); }catch(e){ debugLog('error','مصروفات الرصيد: '+e.message); } return r; }; }
 
 boot();
 renderDebugBadge();
