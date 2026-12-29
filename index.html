@@ -857,7 +857,7 @@ function openSetupGuide(){
 }
 
 /* ================= BOOTSTRAP ================= */
-const APP_BUILD = 'SOLIX_FINANCE_BUILD_117';
+const APP_BUILD = 'SOLIX_FINANCE_BUILD_118';
 console.log(APP_BUILD);
 
 function cleanStr(s){ return (s||'').replace(/[^\x20-\x7E]/g, '').trim().replace(/\/+$/,''); }
@@ -3960,9 +3960,70 @@ function dayCloseData(D){
 function libyanaPkgProducts(){
   return S.products.filter(p=> p.active!==false && (/ليبيانا/.test(p.category||'') || /ليبيانا/.test(p.name||'')));
 }
+/* BUILD 118: الرقم في اسم الباقة = جيجات، مش رصيد. القيمة من تسعيرة ليبيانا الرسمية (شهرية 30 يوم)، وغيرها من سعر البيع ÷ نسبة البيع */
+const PKG_MONTH = {5:10, 8:15, 15:25, 21:35, 50:50};
+function pkgGB(name){ const m = String(name||'').replace(/[٠-٩]/g,d=>'٠١٢٣٤٥٦٧٨٩'.indexOf(d)).match(/(\d+(?:\.\d+)?)\s*(?:جيجا|جيغا|قيقا|GB|G\b)/i); return m ? Number(m[1]) : 0; }
+function pkgPrice(name, region, sell){
+  const g = pkgGB(name); if(!g) return 0;
+  if(/شهري/.test(String(region||'')+' '+name) && PKG_MONTH[g]) return PKG_MONTH[g];
+  return Number(sell)>0 ? Math.round(Number(sell)/balanceSellRate()*100)/100 : 0;
+}
+const isPkgCat = c => /ليبيانا/.test(String(c||''));
+/* منتجات قيمتها = عدد الجيجات بالغلط */
+function pkgBad(){ return S.products.filter(p=> isPkgCat(p.category) && isBalanceProduct(p) && Number(p.balance_units)===pkgGB(p.name)).map(p=>({p, v:pkgPrice(p.name, p.region, p.sell_price_lyd)})).filter(x=>x.v>0 && x.v!==Number(x.p.balance_units)); }
+/* مبيعات انخصمت بعدد الجيجات */
+function pkgBadSales(){
+  return S.sales.filter(s=>!s._carried && !s.cost_source && Number(s.balance_units)>0 && Number(s.quantity)>0).map(s=>{
+    const p = S.products.find(x=>x.id===s.product_id), cat = s.category ?? (p&&p.category), reg = s.region ?? (p&&p.region), nm = s.product_name || (p&&p.name);
+    const per = Math.round(Number(s.balance_units)/Number(s.quantity)*10000)/10000;
+    if(!isPkgCat(cat) || per!==pkgGB(nm)) return null;
+    const v = pkgPrice(nm, reg, p&&p.sell_price_lyd); if(!v || v===per) return null;
+    return {s, from:Number(s.balance_units), to:Math.round(v*Number(s.quantity)*10000)/10000, live:afterReset(s.created_at)};
+  }).filter(Boolean);
+}
+let _b118 = false;
+async function fix118(){
+  if(_b118 || !S.session || !hasV31() || (S._loadFail||[]).length || !S.products.length) return;
+  const L = pkgBad(); if(!L.length) return;
+  _b118 = true;
+  try{
+    const { error:ea } = await supa.from('audit_logs').insert({entity_type:'products', action:'fix118_pkg', old_value:L.map(x=>({id:x.p.id, units:Number(x.p.balance_units)})), new_value:L.map(x=>({id:x.p.id, units:x.v}))});
+    if(ea) throw ea;
+    for(const x of L){ const { error } = await supa.from('products').update({balance_units:x.v, updated_at:new Date().toISOString()}).eq('id', x.p.id); if(error) throw error; x.p.balance_units = x.v; }
+    if(!document.getElementById('modal-wrap')) render();
+    toast('✓ تصلّحت قيمة '+L.length+' باقات ليبيانا');
+  }catch(e){ debugLog('error','fix118: '+(e.message||e)); }
+  setTimeout(()=>{ _b118 = false; }, 60000);
+}
+function openPkgSalesFix(){
+  const L = pkgBadSales(); if(!L.length){ toast('✓ ما فيه مبيعات غلط'); return; }
+  const live = L.filter(x=>x.live), d = live.reduce((a,x)=>a+x.to-x.from,0), c = L.reduce((a,x)=>a+(x.to-x.from)*Number(x.s.balance_unit_cost||avgUnitCost()),0);
+  openModal('تصحيح مبيعات الباقات', `
+    <div class="card"><div class="label">ربح انحسب زيادة</div><div class="big red">${fmtLYD(c)}</div>
+      <div class="sub-row"><span>عدد المبيعات</span><span>${L.length}</span></div>
+      <div class="sub-row"><span>رصيد ما انخصمش</span><span>${fmtUnits(d)}</span></div></div>
+    <div class="card" style="max-height:230px;overflow:auto;">${L.map(x=>`<div class="sub-row"><span>${x.s.sale_date} · ${saleLabel(x.s)}${Number(x.s.quantity)>1?' × '+x.s.quantity:''}</span><span>${fmtUnits(x.from)} ← <b>${fmtUnits(x.to)}</b></span></div>`).join('')}</div>
+    ${live.length?`<label class="field">المحفظة في المنظومة الآن ${fmtUnits(Number(S.balances.phone||0))}. كم الرصيد الحقيقي في شريحتك؟</label>
+    <div class="seg" id="pk-w" style="flex-direction:column;"><button data-v="1" class="active">الحقيقي أقل — اخصم ${fmtUnits(d)} من المحفظة</button><button data-v="0">نفس الرقم — صلّح التكلفة فقط</button></div>`:''}
+    <button class="primary" id="pk-go">صلّح ${L.length} مبيعات</button>`, ()=>{
+    const $ = id => document.getElementById(id); let w = live.length ? 1 : 0;
+    document.querySelectorAll('#pk-w button').forEach(b=> b.onclick = () => { w = Number(b.dataset.v); document.querySelectorAll('#pk-w button').forEach(x=>x.classList.toggle('active', x===b)); });
+    $('pk-go').onclick = async () => {
+      const btn = $('pk-go'); btn.disabled = true; btn.textContent = 'جاري التصحيح...'; let n = 0, back = 0, err = null;
+      for(const x of L){
+        const { error } = await supa.rpc('fn_apply_balance_sale', {p_sale_id:x.s.id, p_units:x.to, p_unit_cost: Math.round(Number(x.s.balance_unit_cost||avgUnitCost())*1e6)/1e6});
+        if(error){ err = error; break; } n++; if(!w || !x.live) back += x.to-x.from;
+      }
+      try{ if(Math.abs(back)>0.004) await txOps([{op:'bump', acc:'phone', delta:back}]); }catch(e){ err = err || e; }
+      closeModal(); await refresh();
+      if(err) alert('⚠️ تصلّح '+n+' من '+L.length+': '+(err.message||err)); else toast('✓ تصلّحت '+n+' مبيعات');
+    };
+  });
+}
 function libPkgGuess(p){
   if(Number(p.balance_units)>0) return Number(p.balance_units);
-  const m = String(p.name||'').replace(/[٠-٩]/g,d=>'٠١٢٣٤٥٦٧٨٩'.indexOf(d)).match(/\d+(\.\d+)?/);
+  const x = pkgPrice(p.name, p.region, p.sell_price_lyd); if(x) return x;
+  const m = pkgGB(p.name) ? null : String(p.name||'').replace(/[٠-٩]/g,d=>'٠١٢٣٤٥٦٧٨٩'.indexOf(d)).match(/\d+(\.\d+)?/);
   if(m && Number(m[0])>0) return Number(m[0]);
   if(Number(p.sell_price_lyd)>0) return Math.round(Number(p.sell_price_lyd)/balanceSellRate()*100)/100;
   return '';
@@ -3974,6 +4035,7 @@ function libPkgCardHtml(){
   const bad = list.filter(p=>!isBalanceProduct(p));
   return `<div class="section-title">📶 الباقات (تكلفتها من الرصيد)</div>
   <div class="card lp-card">
+    ${pkgBadSales().length?`<div class="lp-warn" id="lp-sfix" style="cursor:pointer;">⚠ ${pkgBadSales().length} مبيعات انخصمت بعدد الجيجات بدل السعر — <u>صلّحها</u></div>`:''}
     ${bad.length?`<div class="lp-warn">⚠ ${bad.length} من ${list.length} باقة تكلفتها لسه من USDT</div>`:`<div class="lp-ok">✓ كل الباقات تُدفع من رصيد ليبيانا</div>`}
     ${list.slice(0,12).map(p=>{ const u = Number(p.balance_units)||0; const ok = u>0;
       return `<div class="lp-row">
@@ -8732,7 +8794,11 @@ function openDebugPanel(){
   wrap.querySelector('#debug-clear').onclick = () => { DEBUG_LOG = []; renderDebugBadge(); wrap.remove(); };
 }
 
-{ const _la17 = loadAll; loadAll = async function(){ const r = await _la17.apply(this, arguments); try{ phoneExpenseCosts(); }catch(e){ debugLog('error','مصروفات الرصيد: '+e.message); } return r; }; }
+{ const _la17 = loadAll; loadAll = async function(){ const r = await _la17.apply(this, arguments); try{ phoneExpenseCosts(); }catch(e){ debugLog('error','مصروفات الرصيد: '+e.message); } setTimeout(fix118, 300); return r; }; }
+{ const _hc18 = hcChecks; hcChecks = function(){ const C = _hc18.apply(this, arguments);
+  try{ const L = pkgBadSales(); if(L.length) C.push({id:'pkgs', lvl:'red', ic:'📶', t:L.length+' مبيعات باقات بتكلفة غلط', s:'انخصمت بعدد الجيجات بدل سعر الباقة', items:[{l:'صلّحها', v:'', go:openPkgSalesFix}]}); }catch(e){}
+  return C; }; }
+document.addEventListener('click', e=>{ if(e.target.closest && e.target.closest('#lp-sfix')) openPkgSalesFix(); });
 
 boot();
 renderDebugBadge();
