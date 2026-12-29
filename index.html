@@ -857,7 +857,7 @@ function openSetupGuide(){
 }
 
 /* ================= BOOTSTRAP ================= */
-const APP_BUILD = 'SOLIX_FINANCE_BUILD_115';
+const APP_BUILD = 'SOLIX_FINANCE_BUILD_116';
 console.log(APP_BUILD);
 
 function cleanStr(s){ return (s||'').replace(/[^\x20-\x7E]/g, '').trim().replace(/\/+$/,''); }
@@ -7427,7 +7427,7 @@ function viewExpenses(){
     `<div class="card">` + S.expenses.map(e=>{
       const prod = e.product_id? S.products.find(p=>p.id===e.product_id) : null;
       return `
-      <div class="list-item tap" data-id="${e.id}"><div class="l"><div class="name">${prod? prod.name+' × '+e.quantity : (e.category||'مصروف')}</div>
+      <div class="list-item tap" data-id="${e.id}">${prod || S.products.some(p=>catKey(p)===e.category) ? brandLogo(prod?prod.category:e.category,38) : '<span class="blogo blogo-txt" style="width:38px;height:38px;border-radius:11px;background:#FBF1E0;font-size:18px;">🧾</span>'}<div class="l" style="margin-inline-start:12px;"><div class="name">${prod? productLabel(prod)+' × '+(+e.quantity) : (e.category||'مصروف')}</div>
         <div class="meta">${e.expense_date}${e.account?' · '+ACCOUNTS[e.account]:' · رأس المال بالدولار'}${e.note?' · '+e.note:''}</div></div>
         <div class="amt orange">-${fmtLYD(e.amount)}</div></div>`;}).join('') + `</div>`}
   `;
@@ -7439,7 +7439,7 @@ function openExpenseDetail(e){
   openModal('تفاصيل المصروف', `
     <div class="card">
       <div class="sub-row" style="margin-top:0;"><span>المبلغ</span><span class="orange">${fmtLYD(e.amount)}</span></div>
-      ${prod?`<div class="sub-row"><span>المنتج</span><span>${prod.name} × ${e.quantity}</span></div>`:''}
+      ${prod?`<div class="sub-row"><span>المنتج</span><span>${productLabel(prod)} × ${+e.quantity}</span></div>`:''}
       <div class="sub-row"><span>من حساب</span><span>${e.account? ACCOUNTS[e.account] : 'رأس المال بالدولار'}</span></div>
       <div class="sub-row"><span>التصنيف</span><span>${e.category||'—'}</span></div>
       <div class="sub-row"><span>التاريخ</span><span>${e.expense_date}</span></div>
@@ -7455,14 +7455,62 @@ function openExpenseDetail(e){
     };
   });
 }
+/* BUILD 116: مصروف من منتج — نفس منتقي المبيعات (الصنف ← الدولة ← الفئة) مع بحث وآخر المستعملة */
+const expCatTitle = c => c===UNCATEGORIZED ? 'بدون تصنيف' : c;
+const arFold = s => String(s||'').toLowerCase().replace(/[أإآ]/g,'ا').replace(/ة/g,'ه').replace(/ى/g,'ي').replace(/[\u064B-\u0652]/g,'');
+function prodPicker(el, onPick){
+  const active = S.products.filter(p=>p.active);
+  const top = document.createElement('div'), body = document.createElement('div');
+  el.innerHTML = ''; el.append(top, body);
+  if(!active.length){ body.innerHTML = '<div class="empty">ما فيه منتجات نشطة — أضفها من قسم المنتجات.</div>'; return; }
+  top.innerHTML = '<input id="pk-q" placeholder="🔍  ابحث: iTunes أمريكا 10" autocomplete="off" style="margin-bottom:10px;">';
+  const back = (txt, fn) => { const d = document.createElement('div'); d.className = 'list-item tap'; d.style.paddingBottom = '14px';
+    d.innerHTML = `<div class="l"><div class="name" style="color:var(--gold);">${BACK_ICON()} ${txt}</div></div>`; d.onclick = fn; body.prepend(d); };
+  const bindP = () => body.querySelectorAll('[data-pid]').forEach(x=> x.onclick = () => onPick(S.products.find(p=>p.id===x.dataset.pid)));
+  const costTx = p => isBalanceProduct(p) ? fmtUnits(Number(p.balance_units)) : fmtCost(p);
+  const rowFull = p => `<div class="list-item tap" data-pid="${p.id}">${brandLogo(p.category,38)}<div class="l" style="margin-inline-start:12px;"><div class="name">${p.name}</div><div class="meta">${[p.category, regionKey(p) ? regionTitle(regionKey(p)) : ''].filter(Boolean).join(' · ')}</div></div><div class="amt">${costTx(p)}</div></div>`;
+  const cats = () => {
+    setThemeGlow(null);
+    const list = productCategories().map(c=>({n:c.name, k:active.filter(p=>catKey(p)===c.name).length})).filter(c=>c.k);
+    const seen = new Set(), rec = [];
+    S.expenses.slice().sort((a,b)=>String(b.created_at||b.expense_date).localeCompare(String(a.created_at||a.expense_date))).forEach(e=>{ if(rec.length>=3 || !e.product_id || seen.has(e.product_id)) return; seen.add(e.product_id); const p = active.find(x=>x.id===e.product_id); if(p) rec.push(p); });
+    body.innerHTML = (rec.length ? `<div class="section-title" style="margin-top:0;">🕘 آخر المستعملة</div><div class="card" style="padding-top:4px;padding-bottom:4px;">${rec.map(rowFull).join('')}</div>` : '')
+      + `<div class="section-title" style="margin-top:0;">اختر الصنف</div><div class="cat-grid">` + list.map((c,i)=>`
+      <div class="cat-tile" data-cat="${encodeURIComponent(c.n)}" style="background:${brandGrad(c.n)};animation-delay:${Math.min(i,12)*25}ms;">${brandLogo(c.n,52)}
+        <div class="nm">${expCatTitle(c.n)}</div><div class="mt">${c.k} فئة</div></div>`).join('') + '</div>';
+    body.querySelectorAll('[data-cat]').forEach(x=> x.onclick = () => items(decodeURIComponent(x.dataset.cat)));
+    bindP();
+  };
+  const items = (cat, region) => {
+    setThemeGlow(cat);
+    const inCat = active.filter(p=>catKey(p)===cat), regs = regionList(inCat), hasR = regs.some(r=>r!==NO_REGION);
+    const head = s => `<div class="cat-head">${brandLogo(cat,46)}<div><div class="t" style="color:var(--text);">${expCatTitle(cat)}</div><div class="s">${s}</div></div></div>`;
+    if(hasR && region===undefined){
+      body.innerHTML = head('اختر الدولة') + '<div class="card">' + regs.map(r=>`<div class="list-item tap" data-reg="${encodeURIComponent(r)}"><span class="flag">${r?regionFlag(r):'📦'}</span>
+        <div class="l"><div class="name">${r||'بدون دولة'}</div><div class="meta">${inCat.filter(p=>regionKey(p)===r).length} فئة</div></div><div class="amt">${ICONS.chev}</div></div>`).join('') + '</div>';
+      body.querySelectorAll('[data-reg]').forEach(x=> x.onclick = () => items(cat, decodeURIComponent(x.dataset.reg)));
+      back('كل الأصناف', cats); return;
+    }
+    const L = sortProducts(region===undefined ? inCat : inCat.filter(p=>regionKey(p)===region));
+    body.innerHTML = head(region ? regionTitle(region) : L.length+' فئة') + '<div class="card">' + L.map(p=>`<div class="list-item tap" data-pid="${p.id}"><div class="l"><div class="name">${p.name}</div></div><div class="amt">${costTx(p)}</div></div>`).join('') + '</div>';
+    bindP(); back(hasR ? 'رجوع للدول' : 'كل الأصناف', () => hasR ? items(cat) : cats());
+  };
+  const q = top.querySelector('#pk-q');
+  q.oninput = () => {
+    const W = arFold(normTxt(q.value)).split(' ').filter(Boolean);
+    if(!W.length){ cats(); return; }
+    const hit = active.map(p=>{ const nm = arFold(p.name), h = arFold([p.category, p.region, nm].join(' '));
+      if(!W.every(w=>h.includes(w))) return null;
+      return {p, s: W.some(w=>nm.replace(/[^\d.]/g,'')===w) ? 0 : 1}; }).filter(Boolean);
+    hit.sort((a,b)=>a.s-b.s);
+    body.innerHTML = hit.length ? '<div class="card">'+hit.slice(0,40).map(x=>rowFull(x.p)).join('')+'</div>'+(hit.length>40?`<div class="help" style="text-align:center;">و ${hit.length-40} غيرها — زيد في البحث</div>`:'') : '<div class="empty">ما لقيتش منتج بهذا الاسم.</div>';
+    bindP();
+  };
+  cats();
+}
 function openExpenseForm(){
-  const activeProducts = S.products.filter(p=>p.active);
-  const cats = productCategories();
   openModal('إضافة مصروف', `
-    <div class="seg" id="e-mode">
-      <button data-v="direct" class="active">مبلغ مباشر</button>
-      <button data-v="product">من منتج</button>
-    </div>
+    <div class="seg" id="e-mode"><button data-v="direct" class="active">مبلغ مباشر</button><button data-v="product">من منتج</button></div>
     <div id="e-direct-wrap">
       <label class="field">المبلغ (د.ل)</label>
       <input id="e-amt" type="number" step="0.01">
@@ -7471,86 +7519,96 @@ function openExpenseForm(){
       <label class="field">التصنيف</label>
       <input id="e-cat" placeholder="إعلانات، اشتراكات، ...">
     </div>
-    <div id="e-product-wrap" class="hide">
-      <label class="field">المنتج</label>
-      <select id="e-product">
-        ${cats.map(cat=>`<optgroup label="${cat.name===UNCATEGORIZED?'بدون تصنيف':cat.name}">
-          ${activeProducts.filter(p=>(p.category&&p.category.trim()?p.category.trim():UNCATEGORIZED)===cat.name).map(p=>
-            `<option value="${p.id}">${p.region?p.region+' · ':''}${p.name} — ${fmtCost(p)}</option>`).join('')}
-        </optgroup>`).join('')}
-      </select>
-      <label class="field">الكمية</label>
-      <input id="e-qty" type="number" step="0.01" min="0.01" value="1">
-      <div class="card" style="margin:12px 0;">
-        <div class="sub-row" style="margin-top:0;"><span>المبلغ المقدّر</span><span id="e-product-preview">—</span></div>
-        <div class="help" id="e-product-note" style="margin-top:4px;"></div>
-      </div>
-      <div id="e-product-acc-wrap" class="hide">
-        <label class="field">من حساب</label>
-        <select id="e-product-acc"><option value="cash">كاش</option><option value="bank">بنك</option><option value="phone">رصيد هاتف</option></select>
-      </div>
+    <div id="e-pick" class="hide"></div>
+    <div id="e-product-wrap" class="hide"></div>
+    <div id="e-end">
+      <label class="field">التاريخ</label>
+      <input id="e-date" type="date" value="${todayISO()}">
+      <label class="field">ملاحظات</label>
+      <textarea id="e-notes" rows="2"></textarea>
+      <button class="primary" id="e-save">حفظ</button>
     </div>
-    <label class="field">التاريخ</label>
-    <input id="e-date" type="date" value="${todayISO()}">
-    <label class="field">ملاحظات</label>
-    <textarea id="e-notes" rows="2"></textarea>
-    <button class="primary" id="e-save">حفظ</button>
   `, ()=>{
-    let mode = 'direct';
-    document.querySelectorAll('#e-mode button').forEach(b=>{
-      b.onclick = () => {
-        mode = b.dataset.v;
-        document.querySelectorAll('#e-mode button').forEach(x=>x.classList.remove('active'));
-        b.classList.add('active');
-        document.getElementById('e-direct-wrap').classList.toggle('hide', mode!=='direct');
-        document.getElementById('e-product-wrap').classList.toggle('hide', mode!=='product');
-        if(mode==='product') updateProductPreview();
-      };
-    });
-    const updateProductPreview = () => {
-      const prodId = document.getElementById('e-product').value;
-      const prod = S.products.find(p=>p.id===prodId);
-      const qty = Number(document.getElementById('e-qty').value||0);
-      if(!prod) return;
-      let amount;
-      if(prod.cost_currency==='LYD'){
-        amount = Number(prod.cost_lyd||0)*qty;
-        document.getElementById('e-product-acc-wrap').classList.remove('hide');
-        if(prod.cost_source_account) document.getElementById('e-product-acc').value = prod.cost_source_account;
-        document.getElementById('e-product-note').textContent = 'يخصم من الحساب المحدد.';
-      } else {
-        const rate = avgUsdCost() || Number(S.settings?.current_exchange_rate) || 0;
-        amount = Number(prod.cost_usd||0)*qty*rate;
-        document.getElementById('e-product-acc-wrap').classList.add('hide');
-        document.getElementById('e-product-note').textContent = 'يخصم من رأس المال بالدولار مباشرة — بلا خصم من كاش/بنك/هاتف.';
-      }
-      document.getElementById('e-product-preview').textContent = fmtLYD(amount);
+    const $ = id => document.getElementById(id);
+    let mode = 'direct', prod = null, src = null, why = '';
+    const isLib = () => src==='libyana';
+    const unitsPer = () => isBalanceProduct(prod) ? Number(prod.balance_units) : Number(prod.alt_balance_units)||0;
+    const calc = () => { const q = Number($('e-qty').value||0);
+      if(isLib()){ const u = Math.round(unitsPer()*q*100)/100; return {q, u, lyd:u*avgUnitCost()}; }
+      if(prod.cost_currency==='LYD') return {q, lyd:Number(prod.cost_lyd||0)*q};
+      return {q, usd:Number(prod.cost_usd||0)*q, lyd:Number(prod.cost_usd||0)*q*currentCostRate()}; };
+    const upd = () => {
+      const x = calc(), ln = (a,b,c) => `<div class="sub-row"><span>${a}</span><span class="${c||''}">${b}</span></div>`;
+      const has = isLib() ? Number((S.balances||{}).phone||0) : prod.cost_currency==='LYD' ? Number((S.balances||{})[$('e-product-acc').value]||0) : usdBalance();
+      const use = isLib() ? x.u : prod.cost_currency==='LYD' ? x.lyd : x.usd;
+      const f = isLib() ? fmtUnits : prod.cost_currency==='LYD' ? fmtLYD : fmtUSD, left = has-use;
+      $('e-sum').innerHTML = `<div class="label">تكلفة المصروف</div><div class="big orange">${x.q>0 ? fmtLYD(x.lyd) : '—'}</div>`
+        + ln('ينخصم من', isLib() ? 'رصيد ليبيانا' : prod.cost_currency==='LYD' ? ACCOUNTS[$('e-product-acc').value] : 'رأس المال USDT')
+        + (x.q>0 ? ln('الخصم', '−'+f(use)) + ln('الباقي بعده', f(left), left < -0.005 ? 'red' : 'green') : '')
+        + (isLib() && x.q>0 ? '<div class="help" style="margin:8px 0 0;">يتسجل في قائمة المصروفات بقيمة الرصيد ('+fmtUnits(x.u)+').</div>' : '')
+        + (x.q>0 && !(use>0) ? '<div class="help red" style="margin:8px 0 0;">⚠️ المنتج هذا بدون تكلفة — حددها من قسم المنتجات أول.</div>' : left < -0.005 ? '<div class="help red" style="margin:8px 0 0;">⚠️ الكمية أكثر من المتوفر.</div>' : '');
     };
-    if(activeProducts.length>0){
-      document.getElementById('e-product').onchange = updateProductPreview;
-      document.getElementById('e-qty').oninput = updateProductPreview;
-    }
-    document.getElementById('e-save').onclick = async () => {
-      const date = document.getElementById('e-date').value;
-      const notes = document.getElementById('e-notes').value.trim() || null;
+    const show = () => {
+      $('e-direct-wrap').classList.toggle('hide', mode!=='direct');
+      $('e-pick').classList.toggle('hide', mode!=='product' || !!prod);
+      $('e-product-wrap').classList.toggle('hide', mode!=='product' || !prod);
+      $('e-end').classList.toggle('hide', mode==='product' && !prod);
+    };
+    const pick = p => {
+      prod = p; why = '';
+      const counter = p.pricing_mode==='counter', alt = !isBalanceProduct(p) && p.cost_currency!=='LYD' && productAltSources(p).includes('libyana') && Number(p.alt_balance_units)>0;
+      src = isBalanceProduct(p) || (alt && isShahid(p)) ? 'libyana' : 'main';
+      $('e-product-wrap').innerHTML = `
+        <div class="card" style="margin-bottom:14px;"><div style="display:flex;align-items:center;gap:12px;">${brandLogo(p.category,46)}
+          <div style="flex:1;min-width:0;"><div class="label" style="margin-bottom:2px;">المنتج</div><div style="font-weight:800;font-size:16px;">${productLabel(p)}</div></div>
+          <button type="button" class="sx-chip" id="e-chg">تغيير</button></div></div>
+        ${alt?`<label class="field">التكلفة من</label><div class="seg" id="e-src"><button type="button" data-s="libyana" class="${src==='libyana'?'active':''}">رصيد ليبيانا</button><button type="button" data-s="main" class="${src==='main'?'active':''}">USDT</button></div>`:''}
+        <label class="field">${counter?'القيمة':'الكمية'}</label>
+        ${counter?'<input id="e-qty" type="number" inputmode="decimal" step="0.01" min="0.01" placeholder="مثال: 1000">'
+          :'<div class="qty-stepper"><button type="button" id="e-minus">−</button><input id="e-qty" type="number" inputmode="numeric" min="1" step="1" value="1"><button type="button" id="e-plus">+</button></div>'}
+        <div id="e-product-acc-wrap" class="${p.cost_currency==='LYD' && !isBalanceProduct(p)?'':'hide'}"><label class="field">من حساب</label>
+          <select id="e-product-acc"><option value="cash">كاش</option><option value="bank">بنك</option><option value="phone">رصيد هاتف</option></select></div>
+        <div class="card" id="e-sum" style="margin:4px 0 14px;"></div>
+        <label class="field">السبب (اختياري)</label>
+        <div class="sx-filters" id="e-why" style="flex-wrap:wrap;margin-bottom:14px;">${['تعويض زبون','هدية','مسابقة','تجربة','استعمال المتجر'].map(w=>`<button type="button" class="sx-chip" data-w="${w}">${w}</button>`).join('')}</div>`;
+      if(p.cost_source_account) $('e-product-acc').value = p.cost_source_account;
+      $('e-chg').onclick = () => { prod = null; prodPicker($('e-pick'), pick); show(); };
+      document.querySelectorAll('#e-src button').forEach(b=> b.onclick = () => { src = b.dataset.s; document.querySelectorAll('#e-src button').forEach(x=>x.classList.toggle('active', x===b)); upd(); });
+      if(!counter){ $('e-minus').onclick = () => { $('e-qty').value = Math.max(1, Number($('e-qty').value||1)-1); upd(); }; $('e-plus').onclick = () => { $('e-qty').value = Number($('e-qty').value||0)+1; upd(); }; }
+      $('e-qty').oninput = upd; $('e-product-acc').onchange = upd;
+      document.querySelectorAll('#e-why button').forEach(b=> b.onclick = () => { why = why===b.dataset.w ? '' : b.dataset.w; document.querySelectorAll('#e-why button').forEach(x=>x.classList.toggle('active', x.dataset.w===why)); });
+      upd(); show(); const m = document.querySelector('#modal-wrap .modal'); if(m) m.scrollTop = 0;
+    };
+    document.querySelectorAll('#e-mode button').forEach(b=> b.onclick = () => {
+      if(mode===b.dataset.v) return; mode = b.dataset.v;
+      document.querySelectorAll('#e-mode button').forEach(x=>x.classList.toggle('active', x===b));
+      if(mode==='product' && !prod) prodPicker($('e-pick'), pick);
+      show();
+    });
+    $('e-save').onclick = async () => {
+      const date = $('e-date').value, btn = $('e-save');
+      const notes = $('e-notes').value.trim() || null;
+      let fn, args;
       if(mode==='direct'){
-        const amt = Number(document.getElementById('e-amt').value);
-        const acc = document.getElementById('e-acc').value;
-        const cat = document.getElementById('e-cat').value.trim() || null;
+        const amt = Number($('e-amt').value);
         if(!amt || amt<=0){ modalErr('دخّل مبلغ صحيح.'); return; }
-        const { error } = await supa.rpc('fn_add_expense', {p_amount:amt, p_account:acc, p_category:cat, p_expense_date:date, p_note:notes});
-        if(error){ modalErr(error.message); return; }
+        fn = 'fn_add_expense'; args = {p_amount:amt, p_account:$('e-acc').value, p_category:$('e-cat').value.trim() || null, p_expense_date:date, p_note:notes};
       } else {
-        const prodId = document.getElementById('e-product').value;
-        const prod = S.products.find(p=>p.id===prodId);
-        const qty = Number(document.getElementById('e-qty').value);
         if(!prod){ modalErr('اختر منتجًا.'); return; }
-        if(!qty || qty<=0){ modalErr('دخّل كمية صحيحة.'); return; }
-        const acc = prod.cost_currency==='LYD'? document.getElementById('e-product-acc').value : null;
-        const { error } = await supa.rpc('fn_add_product_expense', {p_product_id:prodId, p_quantity:qty, p_account:acc, p_category:prod.category||'من المنتجات', p_expense_date:date, p_note:notes});
-        if(error){ modalErr(error.message); return; }
+        const x = calc(), nt = [why, notes].filter(Boolean).join(' · ') || null;
+        if(!(x.q>0)){ modalErr('دخّل كمية صحيحة.'); return; }
+        if(isLib()){
+          if(!(x.u>0)){ modalErr('المنتج بدون تكلفة رصيد — حددها من قسم المنتجات.'); return; }
+          fn = 'fn_add_expense'; args = {p_amount:x.u, p_account:'phone', p_category:prod.category||'من المنتجات', p_expense_date:date, p_note:[productLabel(prod)+' × '+x.q, nt].filter(Boolean).join(' · ')};
+        } else {
+          if(!(x.lyd>0) && !confirm('المنتج هذا بدون تكلفة، والمصروف بيتسجل 0. تكمّل؟')) return;
+          fn = 'fn_add_product_expense'; args = {p_product_id:prod.id, p_quantity:x.q, p_account:prod.cost_currency==='LYD' ? $('e-product-acc').value : null, p_category:prod.category||'من المنتجات', p_expense_date:date, p_note:nt};
+        }
       }
-      closeModal(); await refresh();
+      btn.disabled = true; btn.textContent = 'جاري الحفظ...';
+      let error; try{ ({ error } = await supa.rpc(fn, args)); }catch(e){ error = e; }
+      if(error){ btn.disabled = false; btn.textContent = 'حفظ'; modalErr(error.message||String(error)); return; }
+      closeModal(); await refresh(); toast('✓ تسجّل المصروف');
     };
   });
 }
