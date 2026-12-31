@@ -857,7 +857,7 @@ function openSetupGuide(){
 }
 
 /* ================= BOOTSTRAP ================= */
-const APP_BUILD = 'SOLIX_FINANCE_BUILD_118';
+const APP_BUILD = 'SOLIX_FINANCE_BUILD_119';
 console.log(APP_BUILD);
 
 function cleanStr(s){ return (s||'').replace(/[^\x20-\x7E]/g, '').trim().replace(/\/+$/,''); }
@@ -2722,8 +2722,10 @@ function avgUnitCost(){
 /* تكلفة الوحدة الخارجة = المتوسط المرجّح الحالي */
 /* BUILD 117: مصروفات رصيد ليبيانا = الرصيد × متوسط تكلفته وقت المصروف.
    المبلغ المسجل في القاعدة يبقى بالرصيد (units)، والتقارير تشوف amount بالدينار. */
+/* BUILD 119: السحب الشخصي من رصيد ليبيانا بنفس الحسبة — للسحوبات الجديدة فقط (من 31/12/2026 23:50)، القديمة تبقى كما هي */
+const WD_AVG_FROM = Date.parse('2026-12-31T21:50:00Z');
 function phoneExpenseCosts(){
-  const L = (S.expenses||[]).filter(e=>e.account==='phone'); if(!L.length) return;
+  const L = (S.expenses||[]).filter(e=>e.account==='phone').concat((S.withdrawals||[]).filter(w=>w.source_account==='phone' && Date.parse(w.created_at)>=WD_AVG_FROM)); if(!L.length) return;
   L.forEach(e=>{ if(e.units===undefined) e.units = Number(e.amount||0); });
   const now = avgUnitCost(), old = S.balanceReset ? Number(S.balanceReset.avg)||0 : 0;
   const have = Math.max(0, Number(S.balances?.phone||0)), ev = balanceEvents(), at = new Map();
@@ -6083,7 +6085,7 @@ viewWithdrawals = function(){
     <div class="lg-chips">${[['all','الكل'],['sal','💼 الراتب'],['per','👛 شخصي']].map(([v,l])=>`<button data-wf="${v}" class="${f===v?'on':''}">${l}</button>`).join('')}</div>
     ${Object.keys(by).sort().reverse().map(k=>`<div class="lg-day"><span><b>${monthTitle(k)}</b></span><span>${fmtLYD(by[k].reduce((a,w)=>a+Number(w.amount||0),0))}</span></div>
       <div class="card sl2-weeks">${by[k].map(w=>{ const s = isSalPay(w), m = s && String(w.note).match(/(\d{4}-\d\d-\d\d)/);
-        return `<div class="sl2-w" data-id="${w.id}"><span class="sl2-ic">${s?'💼':'👛'}</span><div class="sl2-wm"><div class="sl2-wt"><b>${s?'راتب'+(m?' '+salFmtD(m[1])+' – '+salFmtD(dcShift(m[1],6)):''):LG_E(w.note||'سحب شخصي')}</b></div><small>${salFmtD(w.withdrawal_date)} · ${ACCOUNTS[w.source_account]||''}</small></div><div class="sl2-wa">−${fmtLYD(w.amount)}</div><u>‹</u></div>`; }).join('')}</div>`).join('') || '<div class="card"><div class="empty">ما فيه سحوبات.</div></div>'}
+        return `<div class="sl2-w" data-id="${w.id}"><span class="sl2-ic">${s?'💼':'👛'}</span><div class="sl2-wm"><div class="sl2-wt"><b>${s?'راتب'+(m?' '+salFmtD(m[1])+' – '+salFmtD(dcShift(m[1],6)):''):LG_E(w.note||'سحب شخصي')}</b></div><small>${salFmtD(w.withdrawal_date)} · ${w.units!==undefined?fmtUnits(w.units):ACCOUNTS[w.source_account]||''}</small></div><div class="sl2-wa">−${fmtLYD(w.amount)}</div><u>‹</u></div>`; }).join('')}</div>`).join('') || '<div class="card"><div class="empty">ما فيه سحوبات.</div></div>'}
   `;
   c.querySelectorAll('[data-wf]').forEach(b=> b.onclick = () => { S._wdF = b.dataset.wf; render(); });
   c.querySelectorAll('[data-id]').forEach(el=> el.onclick = () => openWithdrawalDetail(S.withdrawals.find(w=>String(w.id)===el.dataset.id)));
@@ -7715,6 +7717,7 @@ function openWithdrawalDetail(w){
     <div class="card">
       <div class="sub-row" style="margin-top:0;"><span>المبلغ</span><span>${fmtLYD(w.amount)}</span></div>
       <div class="sub-row"><span>من حساب</span><span>${ACCOUNTS[w.source_account]}</span></div>
+      ${w.units!==undefined?`<div class="sub-row"><span>الرصيد المسحوب</span><span>${fmtUnits(w.units)}</span></div><div class="sub-row"><span>متوسط التكلفة وقتها</span><span>${fmtLYD(w.unit_cost*100)} / 100</span></div>`:''}
       <div class="sub-row"><span>التاريخ</span><span>${w.withdrawal_date}</span></div>
       ${w.note?`<div class="sub-row"><span>ملاحظات</span><span>${w.note}</span></div>`:''}
     </div>
@@ -7730,16 +7733,21 @@ function openWithdrawalDetail(w){
 }
 function openWithdrawalForm(){
   openModal('سحب شخصي', `
-    <label class="field">المبلغ (د.ل)</label>
+    <label class="field" id="w-amt-l">المبلغ (د.ل)</label>
     <input id="w-amt" type="number" step="0.01">
     <label class="field">من حساب</label>
-    <select id="w-acc"><option value="cash">كاش</option><option value="bank">بنك</option><option value="phone">رصيد هاتف</option></select>
+    <select id="w-acc"><option value="cash">كاش</option><option value="bank">بنك</option><option value="phone">رصيد ليبيانا</option></select>
+    <div class="help hide" id="w-amt-h"></div>
     <label class="field">التاريخ</label>
     <input id="w-date" type="date" value="${todayISO()}">
     <label class="field">ملاحظات</label>
     <textarea id="w-notes" rows="2"></textarea>
     <button class="primary" id="w-save">سحب</button>
   `, ()=>{
+    const wl = id => document.getElementById(id), wUpd = () => { const ph = wl('w-acc').value==='phone', a = Number(wl('w-amt').value||0);
+      wl('w-amt-l').textContent = ph ? 'كمية الرصيد' : 'المبلغ (د.ل)'; wl('w-amt-h').classList.toggle('hide', !ph);
+      wl('w-amt-h').innerHTML = 'يتسجل بالتكلفة ('+fmtLYD(avgUnitCost()*100)+' لكل 100)'+(a>0 ? ' = <b class="orange">'+fmtLYD(a*avgUnitCost())+'</b>' : ''); };
+    wl('w-acc').onchange = wUpd; wl('w-amt').oninput = wUpd;
     document.getElementById('w-save').onclick = async () => {
       const amt = Number(document.getElementById('w-amt').value);
       const acc = document.getElementById('w-acc').value;
@@ -8150,7 +8158,7 @@ function lgItems(){
   (S.usdConversions||[]).forEach(c=> push('conv', c, {date:c.conversion_date, name:fmtUSD(c.usd_spent)+' → '+c.usdt_received+' USDT', amount:lgN(c.cost_lyd), sign:0, acc:null}));
   S.transfers.forEach(t=> push('transfer', t, {date:t.transfer_date, name:ACCOUNTS[t.from_account]+' ← '+ACCOUNTS[t.to_account], amount:lgN(t.amount), sign:0, acc:null, note:t.note}));
   S.expenses.forEach(e=> push('expense', e, {date:e.expense_date, name:e.category||'', amount:lgN(e.amount), tag:e.units!==undefined?fmtUnits(e.units):'', sign:-1, acc:e.account, note:e.note}));
-  S.withdrawals.forEach(w=> push('wdl', w, {date:w.withdrawal_date, name:'', amount:lgN(w.amount), sign:-1, acc:w.source_account, note:w.note}));
+  S.withdrawals.forEach(w=> push('wdl', w, {date:w.withdrawal_date, name:'', amount:lgN(w.amount), tag:w.units!==undefined?fmtUnits(w.units):'', sign:-1, acc:w.source_account, note:w.note}));
   L.forEach(i=>{ if(i.cash==null) i.cash = i.amount; });
   return L.sort((a,b)=> String(b.date).localeCompare(String(a.date)) || String(b.ts).localeCompare(String(a.ts)));
 }
@@ -8670,7 +8678,7 @@ function viewSettings(){
       exported_at: new Date().toISOString(),
       settings: S.settings, balances: S.balances, products: S.products, sales: S.sales,
       debt_payments: S.debtPayments, usd_purchases: S.usdPurchases, transfers: S.transfers,
-      expenses: S.expenses.map(e=> e.units===undefined ? e : (({units, unit_cost, ...x}) => Object.assign(x, {amount:units}))(e)), personal_withdrawals: S.withdrawals,
+      expenses: S.expenses.map(e=> e.units===undefined ? e : (({units, unit_cost, ...x}) => Object.assign(x, {amount:units}))(e)), personal_withdrawals: S.withdrawals.map(e=> e.units===undefined ? e : (({units, unit_cost, ...x}) => Object.assign(x, {amount:units}))(e)),
       balance_sales: S.balanceSales, balance_sale_payments: S.balanceSalePayments,
       usdt_sales: S.usdtSales, usdt_sale_payments: S.usdtSalePayments,
       cash_usd_purchases: S.cashUsdPurchases, usd_conversions: S.usdConversions,
