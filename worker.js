@@ -226,6 +226,15 @@ export default {
     if(u.pathname==='/api/status'){
       return json({secrets: !!(env.SITE_EMAIL && env.SITE_PASSWORD), push: !!env.FX_PUSH_KEY, worker:'ok', at:new Date().toISOString()});
     }
+    if(u.pathname==='/api/cfg'){
+      /* بيانات ربط المنظومة: الرابط والمفتاح العام فقط. أي مفتاح سري ينرفض وما يطلعش أبداً */
+      const url = (env.SUPA_URL||'').trim().replace(/\/+$/,''), key = (env.SUPA_KEY||'').trim();
+      let pub = /^sb_publishable_/.test(key);
+      if(!pub) try{ pub = JSON.parse(atob(key.split('.')[1].replace(/-/g,'+').replace(/_/g,'/'))).role==='anon'; }catch(e){}
+      const ok = pub && /^https:\/\/[a-z0-9]+\.supabase\.co$/i.test(url);
+      return new Response(JSON.stringify(ok ? {url, anonKey:key} : {error: !url||!key ? 'missing' : !pub ? 'not_public_key' : 'bad_url'}),
+        {headers:{'content-type':'application/json','cache-control':'no-store'}});
+    }
     if(u.pathname==='/api/p2p'){
       try{ return json(await getP2P()); }catch(e){ return json({error:e.message}, 502); }
     }

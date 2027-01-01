@@ -857,13 +857,36 @@ function openSetupGuide(){
 }
 
 /* ================= BOOTSTRAP ================= */
-const APP_BUILD = 'SOLIX_FINANCE_BUILD_119';
+const APP_BUILD = 'SOLIX_FINANCE_BUILD_120';
 console.log(APP_BUILD);
 
 function cleanStr(s){ return (s||'').replace(/[^\x20-\x7E]/g, '').trim().replace(/\/+$/,''); }
 
+/* BUILD 120: بيانات الربط تجي من Cloudflare لحالها — ما فيش كتابة مفاتيح. لو النت مقطوع نعرض "إعادة المحاولة" بدل مسح الربط */
+function renderNetError(){
+  app.innerHTML = `
+  <div class="center-screen">
+    <div class="logo-mark"><div class="n">SOLI<span class="x">X</span></div><div class="t">Finance</div></div>
+    <div class="card" style="text-align:center;">
+      <div style="font-weight:700;margin-bottom:6px;">تعذّر الاتصال</div>
+      <div class="help" style="margin-bottom:14px;">تأكد من الإنترنت وجرّب مرة ثانية. بياناتك محفوظة وما صارلها شي.</div>
+      <button class="primary" id="net-retry">إعادة المحاولة</button>
+    </div>
+  </div>`;
+  document.getElementById('net-retry').onclick = async () => { try{ const c = await serverCfg(); if(c) localStorage.setItem(LS_CFG, JSON.stringify(c)); }catch(e){} location.reload(); };
+}
+async function serverCfg(){
+  const res = await fetch('/api/cfg', {cache:'no-store'});
+  if(!res.ok) throw new Error('cfg '+res.status);
+  const c = await res.json();
+  return c && c.url && c.anonKey ? {url:cleanStr(c.url), anonKey:cleanStr(c.anonKey)} : null;
+}
 async function boot(){
-  if(!cfg || !cfg.url || !cfg.anonKey){ renderConnectScreen(); return; }
+  if(!cfg || !cfg.url || !cfg.anonKey){
+    try{ cfg = await serverCfg(); }catch(e){ renderNetError(); return; }
+    if(!cfg){ renderConnectScreen(); return; }
+    localStorage.setItem(LS_CFG, JSON.stringify(cfg));
+  }
   // Self-heal: strip any invisible/non-ASCII characters that may have been
   // saved before this fix existed (smart quotes, zero-width spaces, etc.)
   const cleanUrl = cleanStr(cfg.url);
@@ -889,9 +912,7 @@ async function boot(){
     siteSync({quietErr:true});
   }catch(e){
     console.error('SOLIX boot error:', e);
-    localStorage.removeItem(LS_CFG);
-    cfg = null;
-    renderConnectScreen();
+    renderNetError();
   }
 }
 
@@ -941,7 +962,7 @@ function renderLoginScreen(err){
       <input id="li-pass" type="password" autocomplete="current-password">
       <button class="primary" id="li-btn">دخول</button>
     </div>
-    <div style="text-align:center;margin-top:14px;"><a href="#" id="li-reset" style="font-size:12.5px;">نسيت كلمة المرور؟</a> &nbsp;·&nbsp; <a href="#" id="li-guide" style="font-size:12.5px;">دليل الإعداد</a> &nbsp;·&nbsp; <a href="#" id="li-changecfg" style="font-size:12.5px;">تغيير رابط/مفتاح Supabase</a></div>
+    <div style="text-align:center;margin-top:14px;"><a href="#" id="li-reset" style="font-size:12.5px;">نسيت كلمة المرور؟</a></div>
   </div>`;
   document.getElementById('li-btn').onclick = async () => {
     const email = document.getElementById('li-email').value.trim();
@@ -952,15 +973,6 @@ function renderLoginScreen(err){
     await loadAll();
     render();
     siteSync({quietErr:true});
-  };
-  document.getElementById('li-guide').onclick = (e) => { e.preventDefault(); openSetupGuide(); };
-  document.getElementById('li-changecfg').onclick = (e) => {
-    e.preventDefault();
-    localStorage.removeItem(LS_CFG);
-    // Force a real full page reload (not just re-rendering) so a fresh,
-    // single Supabase client is created — prevents stale/duplicate auth
-    // client instances from silently breaking future requests.
-    location.reload();
   };
   document.getElementById('li-reset').onclick = async (e) => {
     e.preventDefault();
