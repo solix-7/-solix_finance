@@ -679,6 +679,9 @@ body::before{animation:hmAur 18s ease-in-out infinite alternate;}
 .adv-set summary{cursor:pointer;font-weight:800;font-size:14px;padding:10px 0;list-style:none;} .adv-set summary::-webkit-details-marker{display:none;}
 .adv-set summary small{color:var(--sub);font-weight:600;font-size:11.5px;} .adv-set[open] summary{margin-bottom:6px;}
 /* BUILD 97: أسفل الرئيسية بنفس روح البطاقة */
+.mk-h{font-weight:800;color:var(--text);font-size:14px;} .mk-card .sub-row b{text-align:left;} .mk-card .sub-row small{display:block;font-weight:600;opacity:.7;font-size:11.5px;direction:ltr;}
+.mk-card .help{margin-top:10px;} .mk-sum{border-top:1px solid var(--border);padding-top:9px;} .mk-in{padding-inline-start:12px;font-size:12.5px;} .mk-home{cursor:pointer;}
+.mk-g{display:grid;grid-template-columns:1fr auto auto;gap:9px 16px;align-items:center;font-size:13.5px;} .mk-g b,.mk-g i,.mk-g small{text-align:left;font-style:normal;white-space:nowrap;} .mk-g i,.mk-g small,.mk-u{font-size:11.5px;color:var(--sub);} .mk-g i{direction:ltr;margin-top:-6px;} .mk-u{margin-top:-6px;padding-inline-start:22px;}
 .hm-dc{position:relative;border-radius:18px;padding:12px 14px 10px;margin-bottom:14px;cursor:pointer;overflow:hidden;
   background:linear-gradient(135deg,rgba(200,140,30,0.14),rgba(255,255,255,0.9) 60%);border:1px solid rgba(200,140,30,0.35);box-shadow:0 0 24px rgba(92,7,21,0.015) inset;}
 .hm-dc-t{display:flex;align-items:center;gap:8px;font-size:13px;} .hm-dc-t b{color:var(--orange);} .hm-dc-t em{font-style:normal;color:var(--orange);opacity:.8;margin-inline-start:auto;font-weight:700;}
@@ -857,7 +860,7 @@ function openSetupGuide(){
 }
 
 /* ================= BOOTSTRAP ================= */
-const APP_BUILD = 'SOLIX_FINANCE_BUILD_120';
+const APP_BUILD = 'SOLIX_FINANCE_BUILD_121';
 console.log(APP_BUILD);
 
 function cleanStr(s){ return (s||'').replace(/[^\x20-\x7E]/g, '').trim().replace(/\/+$/,''); }
@@ -3637,7 +3640,7 @@ function dayCloseDataRaw(D){
   const paidLyd = buys.reduce((a,p)=>a+Number(p.total_paid_lyd || Number(p.amount_usd)*Number(p.rate)),0);
   const buyRate = bought>0 ? paidLyd/bought : null;
   const missing = Math.max(0, consumed - bought);
-  const estRate = buyRate || dcLastRate();
+  const estRate = buyRate || (typeof wdP2P==='function' ? wdP2P() : 0) || dcLastRate(); // BUILD 121: اللي لسه ما رجّعته يتقدّر بسعر السوق الآن مش آخر شراء
   // تكلفة إرجاع اللي انصرف: المشترى بسعره الفعلي، والباقي تقديري بآخر سعر
   const coveredQty = Math.min(consumed, bought);
   const buybackCost = coveredQty*(buyRate||0) + missing*estRate;
@@ -6228,6 +6231,7 @@ function viewDashboard(){
       </div>
     </div>
 
+    ${mkHomeHtml()}
     ${open ? `<div class="hm-dc" data-go="dayClose">
       <div class="hm-dc-t"><span class="hm-dc-ic">⟲</span><b>${open} أيام إقفال ناقصة</b><em>باقي ${fmtUSD(miss)} · تغطّى ${cons>0?Math.round((1-miss/cons)*100):0}%</em></div>
       <div class="hm-dc-bar"><i style="width:${Math.max(4, Math.min(100, cons>0 ? (1-miss/cons)*100 : 0))}%"></i></div></div>` : ''}
@@ -6253,6 +6257,7 @@ function viewDashboard(){
   c.querySelectorAll('[data-act]').forEach(b=> b.onclick = () => { const a = b.dataset.act; if(a==='sal'){ S.hub.salary = 's'; return goToView('salary'); }
     if(a==='sale') openSaleForm(null); else if(a==='usd') openQuickBuyUsdt({title:'شراء USDT'}); else if(a==='exp') openExpenseForm(); else { S.hub.health='h'; goToView('health'); } });
   c.querySelectorAll('.hm-num').forEach(hmCountUp);
+  { const k = document.getElementById('mk-home'); if(k) k.onclick = mkExplain; }
   bindMoveLink(); bindMigrationBanner();
 }
 
@@ -7456,7 +7461,7 @@ function openUsdtSaleDetail(id){
       <div class="sub-row"><span>سعر التكلفة</span><span>${Number(u.cost_rate).toFixed(2)} د.ل</span></div>
       <div class="sub-row"><span>التكلفة الإجمالية</span><span>${fmtLYD(u.cost_lyd)}</span></div>
       <div class="sub-row"><span>سعر البيع الإجمالي</span><span>${fmtLYD(u.total_sales_lyd)}</span></div>
-      <div class="sub-row"><span>الربح</span><span class="green">${fmtLYD(u.profit_lyd)}</span></div>
+      <div class="sub-row"><span>الربح</span><span class="${Number(u.profit_lyd)<0?'red':'green'}">${fmtLYD(u.profit_lyd)}</span></div>
       ${Number(u.usd_received)>0?`<div class="sub-row"><span>مستلم بالدولار</span><span>${fmtUSD(u.usd_received)} × ${Number(u.usd_rate).toFixed(2)} = ${fmtLYD(Math.round(Number(u.usd_received)*Number(u.usd_rate)*100)/100)}</span></div>`:''}
       <div class="sub-row"><span>إجمالي المستلم (بقيمة الدينار)</span><span>${fmtLYD(u.paid_amount)}</span></div>
       ${u.remaining_amount>0?`<div class="sub-row"><span>المتبقي (دين)</span><span class="red">${fmtLYD(u.remaining_amount)}</span></div>`:''}
@@ -7464,6 +7469,7 @@ function openUsdtSaleDetail(id){
       <div class="sub-row"><span>التاريخ</span><span>${u.sale_date}</span></div>
       ${u.notes?`<div class="sub-row"><span>ملاحظات</span><span>${u.notes}</span></div>`:''}
     </div>
+    ${mkSaleHtml(u, true)}
     ${u.remaining_amount>0?`<button class="primary" id="us-pay">تسديد المتبقي</button><div style="height:8px;"></div>`:''}
     <button class="secondary" id="us-edit" style="width:100%;margin-bottom:8px;">✎ تعديل العملية</button>
     <button class="danger" id="us-delete" style="width:100%;">حذف العملية</button>
@@ -8029,6 +8035,7 @@ function viewReports(){
         ${usdtList.length?`<div class="sub-row"><span>ربح USDT</span><span class="green">${fmtLYD(usdtProfit)}</span></div>`:''}
         ${Math.abs(commission)>0.005?`<div class="sub-row"><span>بيع رصيد لوسطاء</span><span class="${commission>0?'orange':'green'}">${commission>0?'-':'+'}${fmtLYD(Math.abs(commission))}</span></div>`:''}
         <div class="sub-row" style="font-weight:700;color:var(--text);"><span>إجمالي الربح ${realP===null?'':'(على المتوسط)'}</span><span class="green">${fmtLYD(totalProfit)}</span></div>
+        ${(()=>{ const k = mkRange(from); return k.n && k.miss<k.n ? `<div class="sub-row mk-in"><span>🛒 منه ربح التجارة</span><span class="${mkC(k.trade)}">${mkS(k.trade)}</span></div><div class="sub-row mk-in"><span>💱 منه فرق الدولار</span><span class="${mkC(k.fx)}">${mkS(k.fx)}</span></div>` : ''; })()}
         ${realP===null?'':`<div class="sub-row" style="font-weight:800;color:var(--text);"><span>✨ الربح الفعلي (بسعر الإرجاع)</span><span class="${realP<0?'red':'green'}">${fmtLYD(realP)}</span></div>`}
         ${(()=>{ const cv = convertedInRange(from, null); return cv.usd>0.005?`<div class="sub-row"><span>💎 منها ربح محوّل لدولار</span><span class="cy">${fmtUSD(cv.usd)} · ${fmtLYD(cv.lyd)}</span></div>`:''; })()}
         ${from===todayISO()?`<button class="dc-link" data-go="dayClose">⟲ إقفال اليوم وإرجاع USDT</button>`:''}
@@ -8612,6 +8619,100 @@ async function fix108(){
 { const _s9 = siteSync; let last9 = null, p9 = 0; siteSync = function(){ const r = _s9.apply(this, arguments); if(r!==last9){ last9 = r; Promise.resolve(r).then(()=>{
     const v = wdP2P(); if(!(v>0) || v===p9) return; const first = !p9; p9 = v;
     if(!first && !document.getElementById('modal-wrap') && ['dashboard','netWorth'].includes(S.view)) render(); }).catch(()=>{}); } return r; }; }
+
+/* ================= BUILD 121: تقسيم الربح — ربح التجارة (بسعر السوق وقت البيع) + فرق الدولار =================
+   الظاهر = البيع − كمية الدولار × متوسطك
+   التجارة = البيع − كمية الدولار × سعر السوق وقت البيع
+   الفرق = (السوق − متوسطك) × كمية الدولار ، والمجموع = الظاهر بالضبط (عرض فقط، ما يغيّر أي رقم محفوظ) */
+const MK_H = 3600e3;
+let MK = {recs:[], pts:null, key:null, busy:false, ok:false};
+async function mkLoad(){
+  try{
+    const from = new Date(Date.now()-400*24*MK_H).toISOString();
+    const L = await allRows(()=>supa.from('audit_logs').select('id,created_at,new_value').eq('entity_type','mkt_rate').gte('created_at', from).order('created_at',{ascending:true}));
+    const rows = Array.isArray(L) ? L : (L && !L.error && L.data) || null;
+    if(rows){ MK.recs = rows.map(x=>({t:Date.parse((x.new_value||{}).at||x.created_at), r:Number((x.new_value||{}).rate)})).filter(x=>x.r>0 && x.t>0).sort((a,b)=>a.t-b.t); MK.ok = true; MK.pts = null; }
+  }catch(e){ debugLog('error','mkt: '+(e.message||e)); }
+}
+/* يحفظ سعر السوق كل ما تغيّر، عشان كل بيعة تتقاس بسعر وقتها */
+async function mkRecord(){
+  const a = (SITE && SITE.pricing && SITE.pricing.autoFx) || null, rate = a ? Number(a.p2p) : 0, tm = a ? Date.parse(a.p2pAt||'') : NaN;
+  if(!MK.ok || MK.busy || !(rate>0) || !(Date.now()-tm < 12*MK_H)) return;
+  const last = MK.recs[MK.recs.length-1];
+  if(last && (tm <= last.t || (Math.abs(last.r-rate) < 0.005 && tm-last.t < 6*MK_H))) return;
+  MK.busy = true;
+  try{
+    const { error } = await supa.from('audit_logs').insert({entity_type:'mkt_rate', action:'p2p', new_value:{at:new Date(tm).toISOString(), rate}});
+    if(!error){ MK.recs.push({t:tm, r:rate}); MK.pts = null; }
+  }catch(e){} finally{ MK.busy = false; }
+}
+const mkTime = (d, c) => { const x = new Date(c||''); return !isNaN(x) && localISO(x)===String(d||'') ? x.getTime() : Date.parse(d+'T20:00:00'); };
+/* سعر السوق لحظة معينة: آخر سعر محفوظ خلال 24 ساعة، وإلا أقرب سعر شراء فعلي خلال 7 أيام (تقديري) */
+function mkAt(d, c){
+  const tm = mkTime(d, c); if(!tm) return null;
+  let best = null;
+  for(let i=MK.recs.length-1;i>=0;i--){ const x = MK.recs[i]; if(x.t<=tm+MK_H/2){ if(tm-x.t<=24*MK_H) best = x; break; } }
+  if(best) return {r:best.r, est:false};
+  const key = S.usdPurchases.length+'|'+MK.recs.length;
+  if(!MK.pts || MK.key!==key || MK.src!==S.usdPurchases){ MK.key = key; MK.src = S.usdPurchases;
+    MK.pts = MK.recs.concat(S.usdPurchases.filter(p=>!p.deleted && !isFunding(p) && p.source_account!=='phone' && !/محفظة السحب/.test(p.note||'') && Number(p.amount_usd)>0)
+      .map(p=>({t:mkTime(p.purchase_date, p.created_at), r:(Number(p.total_paid_lyd)||Number(p.amount_usd)*Number(p.rate))/Number(p.amount_usd)}))).filter(x=>x.r>0 && x.t>0); }
+  let bd = 7*24*MK_H;
+  MK.pts.forEach(x=>{ const dt = Math.abs(x.t-tm); if(dt<=bd){ bd = dt; best = x; } });
+  return best ? {r:best.r, est:true} : null;
+}
+/* كم دولار انصرف من رأس المال في البيعة وبكم تكلفته */
+function mkSplit(x, usdt){
+  const usd = usdt ? Number(x.quantity_usdt||0) : x.cost_currency==='LYD' ? 0 : Number(x.cost_usd||0)*Number(x.quantity||0);
+  const shown = usdt ? Number(x.profit_lyd||0) : saleProfit(x), m = mkAt(x.sale_date, x.created_at);
+  if(!m) return {shown, usd, trade:shown, fx:0, m:null};
+  const fx = usd>0 ? usd*m.r - Number(x.cost_lyd||0) : 0;
+  return {shown, usd, trade:shown-fx, fx, m, avg:usd>0 ? Number(x.cost_lyd||0)/usd : 0, tu:(shown-fx)/m.r};
+}
+/* فترة كاملة: نفس قوائم combinedProfitInRange بالضبط */
+function mkRange(from){
+  const f = yClamp(from), shown = combinedProfitInRange(from);
+  let fx = 0, miss = 0, est = 0, n = 0;
+  const add = (x, u) => { const k = mkSplit(x, u); if(!(k.usd>0)) return; n++; if(!k.m){ miss++; return; } if(k.m.est) est++; fx += k.fx; };
+  salesInRange(from).forEach(s=>add(s, false));
+  (S.usdtSales||[]).filter(u=>!f || u.sale_date>=f).forEach(u=>add(u, true));
+  const live = wdP2P() || (MK.recs.length ? MK.recs[MK.recs.length-1].r : 0);
+  return {shown, fx, trade:shown-fx, miss, est, n, live, tu:live ? (shown-fx)/live : null};
+}
+const mkS = v => { const r = Math.round(v*100)/100; return (r>0?'+':r<0?'−':'')+fmtLYD(Math.abs(r)); };
+const mkC = v => v<-0.005 ? 'red' : v>0.005 ? 'green' : '';
+function mkSaleHtml(x, usdt){
+  const k = mkSplit(x, usdt); if(!(k.usd>0)) return '';
+  if(!k.m) return '';
+  return `<div class="card mk-card"><div class="mk-h">الربح بالتفصيل</div>
+    <div class="sub-row"><span>🛒 ربح التجارة</span><b class="${mkC(k.trade)}">${mkS(k.trade)}<small>≈ ${fmtT(k.tu)}</small></b></div>
+    <div class="sub-row"><span>💱 فرق الدولار</span><b class="${mkC(k.fx)}">${mkS(k.fx)}</b></div>
+    <div class="sub-row mk-sum"><span>الربح الظاهر</span><b class="${mkC(k.shown)}">${mkS(k.shown)}</b></div>
+    <div class="help">السوق وقتها ${k.m.est?'≈ ':''}<b>${k.m.r.toFixed(3)}</b> · متوسطك <b>${k.avg.toFixed(3)}</b>${k.m.est?' · السوق تقديري من أقرب شراء':''}</div></div>`;
+}
+function mkHomeHtml(){
+  const a = mkRange(todayISO()), b = mkRange(startOfMonth()); if(!b.n || b.miss===b.n) return '';
+  return `<div class="card mk-card mk-home" id="mk-home"><div class="mk-g"><span class="mk-h">الربح بالتفصيل</span><small>اليوم</small><small>الشهر</small>
+    <span>🛒 التجارة</span><b class="${mkC(a.trade)}">${mkS(a.trade)}</b><b class="${mkC(b.trade)}">${mkS(b.trade)}</b>
+    ${b.tu!==null?`<span class="mk-u">بالدولار</span><i>${fmtT(a.tu)}</i><i>${fmtT(b.tu)}</i>`:''}
+    <span>💱 فرق الدولار</span><b class="${mkC(a.fx)}">${mkS(a.fx)}</b><b class="${mkC(b.fx)}">${mkS(b.fx)}</b></div></div>`;
+}
+function mkExplain(){
+  const b = mkRange(startOfMonth()), avg = avgUsdCost()||0, d = b.live && avg ? b.live-avg : 0;
+  openModal('شن معنى التفصيل؟', `<div class="card">
+    <div class="sub-row" style="margin-top:0;"><span>سعر السوق الآن</span><b>${b.live?b.live.toFixed(3):'—'}</b></div>
+    <div class="sub-row"><span>متوسط تكلفتك</span><b>${avg?avg.toFixed(3):'—'}</b></div></div>
+    <div class="card"><div class="help">🛒 <b>التجارة:</b> ربحك لو رجّعت الدولار بسعر السوق وقت البيع. هذا ربح شغلك.</div>
+    <div class="help" style="margin-top:8px;">💱 <b>فرق الدولار:</b> كم كسبت أو خسرت لأن السوق تغيّر عن السعر اللي اشتريت بيه.</div>
+    <div class="help" style="margin-top:8px;">مجموعهم = الربح الظاهر.</div></div>
+    ${d<-0.005?`<div class="card"><div class="help">السوق أرخص من متوسطك: الربح الظاهر يبان أقل من ربح التجارة. الفايدة تثبت لما تشتري الدولار، مش قبلها.</div></div>`:d>0.005?`<div class="card"><div class="help orange">⚠️ السوق أغلى من متوسطك: جزء من الربح الظاهر يحتاجه رأس المال باش ترجّع نفس الدولارات. اسحب على أساس ربح التجارة.</div></div>`:''}
+    ${b.est?`<div class="help">${b.est} من ${b.n} بيعة هذا الشهر سعرها تقديري من أقرب شراء. الجديدة تتسجل بسعر السوق وقتها.</div>`:''}
+    ${b.miss?`<div class="help">${b.miss} بيعة ما لها سعر سوق معروف، محسوبة كلها تجارة.</div>`:''}`);
+}
+{ const _l = loadAll; loadAll = async function(){ const [r] = await Promise.all([_l.apply(this, arguments), mkLoad()]); mkRecord(); return r; }; }
+{ const _s = siteSync; let last = null; siteSync = function(){ const r = _s.apply(this, arguments); if(r!==last){ last = r; Promise.resolve(r).then(()=>mkRecord()).catch(()=>{}); } return r; }; }
+{ const _o = openSaleForm; openSaleForm = function(s){ const r = _o.apply(this, arguments); try{
+    if(s && s.id && S.sales.some(x=>x.id===s.id)){ const el = document.getElementById('sale-step'), h = mkSaleHtml(s, false); if(el && h) el.insertAdjacentHTML('beforebegin', h); } }catch(e){ debugLog('error','mk: '+e.message); } return r; }; }
 
 /* ================= SETTINGS ================= */
 function viewSettings(){
