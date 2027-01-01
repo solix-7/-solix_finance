@@ -228,7 +228,7 @@ export default {
     }
     if(u.pathname==='/api/cfg'){
       /* بيانات ربط المنظومة: الرابط والمفتاح العام فقط. أي مفتاح سري ينرفض وما يطلعش أبداً */
-      const url = (env.SUPA_URL||'').trim().replace(/\/+$/,''), key = (env.SUPA_KEY||'').trim();
+      const raw = (env.SUPA_URL||'').trim(), m = raw.match(/([a-z0-9]{15,})\.supabase\.co/i), url = m ? 'https://'+m[1].toLowerCase()+'.supabase.co' : raw, key = (env.SUPA_KEY||'').trim();
       let pub = /^sb_publishable_/.test(key);
       if(!pub) try{ pub = JSON.parse(atob(key.split('.')[1].replace(/-/g,'+').replace(/_/g,'/'))).role==='anon'; }catch(e){}
       const ok = pub && /^https:\/\/[a-z0-9]+\.supabase\.co$/i.test(url);
