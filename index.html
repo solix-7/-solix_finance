@@ -713,6 +713,7 @@ body::before{animation:hmAur 18s ease-in-out infinite alternate;}
 .pf-wk{padding:4px 16px;} .pf-wk button{display:grid;grid-template-columns:124px 1fr 84px;align-items:center;gap:10px;min-height:58px;border-bottom:1px solid #F3E9D8;} .pf-wk span{font-size:13.5px;font-weight:700;} .pf-wk small{display:block;font-weight:400;font-size:11.5px;color:var(--sub);} .pf-wk b{text-align:left;font-weight:900;font-size:14px;white-space:nowrap;} .pf-wk u{margin:0;} .pf-dl2{padding:4px 14px;}
 .pf-more{display:block;width:100%;height:48px;margin-top:18px;border:1.5px solid #D9BF95;border-radius:15px;background:none;font-weight:800;font-size:14px;color:#5C0715!important;} .pf-empty{text-align:center;padding:44px 20px 10px;color:var(--sub);line-height:1.9;}
 .pf-brk>div{display:grid;grid-template-columns:1fr auto;gap:4px 10px;padding:8px 0;align-items:center;font-size:13px;} .pf-brk small{display:block;font-size:11px;color:var(--sub);} .pf-brk i{grid-column:1/-1;height:5px;border-radius:5px;}
+.wd-src{display:grid;grid-template-columns:1fr 1fr;gap:10px;margin-bottom:8px;} .wd-src button{min-height:74px;border:1.5px solid #D9BF95;border-radius:16px;background:#fff;color:var(--text);font-family:inherit;padding:10px 6px;cursor:pointer;} .wd-src b{display:block;font-size:15px;} .wd-src small{display:block;font-size:12px;color:var(--sub);margin-top:3px;} .wd-src .on{background:linear-gradient(135deg,#7D1127,#5C0715);border-color:#5C0715;color:#F1CF86;} .wd-src .on small{color:#E9CDBF;}
 .hm-dc{position:relative;border-radius:18px;padding:12px 14px 10px;margin-bottom:14px;cursor:pointer;overflow:hidden;
   background:linear-gradient(135deg,rgba(200,140,30,0.14),rgba(255,255,255,0.9) 60%);border:1px solid rgba(200,140,30,0.35);box-shadow:0 0 24px rgba(92,7,21,0.015) inset;}
 .hm-dc-t{display:flex;align-items:center;gap:8px;font-size:13px;} .hm-dc-t b{color:var(--orange);} .hm-dc-t em{font-style:normal;color:var(--orange);opacity:.8;margin-inline-start:auto;font-weight:700;}
@@ -891,7 +892,7 @@ function openSetupGuide(){
 }
 
 /* ================= BOOTSTRAP ================= */
-const APP_BUILD = 'SOLIX_FINANCE_BUILD_127';
+const APP_BUILD = 'SOLIX_FINANCE_BUILD_128';
 console.log(APP_BUILD);
 
 function cleanStr(s){ return (s||'').replace(/[^\x20-\x7E]/g, '').trim().replace(/\/+$/,''); }
@@ -5989,10 +5990,27 @@ const SAL_TAG = '💼 راتب أسبوع ';
 function salPct(){ const v = Number(localStorage.getItem('sx_salary_pct')); return v>0 && v<=100 ? v : 30; }
 function salWeekStart(d){ const x = new Date(d+'T12:00:00Z'); const back = (x.getUTCDay()+1)%7; return dcShift(d, -back); } // السبت
 function salPaysOf(ws){ return S.withdrawals.filter(w=> String(w.note||'').includes(SAL_TAG+ws)); }
+/* BUILD 128: عند السحب تختار — من المرتب (سلفة تنخصم من أقدم مرتب مستحق ثم اللي بعده) أو من المتجر (ما تلمس المرتب) */
+const SAL_ADV = '💼 من المرتب';
+const isSalAdv = w => String(w.note||'').startsWith(SAL_ADV);
+const wdNote = w => isSalAdv(w) ? String(w.note).slice(SAL_ADV.length).replace(/^\s*—\s*/,'') : String(w.note||'');
+/* توزيع السلف على الأسابيع بالترتيب، واللي يزيد يبقى للمرتبات الجاية */
+function salAlloc(){
+  const key = [S.sales, S.usdtSales, S.balanceSales, S.expenses, S.withdrawals, S.usdPurchases, S.YS, todayISO(), salPct(), salSkips().join()];
+  if(S._saK && S._saK.every((k,i)=>k===key[i])) return S._saV;
+  const A = S.withdrawals.filter(w=>!w.deleted && isSalAdv(w)), V = {by:{}, rest:0, tot:0};
+  V.tot = V.rest = Math.round(A.reduce((a,w)=>a+Number(w.amount||0),0)*100)/100;
+  if(V.rest>0.009){
+    const cur = salWeekStart(todayISO()), L = [cur]; for(let i=1;i<=52;i++){ const ws = dcShift(cur,-7*i); if(S.YS ? dcShift(ws,6)<S.YS : i>12) break; L.unshift(ws); }
+    for(const ws of L){ if(V.rest<=0.009) break; const w = salWeekRaw(ws); if(!(w.left>0.009)) continue; const x = Math.round(Math.min(V.rest, w.left)*100)/100; V.by[ws] = x; V.rest = Math.round((V.rest-x)*100)/100; }
+  }
+  S._saK = key; S._saV = V; return V;
+}
+function salWeek(ws){ const w = salWeekRaw(ws), x = salAlloc().by[ws]||0; w.adv = x; w.left = Math.max(0, Math.round((w.left-x)*100)/100); return w; }
 function salSkips(){ try{ return JSON.parse(localStorage.getItem('sx_sal_skip')||'[]'); }catch(e){ return []; } }
 function salSkip(ws, on){ const L = salSkips().filter(x=>x!==ws); if(on) L.push(ws); try{ localStorage.setItem('sx_sal_skip', JSON.stringify(L)); }catch(e){} }
 /* الأسبوع اللي انصرف يبقى على النسبة اللي انصرف بها، حتى لو غيّرت النسبة بعدين */
-function salWeek(ws){
+function salWeekRaw(ws){
   const we = dcShift(ws, 6), R = prCompute(ws, we), net = Math.round(R.net*100)/100, pays = salPaysOf(ws);
   const m = pays.map(p=>String(p.note||'').match(/\(([\d.]+)% من/)).find(Boolean), pct = m ? Number(m[1]) : salPct();
   const due = Math.max(0, Math.round(net*pct/100*100)/100);
@@ -6002,10 +6020,10 @@ function salWeek(ws){
   return {ws, we, R, net, pct, due, paid, pays, skip, left};
 }
 function salLastWeek(){ const t = todayISO(), cur = salWeekStart(t); return salWeek(dcShift(cur,-7)); }
-function salSummary(){ try{ const w = salLastWeek(); return w.left>0.009 ? 'مستحق '+fmtLYD(w.left) : (w.paid>0?'✓ انصرف':'—'); }catch(e){ return ''; } }
+function salSummary(){ try{ const w = salLastWeek(); return w.left>0.009 ? 'مستحق '+fmtLYD(w.left) : (w.paid+w.adv>0?'✓ انصرف':'—'); }catch(e){ return ''; } }
 const salFmtD = d => { const x = new Date(d+'T12:00:00Z'); return x.getUTCDate()+'/'+(x.getUTCMonth()+1); };
 
-const isSalPay = w => String(w.note||'').includes(SAL_TAG);
+const isSalPay = w => String(w.note||'').includes(SAL_TAG) || isSalAdv(w);
 const salR = n => Math.round(n*100)/100;
 function salLeftOf(L){ return salR(L.reduce((a,w)=>a+w.left,0)); }
 function salWeeks(){
@@ -6016,7 +6034,7 @@ function salWeeks(){
 }
 function viewSalary(){
   const c = document.getElementById('content'), t = todayISO(), curWs = salWeekStart(t);
-  const W = salWeeks(), open = W.filter(w=>w.left>0.009), tot = salLeftOf(open), cur = salWeek(curWs);
+  const W = salWeeks(), open = W.filter(w=>w.left>0.009), tot = salLeftOf(open), cur = salWeek(curWs), AD = salAlloc(), opAdv = salR(open.reduce((a,w)=>a+w.adv,0));
   const B = S.balances||{}, lyd = Number(B.bank||0)+Number(B.cash||0), after = salR(lyd-tot);
   const past = W.filter(w=>w.due>0), avg = past.length ? past.reduce((a,w)=>a+w.due,0)/past.length : 0, mx = Math.max(1, ...W.map(w=>w.due));
   const mS = t.slice(0,8)+'01', yS = S.YS || t.slice(0,4)+'-01-01';
@@ -6028,7 +6046,7 @@ function viewSalary(){
     <div class="sl2-hero ${tot>0?'':'done'}">
       <div class="sl2-top"><span>${tot>0?'مستحق لك الآن':'رواتبك'}</span><button id="sal-pct-btn">${salPct()}% من الربح ✎</button></div>
       <div class="sl2-amt">${tot>0 ? fmtLYD(tot) : '✓ كلها مصروفة'}</div>
-      ${tot>0 ? `<div class="sl2-sub">${open.length===1 ? 'راتب أسبوع '+salFmtD(open[0].ws)+' – '+salFmtD(open[0].we) : open.length===2 ? 'راتب أسبوعين' : 'راتب '+open.length+' أسابيع'}</div>
+      ${tot>0 ? `<div class="sl2-sub">${open.length===1 ? 'راتب أسبوع '+salFmtD(open[0].ws)+' – '+salFmtD(open[0].we) : open.length===2 ? 'راتب أسبوعين' : 'راتب '+open.length+' أسابيع'}${opAdv>0.009?` · بعد خصم سلف ${fmtLYD(opAdv)}`:''}</div>
         <button class="primary" id="sal-pay">💼 ${open.length>1?'اصرف الكل':'اصرف الراتب'}</button>
         <div class="sl2-after"><span>عندك <b>${fmtLYD(lyd)}</b></span><i>←</i><span>يبقى <b class="${after<0?'red':''}">${fmtLYD(after)}</b></span></div>`
       : `<div class="sl2-sub">الراتب الجاي ${daysLeft===1?'بكرة':'بعد '+daysLeft+' أيام'} — السبت ${salFmtD(dcShift(curWs,7))}</div>`}
@@ -6038,6 +6056,7 @@ function viewSalary(){
       <div class="sl2-h"><b>📊 هذا الأسبوع</b><span>${daysLeft===1?'ينصرف بكرة':'باقي '+daysLeft+' أيام'}</span></div>
       <div class="sl2-cv"><b>${fmtLYD(cur.due)}</b><small>من ربح ${fmtLYD(cur.net)}</small></div>
       <div class="sl2-bars">${days.map(x=>`<div class="${x.d===t?'now':''} ${x.f?'fut':''}"><em>${x.v>0.5?Math.round(x.v):''}</em><i style="height:${x.f?4:Math.max(4,Math.round(x.v/dmx*56))}px"></i><small>${x.n}</small></div>`).join('')}</div>
+      ${cur.adv>0.009?`<div class="sl2-note">سحبت منه ${fmtLYD(cur.adv)} · <b>باقي ليك ${fmtLYD(cur.left)}</b></div>`:''}${AD.rest>0.009?`<div class="sl2-note orange">سلف زايدة ${fmtLYD(AD.rest)} تنخصم من المرتب الجاي</div>`:''}
       ${cur.R.storeExp+cur.R.salaries>0.009 ? `<div class="sl2-note">انخصم منها مصروفات ${fmtLYD(cur.R.storeExp+cur.R.salaries)}</div>` : ''}
     </div>
 
@@ -6049,7 +6068,7 @@ function viewSalary(){
     </div>
 
     <div class="section-title">📅 الأسابيع</div>
-    <div class="card sl2-weeks">${W.length ? W.map(w=>{ const st = w.skip?['','متجاهَل']:w.left>0.009?['due',w.paid>0?'باقي '+fmtLYD(w.left):'ما انصرف']:w.paid>0?['ok','✓ انصرف']:['','ما فيه ربح'];
+    <div class="card sl2-weeks">${W.length ? W.map(w=>{ const st = w.skip?['','متجاهَل']:w.left>0.009?['due',w.paid+w.adv>0?'باقي '+fmtLYD(w.left):'ما انصرف']:w.paid+w.adv>0?['ok','✓ انصرف']:['','ما فيه ربح'];
       return `<div class="sl2-w" data-w="${w.ws}"><div class="sl2-wm"><div class="sl2-wt"><b>${salFmtD(w.ws)} – ${salFmtD(w.we)}</b><span class="${st[0]}">${st[1]}</span></div>
         <div class="sl2-wb"><i class="${st[0]}" style="width:${Math.max(2,Math.round(w.due/mx*100))}%"></i></div></div><div class="sl2-wa">${fmtLYD(w.due)}</div><u>‹</u></div>`; }).join('') : '<div class="empty">أول راتب يظهر السبت الجاي.</div>'}</div>
   `;
@@ -6085,6 +6104,7 @@ function salWeekSheet(ws){
       <div class="sub-row"><span>بقى للمتجر</span><b>${fmtLYD(w.net-w.due)}</b></div>
     </div>
     ${w.pays.length?`<div class="card">${w.pays.map((p,i)=>`<div class="sub-row"${i?'':' style="margin-top:0;"'}><span>✓ انصرف ${salFmtD(p.withdrawal_date)} · ${ACCOUNTS[p.source_account]||''}</span><b>${fmtLYD(p.amount)}</b></div>`).join('')}</div>`:''}
+    ${w.adv>0.009?`<div class="card"><div class="sub-row" style="margin-top:0;"><span>سحبت منه قبل الصرف</span><b class="orange">−${fmtLYD(w.adv)}</b></div><div class="sub-row"><span>باقي ليك</span><b class="green">${fmtLYD(w.left)}</b></div></div>`:''}
     ${w.left>0.009?`<button class="primary" id="sw-pay">💼 اصرف ${fmtLYD(w.left)}</button>`:''}
     ${w.left>0.009||w.skip?`<button class="secondary" id="sw-skip" style="width:100%;margin-top:8px;">${w.skip?'↺ رجّعه للمستحق':'ما أبي راتب هذا الأسبوع'}</button>`:''}
     ${w.pays.length?'<div class="help" style="margin-top:8px;">لإلغاء راتب انصرف: احذفه من تبويب سحوباتي.</div>':''}`, ()=>{
@@ -6133,11 +6153,11 @@ viewWithdrawals = function(){
   c.innerHTML = `
     <div class="sl2-hero done"><div class="sl2-top"><span>أخذت من المتجر هذا الشهر</span></div><div class="sl2-amt">${fmtLYD(all)}</div>
       <div class="sl2-split"><i style="width:${all>0?Math.round(sal/all*100):0}%"></i></div>
-      <div class="sl2-after"><span>💼 راتب <b>${fmtLYD(sal)}</b></span><span>👛 شخصي <b>${fmtLYD(all-sal)}</b></span></div></div>
-    <div class="lg-chips">${[['all','الكل'],['sal','💼 الراتب'],['per','👛 شخصي']].map(([v,l])=>`<button data-wf="${v}" class="${f===v?'on':''}">${l}</button>`).join('')}</div>
+      <div class="sl2-after"><span>💼 من المرتب <b>${fmtLYD(sal)}</b></span><span>🏪 من المتجر <b>${fmtLYD(all-sal)}</b></span></div></div>
+    <div class="lg-chips">${[['all','الكل'],['sal','💼 المرتب'],['per','🏪 المتجر']].map(([v,l])=>`<button data-wf="${v}" class="${f===v?'on':''}">${l}</button>`).join('')}</div>
     ${Object.keys(by).sort().reverse().map(k=>`<div class="lg-day"><span><b>${monthTitle(k)}</b></span><span>${fmtLYD(by[k].reduce((a,w)=>a+Number(w.amount||0),0))}</span></div>
       <div class="card sl2-weeks">${by[k].map(w=>{ const s = isSalPay(w), m = s && String(w.note).match(/(\d{4}-\d\d-\d\d)/);
-        return `<div class="sl2-w" data-id="${w.id}"><span class="sl2-ic">${s?'💼':'👛'}</span><div class="sl2-wm"><div class="sl2-wt"><b>${s?'راتب'+(m?' '+salFmtD(m[1])+' – '+salFmtD(dcShift(m[1],6)):''):LG_E(w.note||'سحب شخصي')}</b></div><small>${salFmtD(w.withdrawal_date)} · ${w.units!==undefined?fmtUnits(w.units):ACCOUNTS[w.source_account]||''}</small></div><div class="sl2-wa">−${fmtLYD(w.amount)}</div><u>‹</u></div>`; }).join('')}</div>`).join('') || '<div class="card"><div class="empty">ما فيه سحوبات.</div></div>'}
+        return `<div class="sl2-w" data-id="${w.id}"><span class="sl2-ic">${s?'💼':'🏪'}</span><div class="sl2-wm"><div class="sl2-wt"><b>${isSalAdv(w)?'من المرتب'+(wdNote(w)?': '+LG_E(wdNote(w)):''):s?'راتب'+(m?' '+salFmtD(m[1])+' – '+salFmtD(dcShift(m[1],6)):''):LG_E(w.note||'من المتجر')}</b></div><small>${salFmtD(w.withdrawal_date)} · ${w.units!==undefined?fmtUnits(w.units):ACCOUNTS[w.source_account]||''}</small></div><div class="sl2-wa">−${fmtLYD(w.amount)}</div><u>‹</u></div>`; }).join('')}</div>`).join('') || '<div class="card"><div class="empty">ما فيه سحوبات.</div></div>'}
   `;
   c.querySelectorAll('[data-wf]').forEach(b=> b.onclick = () => { S._wdF = b.dataset.wf; render(); });
   c.querySelectorAll('[data-id]').forEach(el=> el.onclick = () => openWithdrawalDetail(S.withdrawals.find(w=>String(w.id)===el.dataset.id)));
@@ -7772,10 +7792,14 @@ function openWithdrawalDetail(w){
       <div class="sub-row"><span>من حساب</span><span>${ACCOUNTS[w.source_account]}</span></div>
       ${w.units!==undefined?`<div class="sub-row"><span>الرصيد المسحوب</span><span>${fmtUnits(w.units)}</span></div><div class="sub-row"><span>متوسط التكلفة وقتها</span><span>${fmtLYD(w.unit_cost*100)} / 100</span></div>`:''}
       <div class="sub-row"><span>التاريخ</span><span>${w.withdrawal_date}</span></div>
-      ${w.note?`<div class="sub-row"><span>ملاحظات</span><span>${w.note}</span></div>`:''}
+      ${wdNote(w)?`<div class="sub-row"><span>ملاحظات</span><span>${LG_E(wdNote(w))}</span></div>`:''}
     </div>
+    ${String(w.note||'').includes(SAL_TAG)?'':`<label class="field">محسوب من</label>${wdSrcHtml(isSalAdv(w)?'s':'m')}<div class="help" id="w-src-h" style="margin-bottom:12px;"></div>`}
     <button class="danger" id="w-delete" style="width:100%;">حذف السحب</button>
   `, ()=>{
+    wdSrcBind(async k=>{ if((k==='s')===isSalAdv(w)) return; const n = wdNote(w), note = k==='s' ? SAL_ADV+(n?' — '+n:'') : (n||null);
+      try{ await txOps([{op:'update', table:'personal_withdrawals', id:w.id, set:{note}}]); }catch(e){ modalErr((e&&e.message)||String(e)); return; }
+      closeModal(); await refresh(); toast(k==='s'?'✓ ينخصم من المرتب':'✓ محسوب على المتجر'); });
     document.getElementById('w-delete').onclick = async () => {
       if(!confirm('تأكيد حذف هذا السحب؟ راح يرجع المبلغ لحسابو.')) return;
       const { error } = await supa.rpc('fn_soft_delete_withdrawal', {p_id: w.id});
@@ -7784,8 +7808,15 @@ function openWithdrawalDetail(w){
     };
   });
 }
+const wdSrcHtml = on => `<div class="wd-src" id="w-src"><button data-s="s" class="${on==='s'?'on':''}"><b>💼 من المرتب</b><small>ينخصم من مرتبك</small></button><button data-s="m" class="${on==='m'?'on':''}"><b>🏪 من المتجر</b><small>مرتبك يبقى كامل</small></button></div>`;
+function wdSrcBind(f){ const el = document.getElementById('w-src'); if(el) el.querySelectorAll('[data-s]').forEach(b=> b.onclick = () => { el.querySelectorAll('[data-s]').forEach(x=>x.classList.toggle('on', x===b)); f(b.dataset.s); }); }
+/* المرتب المتاح الآن: المستحق من أسابيع فاتت + اللي تجمّع هذا الأسبوع − السلف */
+function salAvail(){ return salR(salLeftOf(salWeeks()) + salWeek(salWeekStart(todayISO())).left - salAlloc().rest); }
 function openWithdrawalForm(){
+  let src = null;
   openModal('سحب شخصي', `
+    <label class="field" style="margin-top:0;">من وين ينحسب؟</label>${wdSrcHtml('')}
+    <div class="help hide" id="w-src-h"></div>
     <label class="field" id="w-amt-l">المبلغ (د.ل)</label>
     <input id="w-amt" type="number" step="0.01">
     <label class="field">من حساب</label>
@@ -7797,7 +7828,10 @@ function openWithdrawalForm(){
     <textarea id="w-notes" rows="2"></textarea>
     <button class="primary" id="w-save">سحب</button>
   `, ()=>{
-    const wl = id => document.getElementById(id), wUpd = () => { const ph = wl('w-acc').value==='phone', a = Number(wl('w-amt').value||0);
+    const wl = id => document.getElementById(id), av = salAvail(), sUpd = () => { const a = Number(wl('w-amt').value||0)*(wl('w-acc').value==='phone'?avgUnitCost():1), h = wl('w-src-h'), l = salR(av-a);
+      h.classList.toggle('hide', src!=='s'); h.innerHTML = 'مرتبك المتاح الآن <b>'+fmtLYD(av)+'</b>'+(a>0 ? (l>=0 ? '، يبقى منه <b>'+fmtLYD(l)+'</b>' : '، والزيادة <b class="orange">'+fmtLYD(-l)+'</b> تنخصم من المرتب الجاي') : ''); };
+    wdSrcBind(k=>{ src = k; sUpd(); });
+    const wUpd = () => { sUpd(); const ph = wl('w-acc').value==='phone', a = Number(wl('w-amt').value||0);
       wl('w-amt-l').textContent = ph ? 'كمية الرصيد' : 'المبلغ (د.ل)'; wl('w-amt-h').classList.toggle('hide', !ph);
       wl('w-amt-h').innerHTML = 'يتسجل بالتكلفة ('+fmtLYD(avgUnitCost()*100)+' لكل 100)'+(a>0 ? ' = <b class="orange">'+fmtLYD(a*avgUnitCost())+'</b>' : ''); };
     wl('w-acc').onchange = wUpd; wl('w-amt').oninput = wUpd;
@@ -7805,7 +7839,8 @@ function openWithdrawalForm(){
       const amt = Number(document.getElementById('w-amt').value);
       const acc = document.getElementById('w-acc').value;
       const date = document.getElementById('w-date').value;
-      const notes = document.getElementById('w-notes').value.trim() || null;
+      const nt = document.getElementById('w-notes').value.trim(), notes = src==='s' ? SAL_ADV+(nt?' — '+nt:'') : (nt||null);
+      if(!src){ modalErr('اختار: من المرتب ولا من المتجر؟'); return; }
       if(!amt || amt<=0){ modalErr('دخّل مبلغ صحيح.'); return; }
       const { error } = await supa.rpc('fn_add_withdrawal', {p_amount:amt, p_source_account:acc, p_withdrawal_date:date, p_note:notes});
       if(error){ modalErr(error.message); return; }
@@ -8245,7 +8280,7 @@ function lgEdit(i){
     ${oldAcc?`<label class="field">${i.sign>0?'دخلت في حساب':'انخصمت من حساب'}</label>${lgAccPicker('lg-acc', oldAcc)}
     <div class="help" id="lg-acc-h" style="margin-top:6px;"></div>`:''}
     <label class="field">التاريخ</label><input id="lg-date" type="date" value="${r[K.date]||''}">
-    ${hasNote?`<label class="field">ملاحظة</label><input id="lg-note" type="text" value="${LG_E(r.note||'')}">`:''}
+    ${hasNote?`<label class="field">ملاحظة</label><input id="lg-note" type="text" value="${LG_E(i.k==='wdl'?wdNote(r):r.note||'')}">`:''}
     <button class="primary" id="lg-save" style="margin-top:12px;">حفظ التعديل</button>
   `, ()=>{
     const $ = id => document.getElementById(id);
@@ -8253,7 +8288,7 @@ function lgEdit(i){
         $('lg-acc-h').innerHTML = v && v!==oldAcc ? `↺ ${oldAcc==='phone' && r.units!==undefined ? fmtUnits(mv) : fmtLYD(mv)} ${i.sign>0?'تنتقل من':'ترجع لـ'} <b>${ACCOUNTS[oldAcc]}</b> ${i.sign>0?'إلى':'وتنخصم من'} <b>${ACCOUNTS[v]}</b>` : ''; };
       box.addEventListener('click', ()=>setTimeout(hint,0)); }
     $('lg-save').onclick = async () => {
-      const btn = $('lg-save'); const newAcc = oldAcc ? $('lg-acc').dataset.v : null, newDate = $('lg-date').value, newNote = hasNote ? $('lg-note').value.trim() || null : undefined;
+      const btn = $('lg-save'); const newAcc = oldAcc ? $('lg-acc').dataset.v : null, newDate = $('lg-date').value, newNote = hasNote ? (i.k==='wdl' && isSalAdv(r) ? SAL_ADV+($('lg-note').value.trim()?' — '+$('lg-note').value.trim():'') : $('lg-note').value.trim() || null) : undefined;
       const upd = {}; if(oldAcc && newAcc && newAcc!==oldAcc) upd[K.acc] = newAcc; if(newDate && newDate!==r[K.date]) upd[K.date] = newDate; if(hasNote && newNote!==(r.note||null)) upd.note = newNote;
       if(!Object.keys(upd).length){ closeModal(); return; }
       btn.disabled = true; btn.textContent = 'جاري الحفظ…';
