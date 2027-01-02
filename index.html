@@ -492,6 +492,9 @@ input:focus,select:focus,textarea:focus{border-color:#5C0715;box-shadow:0 0 0 3p
 .so-f{display:flex;align-items:center;justify-content:space-between;gap:8px;border-top:1px solid var(--border);padding-top:9px;margin-top:2px;font-size:12px;color:var(--sub);}
 button.sm{padding:7px 12px;font-size:12.5px;width:auto;}
 /* Build 71: خدمة السحب */
+.wb-hero{text-align:start!important;padding:20px 18px!important;} .wb-hero>small{font-size:13.5px;color:#E9CDBF;} .wb-hero p{font-size:13.5px;color:#E9CDBF;line-height:1.7;margin:6px 0 16px;} .wb-t{font-size:23px;font-weight:900;color:#fff;} .wb-n{font-size:40px;font-weight:900;color:#fff;line-height:1.3;margin-bottom:12px;}
+.wb-b{width:100%;min-height:50px;border:0;border-radius:15px;background:#F1CF86;color:#5C0715;font-family:inherit;font-size:16px;font-weight:900;} .wb-2{display:grid;grid-template-columns:1fr 1fr;border-top:1px solid rgba(241,207,134,.25);padding-top:13px;} .wb-2>div+div{border-inline-start:1px solid rgba(241,207,134,.25);padding-inline-start:16px;} .wb-2 small{display:block;font-size:12px;color:#E9CDBF;} .wb-2 b{font-size:20px;font-weight:900;color:#F1CF86;} .wb-2 b.neg{color:#FF9DAC;} .wb-u{margin-top:12px;font-size:12.5px;color:#E9CDBF;} .wb-u b{color:#fff;}
+.wb-h{display:flex;justify-content:space-between;align-items:baseline;gap:10px;margin-bottom:6px;} .wb-h b{font-size:15px;} .wb-h span{font-size:12px;color:var(--sub);} .wb-p{display:flex;align-items:center;gap:12px;padding:12px 0;border-top:1px solid #F3E9D8;} .wb-p em{font-style:normal;width:40px;height:40px;border-radius:13px;background:#FBF1E0;display:grid;place-items:center;font-size:19px;flex-shrink:0;} .wb-p div{flex:1;min-width:0;} .wb-p b{display:block;font-size:14.5px;} .wb-p small{font-size:11.5px;color:var(--sub);line-height:1.5;} .wb-p strong{font-size:18px;font-weight:900;white-space:nowrap;}
 .wd-hero{background:linear-gradient(140deg,rgba(200,16,46,0.112),rgba(92,7,21,0.033));border-color:rgba(200,16,46,0.28);}
 .wd-h1{text-align:center;margin-bottom:12px;} .wd-h1 span{display:block;font-size:12px;color:var(--sub);font-weight:700;}
 .wd-h1 b{display:block;font-size:30px;font-weight:900;direction:ltr;} .wd-h1 small{font-size:11.5px;color:var(--sub);}
@@ -892,7 +895,7 @@ function openSetupGuide(){
 }
 
 /* ================= BOOTSTRAP ================= */
-const APP_BUILD = 'SOLIX_FINANCE_BUILD_128';
+const APP_BUILD = 'SOLIX_FINANCE_BUILD_129';
 console.log(APP_BUILD);
 
 function cleanStr(s){ return (s||'').replace(/[^\x20-\x7E]/g, '').trim().replace(/\/+$/,''); }
@@ -5137,11 +5140,10 @@ setTimeout(()=>{ soFetch(true).catch(()=>{}); }, 4000);
 setInterval(()=>{ if(document.visibilityState==='visible') soFetch(true).catch(()=>{}); }, 5*60000);
 document.addEventListener('visibilitychange', ()=>{ if(document.visibilityState==='visible') soFetch(false).catch(()=>{}); });
 /* ================= BUILD 71: خدمة السحب (شراء USDT من الزبائن) — دفتر مستقل =================
-   - الدينار اللي ينصرف للزبون من فلوس الشريك ← يتسجل "مستحق للشريك".
+   BUILD 129: صندوق واحد بالدينار — إيداع (cap) وسحب (pw) باسم صاحبه، والزبون يندفع له من الصندوق. الدينار الجاهز = الإيداعات + الأرباح − المسحوب − المربوط (debt).
+   رصيد كل واحد = إيداعاته + 50% من الربح − سحوباته. الصندوق منفصل عن حسابات المتجر.
    - USDT المستلم يدخل "محفظة السحب" بمتوسط تكلفة خاص فيها.
-   - البيع: يرجّع رأس المال للشريك تلقائياً، والربح يدخل "صندوق أرباح السحب".
-   - النقل لرأس مالي: بسعر الشراء (بدون ربح)، يدخل رأس المال كتمويل خارجي، ودين الشريك يبقى لين ترجّعه.
-   - سحب الأرباح: لمين (أنا / الشريك) — والباقي = الإجمالي − المسحوب.
+   - البيع: التكلفة والربح يرجعوا للصندوق. النقل لرأس مالي: المبلغ المدفوع يدخل الصندوق.
    التخزين: audit_logs (entity_type = 'wd') — ما يحتاج جداول جديدة. */
 const WD = { rows:[], loaded:false };
 const WD_DIFF_KEY = 'solix_wd_diff';
@@ -5165,7 +5167,7 @@ const r2w = n => Math.round((Number(n)+Number.EPSILON)*100)/100;
 function wdState(){
   const del = new Set(WD.rows.filter(x=>x.k==='del').map(x=>x.ref));
   const L = WD.rows.filter(x=>x.k!=='del' && !del.has(x.id)).sort((a,b)=>String(a.date||'').localeCompare(String(b.date||'')) || String(a._at).localeCompare(String(b._at)));
-  let qty = 0, cost = 0, debt = 0, profit = 0, pwMe = 0, pwDad = 0, myDebt = 0;
+  let qty = 0, cost = 0, debt = 0, profit = 0, pwMe = 0, pwDad = 0, myDebt = 0, capMe = 0, capDad = 0;
   const ops = [];
   L.forEach(x=>{
     const o = Object.assign({}, x);
@@ -5186,13 +5188,15 @@ function wdState(){
     else if(x.k==='repay'){ debt -= +x.lyd; }
     else if(x.k==='mypay'){ myDebt -= +x.lyd; debt -= +x.lyd; }
     else if(x.k==='pw'){ if(x.who==='dad') pwDad += +x.lyd; else pwMe += +x.lyd; }
+    else if(x.k==='cap'){ if(x.who==='dad') capDad += +x.lyd; else capMe += +x.lyd; }
     ops.push(o);
   });
-  return { qty:r2w(qty), cost:r2w(cost), avg: qty>0 ? cost/qty : 0, debt:r2w(debt), myDebt:r2w(myDebt), profit:r2w(profit), pwMe:r2w(pwMe), pwDad:r2w(pwDad), left:r2w(profit-pwMe-pwDad), ops };
+  const cap = r2w(capMe+capDad), fund = ops.some(o=>o.k==='cap');
+  return { cap, capMe:r2w(capMe), capDad:r2w(capDad), fund, box:r2w(cap+profit-pwMe-pwDad-debt), me:r2w(capMe+profit*WD_MY-pwMe), dad:r2w(capDad+profit*(1-WD_MY)-pwDad), qty:r2w(qty), cost:r2w(cost), avg: qty>0 ? cost/qty : 0, debt:r2w(debt), myDebt:r2w(myDebt), profit:r2w(profit), pwMe:r2w(pwMe), pwDad:r2w(pwDad), left:r2w(profit-pwMe-pwDad), ops };
 }
 function wdP2P(){ const a = (typeof SITE!=='undefined' && SITE.pricing && SITE.pricing.autoFx) || null; return a && +a.p2p>0 ? +a.p2p : 0; }
 function wdDiff(){ const v = Number(localStorage.getItem(WD_DIFF_KEY)); return v>=0 && localStorage.getItem(WD_DIFF_KEY)!==null ? v : 0.3; }
-const WD_K = { buy:['💸','سحب زبون','#5C0715'], sell:['💱','بيع USDT','#1B7F45'], xfer:['↪','نقل لرأس مالي','#8C1730'], repay:['🤝','ترجيع للشريك','#A35B00'], mypay:['💳','سداد من رأس مالي','#26A17B'], pw:['👛','سحب أرباح','#C8102E'] };
+const WD_K = { buy:['💸','سحب زبون','#5C0715'], sell:['💱','بيع USDT','#1B7F45'], xfer:['↪','نقل لرأس مالي','#8C1730'], cap:['➕','إيداع في الصندوق','#1B7F45'], repay:['🤝','ترجيع للشريك','#A35B00'], mypay:['💳','سداد من رأس مالي','#26A17B'], pw:['➖','سحب من الصندوق','#C8102E'] };
 
 /* ---------- الشاشة ---------- */
 function viewWithdraw(){
@@ -5201,29 +5205,22 @@ function viewWithdraw(){
   const s = wdState(), p2p = wdP2P(), unreal = p2p && s.qty ? r2w(s.qty*p2p - s.cost) : 0;
   const tab = S.wdTab || 'day';
   c.innerHTML = `
-  <div class="wd-hero card">
-    <div class="wd-h1"><span>محفظة السحب</span><b>${fmtUSD(s.qty)}</b><small>متوسط الشراء ${s.qty?s.avg.toFixed(3):'—'} د.ل · التكلفة ${fmtLYD(s.cost)}</small></div>
-    <div class="wd-g">
-      <div><small>🤝 مستحق للشريك</small><b class="${s.debt>0.5?'gold-text':''}">${fmtLYD(s.debt)}</b></div>
-      <div><small>📈 ربح متوقع ${p2p?'(P2P '+p2p.toFixed(2)+')':''}</small><b class="${unreal>=0?'green':'red'}">${s.qty&&p2p?fmtLYD(unreal):'—'}</b></div>
-    </div>
-    ${s.myDebt>0.009?`<div class="wd-my tap" data-wa="mypay"><span>💳 دين على رأس مالي (نقل بدون دفع)</span><b>${fmtLYD(s.myDebt)}</b><em>سداد ←</em></div>`:''}
-  </div>
-  <div class="card wd-fund">
-    <div class="wd-ft">💰 صندوق أرباح السحب</div>
-    <div class="wd-g3">
-      <div><small>الربح الإجمالي</small><b class="green">${fmtLYD(s.profit)}</b></div>
-      <div><small>المسحوب</small><b>${fmtLYD(s.pwMe+s.pwDad)}</b><i>أنا ${fmtLYD(s.pwMe)} · الشريك ${fmtLYD(s.pwDad)}</i></div>
-      <div><small>الباقي</small><b class="gold-text">${fmtLYD(s.left)}</b></div>
-    </div>
-  </div>
+  ${!s.fund ? `<div class="card nw-hero wb-hero"><small>صندوق السحب</small><div class="wb-t">حط رأس مالك بالدينار</div>
+    <p>منه تدفع للزبائن، وليه يرجع كل شي تبيعه.${s.left>0.009?` أرباحك السابقة (${fmtLYD(s.left)}) تنضاف فوقه لحالها، ما تحسبهاش معاه.`:''}</p>
+    <button class="wb-b" data-wa="cap">➕ حط رأس المال</button></div>`
+  : `<div class="card nw-hero wb-hero"><small>صندوق السحب</small><div class="wb-n">${fmtLYD(r2w(s.box+s.cost+s.myDebt))}</div>
+    <div class="wb-2"><div><small>دينار جاهز</small><b class="${s.box<-0.009?'neg':''}">${fmtLYD(s.box)}</b></div><div><small>USDT${s.qty?' بمتوسط '+s.avg.toFixed(3):''}</small><b>${fmtUSD(s.qty)}</b></div></div>
+    ${unreal&&s.qty?`<div class="wb-u">لو بعت الـUSDT بسعر السوق ${p2p.toFixed(3)}: <b>${unreal>=0?'+':'−'}${fmtLYD(Math.abs(unreal))}</b></div>`:''}</div>`}
+  ${s.myDebt>0.009?`<div class="wd-my tap" data-wa="mypay"><span>💳 دين على رأس مالي (نقل بدون دفع)</span><b>${fmtLYD(s.myDebt)}</b><em>سداد ←</em></div>`:''}
   <div class="wd-acts">
     <button class="primary" data-wa="buy">💸 سحب زبون</button>
     <button class="secondary" data-wa="sell">💱 بيع USDT</button>
     <button class="secondary" data-wa="xfer">↪ نقل لرأس مالي</button>
-    <button class="secondary" data-wa="repay">🤝 ترجيع للشريك</button>
-    <button class="secondary" data-wa="pw">👛 سحب أرباح</button>
+    <button class="secondary" data-wa="cap">➕ إيداع</button>
+    <button class="secondary" data-wa="pw">➖ سحب من الصندوق</button>
   </div>
+  ${s.fund?`<div class="card wb-pp"><div class="wb-h"><b>لمن الفلوس؟</b><span>الربح ${fmtLYD(s.profit)}، لكل واحد نصّه</span></div>
+    ${[['👤','أنا',s.capMe,WD_MY,s.pwMe,s.me],['🤝','الشريك',s.capDad,1-WD_MY,s.pwDad,s.dad]].map(p=>`<div class="wb-p"><em>${p[0]}</em><div><b>${p[1]}</b><small>حط ${fmtLYD(p[2])} + ربح ${fmtLYD(r2w(s.profit*p[3]))}${p[4]?' − سحب '+fmtLYD(p[4]):''}</small></div><strong class="${p[5]<-0.009?'red':''}">${fmtLYD(p[5])}</strong></div>`).join('')}</div>`:''}
   <div class="section-title">📊 تحليل الأرباح</div>
   <div class="seg wd-tabs">${[['day','يومي'],['week','أسبوعي'],['month','شهري']].map(([k,l])=>`<button data-wt="${k}" class="${tab===k?'active':''}">${l}</button>`).join('')}</div>
   ${wdAnalysisHtml(s, tab)}
@@ -5239,8 +5236,8 @@ function wdOpHtml(o){
     : o.k==='sell' ? `${fmtUSD(o.qty)} × ${(+o.rate).toFixed(3)} · ربح <span class="${o.profit>=0?'green':'red'}">${fmtLYD(o.profit)}</span>`
     : o.k==='xfer' ? `${fmtUSD(o.qty)} بسعر ${(o.avg||0).toFixed(3)} · ${o.pay==='debt'?'<span class="gold-text">دين</span>':'مدفوع'}`
     : o.k==='mypay' ? (o.acc==='cash'?'من الكاش':'من البنك')
-    : o.k==='pw' ? (o.who==='dad'?'للشريك':'لي') : (o.note||'');
-  const amt = o.k==='buy' ? '−'+fmtLYD(o.lyd) : o.k==='sell' ? '+'+fmtLYD(o.lyd) : o.k==='xfer' ? fmtLYD(o.paid||o.cost) : fmtLYD(o.lyd);
+    : o.k==='pw' || o.k==='cap' ? (o.who==='dad'?'الشريك':'أنا')+(o.note?' · '+LG_E(o.note):'') : (o.note||'');
+  const amt = o.k==='buy' || o.k==='pw' ? '−'+fmtLYD(o.lyd) : o.k==='cap' ? '+'+fmtLYD(o.lyd) : o.k==='sell' ? '+'+fmtLYD(o.lyd) : o.k==='xfer' ? fmtLYD(o.paid||o.cost) : fmtLYD(o.lyd);
   return `<div class="list-item tap" data-wop="${o.id}"><span class="wd-ic" style="background:${k[2]}22;color:${k[2]}">${k[0]}</span>
     <div class="l"><div class="name">${k[1]}</div><div class="meta">${o.date||''} · ${sub}</div></div><div class="amt">${amt}</div></div>`;
 }
@@ -5252,7 +5249,7 @@ function wdOpDetail(id){
       ${row('التاريخ', o.date)}${row('الكمية', o.qty!=null?fmtUSD(o.qty):'')}${row('السعر', o.rate?(+o.rate).toFixed(3)+' د.ل':'')}
       ${row(o.k==='xfer'?'التكلفة اللي كتبتها':'المبلغ', o.lyd!=null?fmtLYD(o.lyd):'')}${row('التكلفة', o.cost!=null?fmtLYD(o.cost):'')}${row('الربح', o.profit!=null?fmtLYD(o.profit):'')}
       ${row('الزبون', o.cust)}${row('الهاتف', o.phone?'<span dir="ltr">'+o.phone+'</span>':'')}${row('الاستلام', o.net)}${row('TXID', o.tx?'<span dir="ltr" style="word-break:break-all;font-size:11px;">'+o.tx+'</span>':'')}
-      ${row('لمين', o.k==='pw'?(o.who==='dad'?'الشريك':'أنا'):'')}${row('الدفع', o.k==='xfer'?(o.pay==='debt'?'دين على رأس مالي':'مدفوع من '+(o.acc==='cash'?'الكاش':'البنك')):'')}${row('ملاحظة', o.note)}
+      ${row('لمن', o.k==='pw'||o.k==='cap'?(o.who==='dad'?'الشريك':'أنا'):'')}${row('الدفع', o.k==='xfer'?(o.pay==='debt'?'دين على رأس مالي':'مدفوع من '+(o.acc==='cash'?'الكاش':'البنك')):'')}${row('ملاحظة', o.note)}
     </div>
     ${o.k==='xfer'||o.k==='mypay'?'<div class="help">⚠️ الحذف هنا ما يرجّع اللي تغيّر في رأس مالك (شراء الدولار / الحساب) — عدّله من هناك.</div>':''}
     <button class="danger" id="wd-del" style="width:100%;margin-top:10px;">حذف العملية</button>`, ()=>{
@@ -5295,7 +5292,7 @@ function wdForm(kind){
       ${p2p?`<div class="help" style="margin-bottom:8px;">سعر P2P الحالي ${p2p.toFixed(3)} − الفرق <b>${dr}</b> = ${rate0} <button type="button" id="wd-dr" style="background:none;border:none;color:var(--gold);text-decoration:underline;font:inherit;cursor:pointer;">تعديل الفرق</button></div>`:''}
       <label class="field">الكمية المستلمة (USDT)</label><input id="wd-q" type="number" step="0.01" inputmode="decimal">
       <label class="field">سعر الشراء (د.ل لكل 1$)</label><input id="wd-r" type="number" step="0.001" inputmode="decimal" value="${rate0}">
-      <label class="field">المبلغ المدفوع للزبون (د.ل) — من فلوس الشريك</label><input id="wd-l" type="number" step="0.01" inputmode="decimal">
+      <label class="field">المبلغ المدفوع للزبون (د.ل) — من الصندوق</label><input id="wd-l" type="number" step="0.01" inputmode="decimal">${s.fund?'<div class="help" id="wd-bx" style="margin-top:6px;"></div>':''}
       <label class="field">الاستلام</label><div class="seg" id="wd-net"><button data-v="Binance Pay" class="active">Binance Pay</button><button data-v="TRC20">TRC20</button><button data-v="BEP20">BEP20</button></div>
       <label class="field">اسم الزبون</label><input id="wd-c">
       <label class="field">رقم الزبون (اختياري)</label><input id="wd-p" dir="ltr" inputmode="tel">
@@ -5306,9 +5303,9 @@ function wdForm(kind){
       let net = 'Binance Pay', lydTouched = false;
       $('wd-net').querySelectorAll('button').forEach(b=> b.onclick = () => { net = b.dataset.v; $('wd-net').querySelectorAll('button').forEach(x=>x.classList.toggle('active', x===b)); });
       const upd = () => { const q = numVal('wd-q'), r = numVal('wd-r'); if(!lydTouched) $('wd-l').value = q>0&&r>0 ? r2w(q*r) : '';
-        const l = numVal('wd-l'); $('wd-exp').innerHTML = p2p && q>0 && l>0 ? '<span class="'+(q*p2p-l>=0?'green':'red')+'">'+fmtLYD(r2w(q*p2p-l))+'</span>' : '—'; };
+        const l = numVal('wd-l'); if($('wd-bx')){ const lf = r2w(s.box-(l||0)); $('wd-bx').innerHTML = 'في الصندوق '+fmtLYD(s.box)+(l>0 ? '، يبقى <b class="'+(lf<0?'red':'')+'">'+fmtLYD(lf)+'</b>' : ''); } $('wd-exp').innerHTML = p2p && q>0 && l>0 ? '<span class="'+(q*p2p-l>=0?'green':'red')+'">'+fmtLYD(r2w(q*p2p-l))+'</span>' : '—'; };
       $('wd-q').oninput = upd; $('wd-r').oninput = () => { lydTouched = false; upd(); }; $('wd-l').oninput = () => { lydTouched = true; upd(); };
-      if($('wd-dr')) $('wd-dr').onclick = () => { const v = prompt('الفرق تحت سعر P2P (د.ل)', String(dr)); if(v===null) return; const n = Number(String(v).replace(',','.')); if(!(n>=0 && n<5)) return toast('رقم غير صحيح','bad'); try{ localStorage.setItem(WD_DIFF_KEY, String(n)); }catch(e){} $('wd-r').value = r2w(p2p-n); lydTouched = false; upd(); };
+      upd(); if($('wd-dr')) $('wd-dr').onclick = () => { const v = prompt('الفرق تحت سعر P2P (د.ل)', String(dr)); if(v===null) return; const n = Number(String(v).replace(',','.')); if(!(n>=0 && n<5)) return toast('رقم غير صحيح','bad'); try{ localStorage.setItem(WD_DIFF_KEY, String(n)); }catch(e){} $('wd-r').value = r2w(p2p-n); lydTouched = false; upd(); };
       $('wd-save').onclick = async () => {
         const q = numVal('wd-q'), r = numVal('wd-r'), l = numVal('wd-l');
         if(!(q>0) || !(l>0)) return modalErr('أدخل الكمية والمبلغ.');
@@ -5331,9 +5328,9 @@ function wdForm(kind){
       <label class="field">التكلفة الإجمالية (د.ل)</label><input id="wd-l" type="number" step="0.01" inputmode="decimal">
       <div class="help" style="margin-top:6px;"><span id="wd-xh"></span> <button type="button" id="wd-rs" style="display:none;background:none;border:none;color:var(--gold);text-decoration:underline;font:inherit;cursor:pointer;">↺ رجّع للمتوسط</button></div>
       <label class="field">الدفع</label><div class="seg" id="wd-pay"><button data-v="bank" class="active">🏦 دفعت من البنك</button><button data-v="cash">💵 من الكاش</button><button data-v="debt">🧾 دين علي</button></div>
-      <div class="help" id="wd-payh" style="margin-top:6px;">المبلغ يطلع من حسابك ويرجع للشريك (ينقص المستحق له).</div>`}
+      <div class="help" id="wd-payh" style="margin-top:6px;">المبلغ يطلع من حسابك ويدخل صندوق السحب.</div>`}
       ${dateF}${noteF}
-      <div class="card" style="margin-top:12px;"><div class="sub-row" style="margin-top:0;"><span>${isSell?'التكلفة':'يندفع من حسابك'}</span><span id="wd-c">—</span></div>${isSell?'':'<div class="sub-row" id="wd-lfr"><span id="wd-lft">الباقي في المحفظة</span><span id="wd-lf">—</span></div>'}${isSell?'<div class="sub-row"><span>الربح → صندوق السحب</span><span id="wd-pf">—</span></div><div class="sub-row"><span>يرجع للشريك</span><span id="wd-bk">—</span></div>':''}</div>
+      <div class="card" style="margin-top:12px;"><div class="sub-row" style="margin-top:0;"><span>${isSell?'التكلفة':'يندفع من حسابك'}</span><span id="wd-c">—</span></div>${isSell?'':'<div class="sub-row" id="wd-lfr"><span id="wd-lft">الباقي في المحفظة</span><span id="wd-lf">—</span></div>'}${isSell?'<div class="sub-row"><span>الربح → صندوق السحب</span><span id="wd-pf">—</span></div><div class="sub-row"><span>يدخل الصندوق</span><span id="wd-bk">—</span></div>':''}</div>
       <button class="primary" id="wd-save">${isSell?'تسجيل البيع':'نقل لرأس مالي'}</button>`, ()=>{
       let lydTouched = false, pay = 'bank', ed = [];   // BUILD 112: ed = آخر خانات كتبها بيده؛ آخر خانتين يحددوا الثالثة
       const xTouch = k => { ed = ed.filter(x=>x!==k); if(numVal('wd-'+k)>0) ed.push(k); };
@@ -5357,10 +5354,10 @@ function wdForm(kind){
         if(x.all){ $('wd-lft').textContent = x.d<0 ? 'خسارة على صندوق السحب' : 'ربح لصندوق السحب'; $('wd-lf').textContent = fmtLYD(Math.abs(x.d)); $('wd-lfr').style.display = x.d ? '' : 'none'; }
         else { const lq = s.qty-x.q, lc = r2w(s.cost-x.l); $('wd-lfr').style.display = x.q>0 ? '' : 'none'; $('wd-lft').textContent = 'الباقي في المحفظة'; $('wd-lf').textContent = lc>0 ? fmtUSD(lq)+' بمتوسط '+(lc/lq).toFixed(3) : '⚠️ التكلفة أكبر من المتبقي'; } };
       if(!isSell) $('wd-pay').querySelectorAll('button').forEach(b=> b.onclick = () => { pay = b.dataset.v; $('wd-pay').querySelectorAll('button').forEach(x=>x.classList.toggle('active', x===b));
-        $('wd-payh').textContent = pay==='debt' ? 'ينضاف لرأس مالك الآن كتمويل، ويتسجل دين عليك لصندوق السحب لين تسدّده (ودين الشريك يبقى).' : 'المبلغ يطلع من '+(pay==='cash'?'الكاش':'البنك')+' ويرجع للشريك (ينقص المستحق له).'; });
+        $('wd-payh').textContent = pay==='debt' ? 'ينضاف لرأس مالك الآن كتمويل، ويتسجل دين عليك لصندوق السحب لين تسدّده.' : 'المبلغ يطلع من '+(pay==='cash'?'الكاش':'البنك')+' ويدخل صندوق السحب.'; });
       const upd = () => { if(!isSell) return xUpd(); const q = Math.min(numVal('wd-q'), s.qty), c = r2w(s.avg*q); $('wd-c').textContent = q>0 ? fmtLYD(c) : '—';
         if(isSell){ const r = numVal('wd-r'); if(!lydTouched) $('wd-l').value = q>0&&r>0 ? r2w(q*r) : ''; const l = numVal('wd-l');
-          $('wd-pf').innerHTML = q>0&&l>0 ? '<span class="'+(l-c>=0?'green':'red')+'">'+fmtLYD(r2w(l-c))+'</span>' : '—'; $('wd-bk').textContent = q>0 ? fmtLYD(c) : '—'; } };
+          $('wd-pf').innerHTML = q>0&&l>0 ? '<span class="'+(l-c>=0?'green':'red')+'">'+fmtLYD(r2w(l-c))+'</span>' : '—'; $('wd-bk').textContent = l>0 ? fmtLYD(l) : '—'; } };
       $('wd-q').oninput = upd; if(isSell){ $('wd-r').oninput = () => { lydTouched = false; upd(); }; $('wd-l').oninput = () => { lydTouched = true; upd(); }; }
       else { ['q','r','l'].forEach(k=>{ const e = $('wd-'+k); e.oninput = () => { xTouch(k); upd(); }; e.onblur = () => setTimeout(()=>{ if($('wd-q')) upd(); }, 0); });
         $('wd-rs').onclick = () => { ed = []; if(!(numVal('wd-q')>0)) $('wd-q').value = s.qty; upd(); }; }
@@ -5398,7 +5395,7 @@ function wdForm(kind){
     if(!(s.myDebt>0)) return toast('ما عليك دين لصندوق السحب', 'bad');
     openModal('💳 سداد دين رأس مالي', `
       <div class="card"><div class="sub-row" style="margin-top:0;"><span>الدين عليك</span><span>${fmtLYD(s.myDebt)}</span></div></div>
-      <div class="help" style="margin-top:8px;">المبلغ يطلع من حسابك ويرجع للشريك (ينقص الدين عليك والمستحق للشريك).</div>
+      <div class="help" style="margin-top:8px;">المبلغ يطلع من حسابك ويدخل صندوق السحب.</div>
       <label class="field">من حساب</label><div class="seg" id="wd-acc"><button data-v="bank" class="active">🏦 البنك</button><button data-v="cash">💵 الكاش</button></div>
       <label class="field">المبلغ (د.ل)</label><input id="wd-l" type="number" step="0.01" inputmode="decimal" value="${s.myDebt}">
       ${dateF}${noteF}
@@ -5419,28 +5416,30 @@ function wdForm(kind){
     });
     return;
   }
-  if(kind==='repay' || kind==='pw'){
-    const isPw = kind==='pw';
-    if(isPw && !(s.left>0)) return toast('ما فيه أرباح باقية في الصندوق', 'bad');
-    openModal(isPw?'👛 سحب من أرباح السحب':'🤝 ترجيع فلوس للشريك', `
-      <div class="card"><div class="sub-row" style="margin-top:0;"><span>${isPw?'الأرباح الباقية':'المستحق للشريك'}</span><span>${fmtLYD(isPw?s.left:s.debt)}</span></div></div>
-      ${isPw?`<label class="field">لمين</label><div class="seg" id="wd-who"><button data-v="me" class="active">أنا</button><button data-v="dad">الشريك</button></div>`:''}
-      <label class="field">المبلغ (د.ل)</label><input id="wd-l" type="number" step="0.01" inputmode="decimal" value="${isPw?'':(s.debt>0?s.debt:'')}">
+  if(kind==='cap' || kind==='pw'){
+    const isPw = kind==='pw', bal = w => w==='dad' ? s.dad : s.me;
+    openModal(isPw?'➖ سحب من الصندوق':s.fund?'➕ إيداع في الصندوق':'➕ رأس مال الصندوق', `
+      <label class="field" style="margin-top:0;">${isPw?'مين سحب؟':'مين حط الفلوس؟'}</label><div class="seg" id="wd-who"><button data-v="me" class="active">👤 أنا</button><button data-v="dad">🤝 الشريك</button></div>
+      <label class="field">المبلغ (د.ل)</label><input id="wd-l" type="number" step="0.01" inputmode="decimal">
+      <div class="help" id="wd-ih" style="margin-top:6px;"></div>
       ${dateF}${noteF}
-      <button class="primary" id="wd-save" style="margin-top:12px;">حفظ</button>`, ()=>{
+      <button class="primary" id="wd-save" style="margin-top:12px;">${isPw?'تسجيل السحب':'حفظ'}</button>
+      <div class="help" style="margin-top:8px;">الصندوق منفصل: هذا ما يغيّر بنك المتجر ولا الكاش.</div>`, ()=>{
       let who = 'me';
-      if(isPw) $('wd-who').querySelectorAll('button').forEach(b=> b.onclick = () => { who = b.dataset.v; $('wd-who').querySelectorAll('button').forEach(x=>x.classList.toggle('active', x===b)); });
+      const upd = () => { const l = numVal('wd-l')||0, b0 = bal(who), b1 = r2w(b0+(isPw?-l:l)), bx = r2w(s.box+(isPw?-l:l));
+        $('wd-ih').innerHTML = (s.fund||isPw ? 'رصيد'+(who==='dad'?' الشريك':'ك')+' '+fmtLYD(b0)+(l>0?' ← <b class="'+(b1<0?'red':'')+'">'+fmtLYD(b1)+'</b>':'')+'<br>' : '')+'الدينار الجاهز في الصندوق '+fmtLYD(s.box)+(l>0?' ← <b class="'+(bx<0?'red':'')+'">'+fmtLYD(bx)+'</b>':''); };
+      $('wd-who').querySelectorAll('button').forEach(b=> b.onclick = () => { who = b.dataset.v; $('wd-who').querySelectorAll('button').forEach(x=>x.classList.toggle('active', x===b)); upd(); });
+      $('wd-l').oninput = upd; upd();
       $('wd-save').onclick = async () => {
         const l = numVal('wd-l'); if(!(l>0)) return modalErr('أدخل المبلغ.');
-        if(isPw && l > s.left + 0.01) return modalErr('أكثر من الأرباح الباقية ('+fmtLYD(s.left)+')');
         const b = $('wd-save'); b.disabled = true;
-        try{ await wdAdd(kind, Object.assign({date:$('wd-date').value||today, lyd:l, note:$('wd-note').value.trim()}, isPw?{who}:{}));
-          closeModal(); render(); toast('✓ انحفظ'); }catch(e){ b.disabled = false; modalErr(e.message||String(e)); }
+        try{ await wdAdd(kind, {date:$('wd-date').value||today, lyd:r2w(l), who, note:$('wd-note').value.trim()});
+          closeModal(); render(); toast(isPw?'✓ انسجل السحب':'✓ دخل الصندوق'); }catch(e){ b.disabled = false; modalErr(e.message||String(e)); }
       };
     });
   }
 }
-function wdSummary(){ try{ const s = wdState(); return s.qty>0 ? fmtUSD(s.qty)+' بالمحفظة' : (s.left>0 ? 'أرباح '+fmtLYD(s.left) : 'شراء USDT من الزبائن'); }catch(e){ return ''; } }
+function wdSummary(){ try{ const s = wdState(); return s.fund ? 'الصندوق '+fmtLYD(r2w(s.box+s.cost+s.myDebt)) : s.qty>0 ? fmtUSD(s.qty)+' بالمحفظة' : (s.left>0 ? 'أرباح '+fmtLYD(s.left) : 'شراء USDT من الزبائن'); }catch(e){ return ''; } }
 /* ================= BUILD 77: عمليات ذرّية (كلها تنفذ أو ولا شي) ================= */
 const ATOMIC_SQL = `-- SOLIX Finance — حماية العمليات (Build 77)
 -- شغّله مرة وحدة: Supabase → SQL Editor → New query → الصق الكود → Run
@@ -5742,7 +5741,7 @@ function nwCompute(){
   if(rec>0.009) add('rec','🧾','ديون لك على الزبائن', rec, 'تنتظر التحصيل', '#C8102E', false);
   let wd = null;
   try{ if(typeof WD!=='undefined' && WD.loaded){ const w = wdState(); wd = w; const net = w.cost - w.debt;
-    if(Math.abs(w.cost)>0.009 || Math.abs(w.debt)>0.009) add('wd','💸','محفظة السحب (صافي)', net, fmtUSD(w.qty)+' بتكلفة '+fmtLYD(w.cost)+' − للشريك '+fmtLYD(w.debt), '#C8102E', false); } }catch(e){}
+    if(Math.abs(w.cost)>0.009 || Math.abs(w.debt)>0.009) add('wd','💸','محفظة السحب (صافي)', net, fmtUSD(w.qty)+' بتكلفة '+fmtLYD(w.cost)+' − فلوس الصندوق '+fmtLYD(w.debt), '#C8102E', false); } }catch(e){}
   const total = nwR(P.reduce((a,p)=>a+p.v,0));
   const pos = P.filter(p=>p.v>0), posSum = pos.reduce((a,p)=>a+p.v,0) || 1;
   const liquid = nwR(P.filter(p=>p.liquid && p.v>0).reduce((a,p)=>a+p.v,0));
@@ -5891,7 +5890,7 @@ function nwMarket(x){
   const N = nwUsdt(x); if(!N.live) return null;
   const P = N.U.map(p=>{ const o = x.P.find(q=>q.k===p.k)||{};
     return {k:p.k, ic:o.ic||p.ic, t:o.t||p.t, v:nwR(p.r*N.rate), col:p.col, liquid:!!o.liquid,
-      sub: p.real ? fmtUSD(p.r)+' × '+(+N.rate.toFixed(3)) : p.k==='phone' ? fmtUnits(nwN((S.balances||{}).phone))+' ÷ '+libyanaRate() : p.k==='wd' && x.wd ? fmtUSD(x.wd.qty)+' × '+(+N.rate.toFixed(3))+' − للشريك '+fmtLYD(x.wd.debt) : (o.sub||'')}; });
+      sub: p.real ? fmtUSD(p.r)+' × '+(+N.rate.toFixed(3)) : p.k==='phone' ? fmtUnits(nwN((S.balances||{}).phone))+' ÷ '+libyanaRate() : p.k==='wd' && x.wd ? fmtUSD(x.wd.qty)+' × '+(+N.rate.toFixed(3))+' − فلوس الصندوق '+fmtLYD(x.wd.debt) : (o.sub||'')}; });
   const pos = P.filter(p=>p.v>0), posSum = pos.reduce((a,p)=>a+p.v,0)||1, liquid = nwR(pos.filter(p=>p.liquid).reduce((a,p)=>a+p.v,0));
   return {P, pos, posSum, liquid, liqPct:Math.round(liquid/posSum*100), total:N.lyd, rate:N.rate};
 }
@@ -5915,7 +5914,7 @@ function nwUsdt(x){
     add('cash','💵','الكاش', nwN(B.cash)/rate, fmtLYD(B.cash)+' ÷ '+rate.toFixed(3), '#1B7F45', false);
     const pu = nwN(B.phone); if(pu>0.009) add('phone','📱','رصيد ليبيانا', pu/lr/rate, fmtUnits(pu)+' ÷ '+lr+' ÷ '+rate.toFixed(3), '#A35B00', false);
     const rec = x.P.find(p=>p.k==='rec'); if(rec) add('rec','🧾','ديون لك على الزبائن', rec.v/rate, fmtLYD(rec.v)+' ÷ '+rate.toFixed(3), '#C8102E', false);
-    if(x.wd){ const w = x.wd, n = w.qty - w.debt/rate; if(Math.abs(n)>0.009) add('wd','💸','محفظة السحب (صافي)', n, fmtUSD(w.qty)+' − للشريك '+fmtLYD(w.debt)+' ÷ '+rate.toFixed(3), '#C8102E', false); }
+    if(x.wd){ const w = x.wd, n = w.qty - w.debt/rate; if(Math.abs(n)>0.009) add('wd','💸','محفظة السحب (صافي)', n, fmtUSD(w.qty)+' − فلوس الصندوق '+fmtLYD(w.debt)+' ÷ '+rate.toFixed(3), '#C8102E', false); }
   }
   const total = Math.round(U.reduce((a,p)=>a+p.u,0)*100)/100;
   const realU = U.filter(p=>p.real && p.u>0).reduce((a,p)=>a+p.u,0), posU = U.filter(p=>p.u>0).reduce((a,p)=>a+p.u,0)||1;
