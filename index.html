@@ -688,9 +688,24 @@ body::before{animation:hmAur 18s ease-in-out infinite alternate;}
 .rb-gauge{position:relative;height:10px;border-radius:10px;margin:18px 0 8px;direction:ltr;background:linear-gradient(90deg,#1B7F45,#BFE0CB 48%,#F4C9CF 52%,#C8102E);} .rb-gauge u{position:absolute;left:50%;top:-4px;width:2px;height:18px;background:#100D0A;} .rb-gauge i{position:absolute;top:50%;width:20px;height:20px;border-radius:50%;background:#F1CF86;border:3px solid #5C0715;transform:translate(-50%,-50%);z-index:1;box-shadow:0 2px 8px rgba(92,7,21,.35);}
 .rb-gl{display:flex;justify-content:space-between;direction:ltr;font-size:11.5px;color:var(--sub);margin-bottom:12px;} .rb-gl b{color:var(--text);} .rb-gl span,.rb-gl b{direction:rtl;}
 .rb-done{text-align:center;color:var(--green);font-weight:800;}
-.rb-bars{display:flex;gap:5px;align-items:flex-start;} .rb-bars>div{flex:1;text-align:center;} .rb-bars span{display:flex;align-items:flex-end;} .rb-bars span.dn{align-items:flex-start;} .rb-bars i{display:block;width:100%;border-radius:5px;background:#EADCC6;} .rb-bars i.g{background:linear-gradient(180deg,#2FA463,#1B7F45);} .rb-bars i.r{background:#C8102E;} .rb-bars small{display:block;font-size:10px;color:var(--sub);margin-top:5px;}
+.rb-bars{direction:ltr;display:flex;gap:5px;align-items:flex-start;} .rb-bars>div{flex:1;text-align:center;} .rb-bars span{display:flex;align-items:flex-end;} .rb-bars span.dn{align-items:flex-start;} .rb-bars i{display:block;width:100%;border-radius:5px;background:#EADCC6;} .rb-bars i.g{background:linear-gradient(180deg,#2FA463,#1B7F45);} .rb-bars i.r{background:#C8102E;} .rb-bars small{display:block;font-size:10px;color:var(--sub);margin-top:5px;}
 .rb-row{display:flex;align-items:center;gap:11px;padding:11px 0;border-bottom:1px solid var(--border);} .rb-row:last-child{border-bottom:0;} .rb-dot{width:32px;height:32px;border-radius:10px;display:grid;place-items:center;font-size:12px;color:#1B7F45;background:rgba(27,127,69,.12);flex-shrink:0;} .rb-dot.r{color:#C8102E;background:rgba(200,16,46,.1);} .rb-m em{font-style:normal;font-size:10.5px;color:#A35B00;background:#F8E7C4;border-radius:7px;padding:2px 6px;white-space:nowrap;}
 .rb-big{text-align:center;} .rb-big div{font-size:32px;font-weight:900;} .rb-big span{color:var(--sub);font-size:13px;display:inline-block;} .rb-s{display:block;font-size:11px;opacity:.75;} .rb-pv{margin-top:12px;padding:10px 13px;border-radius:13px;background:#FBF1E0;border:1px solid var(--border);display:flex;justify-content:space-between;font-size:13px;}
+.pf-per{margin-bottom:10px;} .pf-nav{display:flex;align-items:center;justify-content:space-between;margin:0 2px 12px;} .pf-nav b{font-size:17px;font-weight:900;} .pf-nav button{width:44px;height:40px;border-radius:13px;border:1px solid var(--border);background:#fff;color:#5C0715;font-size:24px;line-height:1;font-weight:700;} .pf-nav button:disabled{opacity:.3;}
+.pf-hero{padding:18px 16px 14px;text-align:start!important;} .pf-ht,.pf-ct{display:flex;justify-content:space-between;align-items:center;} .pf-ht small{font-size:13.5px;color:#E9CDBF;}
+.pf-cur,.pf-met{display:flex;gap:2px;border-radius:11px;padding:3px;background:rgba(255,255,255,.1);} .pf-cur button,.pf-met button{border:0;background:none;color:#E9CDBF;font-weight:800;font-size:12.5px;padding:6px 13px;border-radius:9px;font-family:inherit;} .pf-cur button.on{background:#F1CF86;color:#5C0715;} .pf-met{background:#FBF1E0;} .pf-met button{color:var(--sub);} .pf-met button.on{background:#5C0715;color:#F1CF86;}
+.pf-big{display:flex;align-items:baseline;justify-content:center;gap:9px;margin:10px 0 2px;} .pf-big span{font-size:46px;font-weight:900;line-height:1.15;letter-spacing:-1px;font-variant-numeric:tabular-nums;color:#fff;} .pf-big.red span{color:#FF9DAC;} .pf-big em{font-style:normal;color:#F1CF86;font-weight:900;font-size:16px;}
+.pf-dl{text-align:center;font-size:12.5px;color:#E9CDBF;min-height:24px;margin-bottom:12px;} .pf-dl span{display:inline-block;border-radius:9px;padding:2px 9px;font-weight:900;direction:ltr;} .pf-dl .up{background:rgba(127,227,166,.18);color:#7FE3A6;} .pf-dl .down{background:rgba(255,157,172,.18);color:#FF9DAC;}
+.pf-k3{display:grid;grid-template-columns:repeat(3,1fr);gap:7px;} .pf-k3>div{text-align:center;border-radius:13px;padding:9px 4px;background:#FBF1E0;} .pf-hero .pf-k3>div{background:rgba(255,255,255,.09);} .pf-k3 small{display:block;font-size:11px;color:var(--sub);margin-bottom:2px;} .pf-k3 b{font-size:14.5px;font-weight:900;white-space:nowrap;}
+.pf-ct>b{font-size:15px;} .pf-read{min-height:46px;display:flex;align-items:center;gap:10px;margin:10px 0 8px;padding:7px 11px;border-radius:12px;background:#FBF1E0;font-size:12.5px;color:var(--sub);} .pf-read>div{flex:1;} .pf-read>div b{display:block;color:var(--text);font-size:13px;} .pf-read small{font-size:11.5px;} .pf-read>b{font-size:15px;font-weight:900;} .pf-read button{border:0;background:#5C0715;color:#F1CF86;border-radius:9px;padding:6px 10px;font-weight:800;font-family:inherit;font-size:12px;}
+.pf-ch{display:flex;direction:ltr;gap:8px;align-items:flex-start;} .pf-ch.thin{gap:2px;} .pf-b{flex:1;min-width:0;cursor:pointer;text-align:center;border-radius:8px;padding-top:4px;} .pf-b.on{background:rgba(217,164,65,.22);} .pf-b.fu{opacity:.35;} .pf-b span{display:flex;flex-direction:column-reverse;border-bottom:1.5px solid #EADCC6;transform-origin:bottom;animation:pfUp .5s cubic-bezier(.2,.8,.3,1) both;} .pf-b span.dn{flex-direction:column;border:0;animation:none;opacity:.55;} .pf-b i{display:block;flex-shrink:0;width:min(78%,30px);margin:0 auto;min-height:2px;} .pf-b span:not(.dn) i:last-child{border-radius:5px 5px 0 0;} .pf-b small{display:block;font-size:10px;color:var(--sub);height:18px;margin-top:5px;white-space:nowrap;overflow:visible;} @keyframes pfUp{from{transform:scaleY(0)}to{transform:none}} @media(prefers-reduced-motion:reduce){.pf-b span{animation:none}}
+.pf-lg{display:flex;flex-wrap:wrap;gap:6px 14px;justify-content:center;font-size:11.5px;color:var(--sub);margin-top:6px;} .pf-lg i{display:inline-block;width:9px;height:9px;border-radius:3px;margin-inline-end:5px;}
+.pf-stack{display:flex;height:12px;border-radius:12px;overflow:hidden;gap:2px;margin-bottom:6px;} .pf-s{display:flex;align-items:center;gap:11px;padding:11px 0;border-bottom:1px solid var(--border);} .pf-s:last-child{border:0;padding-bottom:0;} .pf-ic{width:40px;height:40px;border-radius:13px;display:grid;place-items:center;font-size:19px;font-weight:900;flex-shrink:0;} .pf-s>div:nth-child(2){flex:1;min-width:0;} .pf-s b{display:block;font-size:14px;} .pf-s small{font-size:11.5px;color:var(--sub);} .pf-v{text-align:left;white-space:nowrap;} .pf-v b{font-size:15.5px;font-weight:900;}
+.pf-tips{display:grid;grid-template-columns:1fr 1fr;gap:10px;margin-bottom:14px;} .pf-tip{background:#fff;border:1px solid var(--border);border-radius:17px;padding:12px 13px;box-shadow:0 6px 18px rgba(92,7,21,.05);} .pf-tip:last-child:nth-child(odd){grid-column:1/-1;} .pf-tip>span{font-size:18px;} .pf-tip small{font-size:11.5px;color:var(--sub);margin-inline-start:5px;} .pf-tip b{display:block;font-size:17px;font-weight:900;margin-top:4px;} .pf-tip i{font-style:normal;font-size:11.5px;color:var(--sub);}
+.pf-cats{padding:4px 14px;} .pf-c{border-bottom:1px solid var(--border);} .pf-c:last-of-type{border:0;} .pf-ch2{display:flex;align-items:center;gap:10px;padding:12px 0;} .pf-ch2>em{font-style:normal;font-weight:900;color:#A57A2A;width:15px;text-align:center;font-size:13px;} .pf-cm{flex:1;min-width:0;} .pf-cm>div:first-child{display:flex;justify-content:space-between;gap:8px;font-size:14px;} .pf-cm small{font-size:11px;color:var(--sub);} .pf-bar{height:6px;border-radius:6px;background:#F4EAD9;margin:6px 0 4px;overflow:hidden;} .pf-bar i{display:block;height:100%;border-radius:6px;}
+.pf-rows{background:#FBF1E0;border-radius:13px;padding:4px 12px;margin-bottom:12px;} .pf-rows>div{display:flex;justify-content:space-between;align-items:center;gap:10px;padding:8px 0;border-bottom:1px solid var(--border);font-size:13px;} .pf-rows span small{display:block;color:var(--sub);font-size:11px;} .pf-rows b{white-space:nowrap;} .pf-lnk{display:block;width:100%;border:0;background:none;color:#8C1730;font-weight:800;font-family:inherit;font-size:13px;padding:11px 0;}
+.pf-net>div{display:flex;justify-content:space-between;padding:8px 0;font-size:14px;} .pf-net .sum{border-top:1.5px solid var(--border);margin-top:5px;padding-top:12px;font-weight:900;font-size:16px;} .pf-rs .rs-wrap{margin:0;} .pf-rs .help{margin-top:10px;}
+.pf-op{display:flex;align-items:center;gap:10px;padding:10px 0;border-bottom:1px solid var(--border);} .pf-op:last-child{border:0;} .pf-op>div{flex:1;min-width:0;} .pf-op b{display:block;font-size:13px;} .pf-op small{font-size:11px;color:var(--sub);} .pf-op em{font-style:normal;font-weight:900;font-size:13.5px;white-space:nowrap;}
 .hm-dc{position:relative;border-radius:18px;padding:12px 14px 10px;margin-bottom:14px;cursor:pointer;overflow:hidden;
   background:linear-gradient(135deg,rgba(200,140,30,0.14),rgba(255,255,255,0.9) 60%);border:1px solid rgba(200,140,30,0.35);box-shadow:0 0 24px rgba(92,7,21,0.015) inset;}
 .hm-dc-t{display:flex;align-items:center;gap:8px;font-size:13px;} .hm-dc-t b{color:var(--orange);} .hm-dc-t em{font-style:normal;color:var(--orange);opacity:.8;margin-inline-start:auto;font-weight:700;}
@@ -869,7 +884,7 @@ function openSetupGuide(){
 }
 
 /* ================= BOOTSTRAP ================= */
-const APP_BUILD = 'SOLIX_FINANCE_BUILD_123';
+const APP_BUILD = 'SOLIX_FINANCE_BUILD_124';
 console.log(APP_BUILD);
 
 function cleanStr(s){ return (s||'').replace(/[^\x20-\x7E]/g, '').trim().replace(/\/+$/,''); }
@@ -1145,12 +1160,12 @@ function render(){
     dashboard: viewDashboard, sales: viewSales, products: viewProducts, usd: viewUsd,
     balances: viewBalances, debts: viewDebts, expenses: viewExpenses, withdrawals: viewWithdrawals,
     reports: viewReports, ledger: viewLedger, settings: viewSettings, balanceSales: viewBalanceSales, visa: viewVisa, salaries: viewSalaries, dayClose: viewDayClose, rebuy: viewRebuy, yearClose: viewYearClose, photoReport: viewPhotoReport, alerts: viewAlerts, siteOrders: viewSiteOrders, withdraw: viewWithdraw, health: viewHealth, netWorth: viewNetWorth, salary: viewSalary, wallet: viewWallet,
-    usdtSales: viewUsdtSales, charts: viewCharts, cashUsd: viewCashUsd,
+    usdtSales: viewUsdtSales, charts: viewReports, cashUsd: viewCashUsd,
   };
   const titleMap = {dashboard:'SOLIX Finance', sales:'المبيعات', products:'المنتجات', usd:'رأس المال بالدولار',
     balances:'أرصدة الدينار', debts:'الديون', expenses:'مصروفات المتجر', withdrawals:'السحوبات الشخصية',
-    reports:'التقارير', ledger:'سجل العمليات', settings:'الإعدادات', balanceSales:'محفظة رصيد ليبيانا', visa:'محفظة الفيزا', salaries:'الرواتب', dayClose:'إقفال اليوم', rebuy:'ربح الإرجاع', yearClose:'الجرد السنوي', photoReport:'تقرير مصوّر', alerts:'التنبيهات', siteOrders:'طلبات الموقع', withdraw:'خدمة السحب', health:'صحة الحسابات', netWorth:'صافي الثروة', salary:'أنا — راتبي وسحوباتي', wallet:'المحفظة',
-    usdtSales:'بيع USDT', charts:'الرسوم البيانية', cashUsd:'الدولار الكاش'};
+    reports:'الإيرادات والأرباح', ledger:'سجل العمليات', settings:'الإعدادات', balanceSales:'محفظة رصيد ليبيانا', visa:'محفظة الفيزا', salaries:'الرواتب', dayClose:'إقفال اليوم', rebuy:'ربح الإرجاع', yearClose:'الجرد السنوي', photoReport:'تقرير مصوّر', alerts:'التنبيهات', siteOrders:'طلبات الموقع', withdraw:'خدمة السحب', health:'صحة الحسابات', netWorth:'صافي الثروة', salary:'أنا — راتبي وسحوباتي', wallet:'المحفظة',
+    usdtSales:'بيع USDT', charts:'الإيرادات والأرباح', cashUsd:'الدولار الكاش'};
   const showBack = S.view !== 'dashboard';
   app.innerHTML = `
     <div class="top">
@@ -3503,7 +3518,7 @@ function drawerSections(){
     ]},
     {t:'أنا والتحليل', two:true, items:[
       {v:'salary', icon:ic('👤','linear-gradient(140deg,#A35B00,#9C4221)'), t:'أنا', s:(typeof salSummary==='function'?salSummary():'')+' · سحوبات '+fmtLYD(monthWd)},
-      {v:'reports', icon:ic('📊','linear-gradient(140deg,#1B7F45,#125a30)'), t:'التقارير', s:'ربح الشهر '+fmtLYD(combinedProfitInRange(m))},
+      {v:'reports', icon:ic('📊','linear-gradient(140deg,#1B7F45,#125a30)'), t:'الإيرادات والأرباح', s:'ربح الشهر '+fmtLYD(combinedProfitInRange(m))},
       {v:'health', icon:ic('🩺','linear-gradient(140deg,#1B7F45,#1F6F4A)'), t:'صحة الحسابات', s:(typeof hcSummary==='function'?hcSummary():''), badge: alertsCount()},
       {v:'settings', icon:ic('⚙️','linear-gradient(140deg,#8C1730,#EADCC6)'), t:'الإعدادات', s: siteConnected()?'🔗 مربوطة بالموقع':'الحساب والربط'},
     ]},
@@ -6167,10 +6182,9 @@ function viewWallet(){
 }
 /* ربط الأقسام */
 {
-  const _sales = viewSales, _usdtS = viewUsdtSales, _rep = viewReports, _ch = viewCharts, _hc = viewHealth, _al = viewAlerts,
+  const _sales = viewSales, _usdtS = viewUsdtSales, _hc = viewHealth, _al = viewAlerts,
         _sal = viewSalary, _wdl = viewWithdrawals, _exp = viewExpenses, _emp = viewSalaries, _set = viewSettings, _yc = viewYearClose;
   viewSales    = hubMake('sales',    [{id:'s', t:'🛒 المبيعات', fn:_sales}, {id:'u', t:'₮ بيع USDT', fn:_usdtS}]);
-  viewReports  = hubMake('reports',  [{id:'r', t:'📊 التقارير', fn:_rep}, {id:'c', t:'📈 الرسوم', fn:_ch}]);
   viewHealth   = hubMake('health',   [{id:'h', t:'🩺 الفحص والجرد', fn:_hc}, {id:'a', t:'🔔 التنبيهات', fn:_al}]);
   viewSalary   = hubMake('salary',   [{id:'s', t:'💼 راتبي', fn:_sal}, {id:'w', t:'👛 سحوباتي', fn:_wdl}]);
   viewExpenses = hubMake('expenses', [{id:'e', t:'🛍️ المصروفات', fn:_exp}, {id:'p', t:'👥 الرواتب', fn:_emp}]);
@@ -7794,194 +7808,6 @@ function openWithdrawalForm(){
 }
 
 /* ================= CHARTS ================= */
-let chartInstances = {};
-function destroyCharts(){ Object.values(chartInstances).forEach(c=>{ try{ c.destroy(); }catch(e){} }); chartInstances = {}; }
-
-function dayCombinedProfit(d){
-  const prodP = S.sales.filter(s=>s.sale_date===d).reduce((a,s)=>a+saleProfit(s),0);
-  const usdtP = S.usdtSales.filter(u=>u.sale_date===d).reduce((a,u)=>a+Number(u.profit_lyd),0);
-  return prodP + usdtP - balanceCommissionOn(b=>b.sale_date===d);
-}
-
-function profitChartData(period){
-  if(period==='day'){
-    const todayStr = todayISO();
-    const hours = Array.from({length:24},(_,i)=>i);
-    const data = hours.map(h=>{
-      const prodP = S.sales.filter(s=> s.sale_date===todayStr && new Date(s.created_at).getHours()===h).reduce((a,s)=>a+saleProfit(s),0);
-      const usdtP = S.usdtSales.filter(u=> u.sale_date===todayStr && new Date(u.created_at).getHours()===h).reduce((a,u)=>a+Number(u.profit_lyd),0);
-      return prodP + usdtP - balanceCommissionOn(b=> b.sale_date===todayStr && new Date(b.created_at).getHours()===h);
-    });
-    return { labels: hours.map(h=>String(h).padStart(2,'0')+':00'), data };
-  }
-  if(period==='week'){
-    const days = []; for(let i=6;i>=0;i--) days.push(dateNDaysAgo(i));
-    return { labels: days.map(d=>d.slice(5)), data: days.map(dayCombinedProfit) };
-  }
-  if(period==='year'){
-    const months = [];
-    const now = new Date();
-    for(let i=11;i>=0;i--){
-      const d = new Date(now.getFullYear(), now.getMonth()-i, 1);
-      months.push(d.getFullYear()+'-'+String(d.getMonth()+1).padStart(2,'0'));
-    }
-    const data = months.map(m=>{
-      const prodP = S.sales.filter(s=>s.sale_date.startsWith(m)).reduce((a,s)=>a+saleProfit(s),0);
-      const usdtP = S.usdtSales.filter(u=>u.sale_date.startsWith(m)).reduce((a,u)=>a+Number(u.profit_lyd),0);
-      return prodP + usdtP - balanceCommissionOn(b=>b.sale_date.startsWith(m));
-    });
-    return { labels: months.map(m=>m.slice(2)), data };
-  }
-  // month (default): last 30 days
-  const days = []; for(let i=29;i>=0;i--) days.push(dateNDaysAgo(i));
-  return { labels: days.map(d=>d.slice(5)), data: days.map(dayCombinedProfit) };
-}
-
-const CHART_PERIOD_LABELS = {day:'يوم', week:'أسبوع', month:'شهر', year:'سنة'};
-
-function viewCharts(){
-  const c = document.getElementById('content');
-  if(!S.chartPeriod) S.chartPeriod = 'month';
-  const period = S.chartPeriod;
-  const { labels: profitLabels, data: dailyProfit } = profitChartData(period);
-
-  // Sales value by category (top 6)
-  const catTotals = {};
-  S.sales.forEach(s=>{
-    const prod = S.products.find(p=>p.id===s.product_id);
-    const key = ((s.category ?? (prod? prod.category : null)) || '').trim() || 'بدون تصنيف';
-    catTotals[key] = (catTotals[key]||0) + Number(s.total_sales_lyd);
-  });
-  const catEntries = Object.entries(catTotals).sort((a,b)=>b[1]-a[1]).slice(0,6);
-
-  // Balance composition
-  const balComposition = [S.balances.cash, S.balances.bank, phoneValue()];
-
-  c.innerHTML = `
-    <div class="card">
-      <div class="label">الربح (${CHART_PERIOD_LABELS[period]})</div>
-      <div class="seg" id="chart-period-seg" style="margin-top:10px;">
-        ${Object.entries(CHART_PERIOD_LABELS).map(([k,label])=>`<button data-v="${k}" class="${period===k?'active':''}">${label}</button>`).join('')}
-      </div>
-      <div style="height:220px;margin-top:10px;"><canvas id="chart-profit"></canvas></div>
-    </div>
-    <div class="card">
-      <div class="label">المبيعات حسب الصنف</div>
-      <div style="height:240px;margin-top:10px;">${catEntries.length? '<canvas id="chart-categories"></canvas>' : '<div class="empty">لا توجد مبيعات بعد.</div>'}</div>
-    </div>
-    <div class="card">
-      <div class="label">توزيع أرصدة الدينار</div>
-      <div style="height:220px;margin-top:10px;display:flex;justify-content:center;"><canvas id="chart-balances"></canvas></div>
-    </div>
-    <div class="card">
-      <div class="label">تعويض رأس المال بالدولار</div>
-      <div style="height:200px;margin-top:10px;"><canvas id="chart-replenish"></canvas></div>
-    </div>
-  `;
-
-  document.querySelectorAll('#chart-period-seg button').forEach(b=>{
-    b.onclick = () => { S.chartPeriod = b.dataset.v; viewCharts(); };
-  });
-
-  destroyCharts();
-  if(typeof Chart === 'undefined'){
-    debugLog('error', 'مكتبة الرسوم البيانية (Chart.js) ما تحمّلتش — تأكد الاتصال بالإنترنت.');
-    return;
-  }
-
-  Chart.defaults.color = '#7A5B52';
-  Chart.defaults.font.family = "Cairo, -apple-system, BlinkMacSystemFont, sans-serif";
-  const gridColor = 'rgba(92,7,21,0.054)';
-
-  chartInstances.profit = new Chart(document.getElementById('chart-profit'), {
-    type: 'line',
-    data: {
-      labels: profitLabels,
-      datasets: [{
-        label: 'الربح (د.ل)',
-        data: dailyProfit,
-        borderColor: '#5C0715',
-        backgroundColor: 'rgba(92,7,21,0.066)',
-        fill: true,
-        tension: 0.35,
-        pointRadius: 2,
-        pointBackgroundColor: '#5C0715',
-      }]
-    },
-    options: {
-      responsive: true, maintainAspectRatio: false,
-      plugins: { legend: { display: false } },
-      scales: {
-        x: { grid: { color: gridColor }, ticks: { maxRotation: 0, autoSkip: true, maxTicksLimit: 7 } },
-        y: { grid: { color: gridColor } }
-      }
-    }
-  });
-
-  if(catEntries.length){
-    chartInstances.categories = new Chart(document.getElementById('chart-categories'), {
-      type: 'bar',
-      data: {
-        labels: catEntries.map(e=>e[0]),
-        datasets: [{
-          label: 'المبيعات (د.ل)',
-          data: catEntries.map(e=>e[1]),
-          backgroundColor: catEntries.map(e=>brandColors(e[0])[0]),
-          borderRadius: 6,
-          maxBarThickness: 36,
-        }]
-      },
-      options: {
-        indexAxis: 'y',
-        responsive: true, maintainAspectRatio: false,
-        plugins: { legend: { display: false } },
-        scales: {
-          x: { grid: { color: gridColor } },
-          y: { grid: { display: false } }
-        }
-      }
-    });
-  }
-
-  chartInstances.balances = new Chart(document.getElementById('chart-balances'), {
-    type: 'doughnut',
-    data: {
-      labels: ['كاش','بنك','رصيد هاتف'],
-      datasets: [{
-        data: balComposition,
-        backgroundColor: ['#5C0715', '#1B7F45', '#A35B00'],
-        borderColor: '#FFFFFF',
-        borderWidth: 2,
-      }]
-    },
-    options: {
-      responsive: true, maintainAspectRatio: false,
-      plugins: { legend: { position: 'bottom', labels: { padding: 14, boxWidth: 12 } } }
-    }
-  });
-
-  chartInstances.replenish = new Chart(document.getElementById('chart-replenish'), {
-    type: 'bar',
-    data: {
-      labels: ['التكلفة الأصلية', 'تكلفة الإحلال الحالية'],
-      datasets: [{
-        data: [usdOriginalCostRecorded(), replenishmentCostAtCurrentRate()],
-        backgroundColor: ['#1B7F45', '#A35B00'],
-        borderRadius: 6,
-        maxBarThickness: 60,
-      }]
-    },
-    options: {
-      responsive: true, maintainAspectRatio: false,
-      plugins: { legend: { display: false } },
-      scales: {
-        x: { grid: { display: false } },
-        y: { grid: { color: gridColor } }
-      }
-    }
-  });
-}
-
 function profitByProduct(fromDate){
   const cats = {};
   salesInRange(fromDate).forEach(s=>{
@@ -8007,134 +7833,148 @@ function profitByProduct(fromDate){
     .sort((a,b)=>b.profit-a.profit);
 }
 
+/* ================= BUILD 124: الإيرادات والأرباح — كل مصادر الربح في مكان واحد =================
+   المنتجات + بيع USDT + بيع رصيد ليبيانا + خدمة السحب. ربح الإرجاع (بالدولار) يظهر بروحه وما ينجمعش. */
+const PF_SRC = {
+  prod:{t:'المنتجات', ic:'🛍️', c:'#8C1730'},
+  usdt:{t:'بيع USDT', ic:'₮', c:'#26A17B'},
+  bal: {t:'بيع رصيد ليبيانا', ic:'📶', c:'#7B2CBF'},
+  wd:  {t:'خدمة السحب', ic:'💸', c:'#E0A43A'},
+};
+const PF_K = Object.keys(PF_SRC), PF_PER = [['day','يوم'],['week','أسبوع'],['month','شهر'],['all','الكل']];
+const PF_MON = ['يناير','فبراير','مارس','أبريل','مايو','يونيو','يوليو','أغسطس','سبتمبر','أكتوبر','نوفمبر','ديسمبر'];
+const PF = {per:'month', off:0, cur:'lyd', met:'p', sort:'p', sel:null, open:{}, all:false};
+/* كل عملية فيها ربح = سطر واحد */
+function pfItems(){
+  const wr = typeof WD!=='undefined' ? WD.rows : null, key = [S.sales, S.usdtSales, S.balanceSales, S.products, wr, S.YS, avgUnitCost()];
+  if(PF.key && PF.key.every((k,i)=>k===key[i])) return PF.val;
+  const L = [], from = S.YS || '', lr = libyanaRate();
+  const add = (src, d, ts, cat, name, rev, p, id, sub) => { if(!d || d<from) return; L.push({src, d, ts:String(ts||''), cat, name, rev:Number(rev)||0, p:Number(p)||0, id, sub:sub||''}); };
+  S.sales.forEach(s=>{ if(s.deleted || s._carried) return; const pr = S.products.find(p=>p.id===s.product_id);
+    const cat = String((s.category ?? (pr?pr.category:null)) || '').trim() || 'بدون تصنيف', reg = String((s.region ?? (pr?pr.region:null)) || '').trim(), nm = s.product_name||'';
+    add('prod', s.sale_date, s.created_at, cat, (reg && !nm.includes(reg) ? reg+' · ' : '')+nm, Number(s.total_sales_lyd)-phonePremium(s), saleProfit(s), s.id, s.customer_name); });
+  (S.usdtSales||[]).forEach(u=>{ if(u.deleted || u._carried) return; const ph = u.payment_account==='phone' ? Number(u.paid_amount||0)*(1-1/lr) : 0;
+    add('usdt', u.sale_date, u.created_at, 'USDT', 'بيع '+u.quantity_usdt+' USDT', Number(u.total_sales_lyd)-ph, u.profit_lyd, u.id, u.customer_name); });
+  (S.balanceSales||[]).forEach(b=>{ if(b.deleted || b._carried) return; add('bal', b.sale_date, b.created_at, 'ليبيانا', 'بيع '+fmtUnits(b.amount_phone), b.amount_received, brokerProfit(b), b.id, b.broker_name||b.customer_name); });
+  if(wr) try{ wdState().ops.forEach(o=>{ if(o.k==='sell') add('wd', o.date, o._at, 'USDT', 'بيع '+fmtUSD(o.qty)+' من محفظة السحب', o.lyd, o.profit, o.id, o.note); else if(o.k==='xfer' && o.profit) add('wd', o.date, o._at, 'USDT', 'نقل '+fmtUSD(o.qty)+' لرأس المال', 0, o.profit, o.id, o.note); }); }catch(e){}
+  L.sort((a,b)=> a.d===b.d ? (a.ts<b.ts?1:-1) : a.d<b.d?1:-1);
+  PF.key = key; PF.val = L; return L;
+}
+function pfMonth(t, off){ const y = +t.slice(0,4), m = +t.slice(5,7)-1+off, d = new Date(Date.UTC(y, m, 1)); const f = d.toISOString().slice(0,10); d.setUTCMonth(d.getUTCMonth()+1); return [f, dcShift(d.toISOString().slice(0,10), -1)]; }
+function pfDays(a, b){ return Math.round((Date.parse(b)-Date.parse(a))/864e5)+1; }
+const pfDL = d => +d.slice(8)+' '+PF_MON[+d.slice(5,7)-1];
+/* الفترة: من، إلى، العنوان، والفترة اللي قبلها بنفس عدد الأيام */
+function pfRange(){
+  const t = todayISO(), o = PF.off, R = {};
+  if(PF.per==='day'){ R.from = R.to = dcShift(t, o); R.pf = R.pt = dcShift(R.from, -1); R.t = o>=-1 ? dcDayName(R.from) : dcDayName(R.from)+' '+pfDL(R.from); R.vs = o===0?'عن أمس':'عن اليوم اللي قبله'; }
+  else if(PF.per==='week'){ const w = (new Date(t+'T12:00:00Z').getUTCDay()+1)%7; R.from = dcShift(t, -w+7*o); R.to = dcShift(R.from, 6); R.pf = dcShift(R.from, -7); R.pt = dcShift(R.to, -7); R.t = o===0?'هذا الأسبوع':o===-1?'الأسبوع اللي فات':pfDL(R.from)+' – '+pfDL(R.to); R.vs = 'عن الأسبوع اللي قبله'; }
+  else if(PF.per==='month'){ [R.from, R.to] = pfMonth(t, o); [R.pf, R.pt] = pfMonth(t, o-1); R.t = PF_MON[+R.from.slice(5,7)-1]+' '+R.from.slice(0,4); R.vs = 'عن '+PF_MON[+R.pf.slice(5,7)-1]; }
+  else { const L = pfItems(); R.from = S.YS || (L.length ? L[L.length-1].d : t); R.to = t; R.t = S.YS ? 'منذ الجرد' : 'كل الفترة'; }
+  R.end = R.to>t ? t : R.to; R.live = R.to>=t && PF.per!=='day' && PF.per!=='all';
+  if(R.pf){ if(R.to>t){ const x = dcShift(R.pf, pfDays(R.from, t)-1); if(x<R.pt) R.pt = x; R.vs += ' لنفس الأيام'; } if(S.YS && R.pf<S.YS) R.pf = null; }
+  return R;
+}
+function pfSum(L){ const r = {n:0, rev:0, p:0, by:{}}; PF_K.forEach(k=>r.by[k]={n:0, rev:0, p:0}); L.forEach(x=>{ [r, r.by[x.src]].forEach(y=>{ y.n++; y.rev += x.rev; y.p += x.p; }); }); return r; }
+const pfIn = (f, t) => pfItems().filter(x=>x.d>=f && x.d<=t);
+const pfRate = () => wdP2P() || avgUsdCost() || 0;
+function pfM(v, sign){ const u = PF.cur==='usd' && pfRate()>0, n = Math.round((u ? v/pfRate() : v)*100)/100, s = n<0?'−':sign&&n>0?'+':''; return `<bdi dir="${u?'ltr':'rtl'}">${u?s+'$'+hmNum(Math.abs(n)):s+hmNum(Math.abs(n))+' د.ل'}</bdi>`; }
+const hmNum = n => n.toLocaleString('en-US',{maximumFractionDigits:n>=1000?0:2});
+const pfPct = v => '<bdi dir="ltr">'+(v<0?'−':'')+Math.abs(v).toFixed(1).replace(/\.0$/,'')+'%</bdi>';
+const pfC = v => v<-0.005?'red':v>0.005?'green':'';
+function pfBuckets(R, L){
+  const B = [], mk = (k, l, t, go) => { const b = {k, l, t, go, rev:0, p:0, n:0, by:{}}; B.push(b); return b; }, M = {};
+  const mode = PF.per==='day' ? 'h' : PF.per==='all' && pfDays(R.from, R.to)>62 ? 'm' : 'd';
+  if(mode==='h') for(let i=0;i<24;i++) M[i] = mk(i, i%6===0||i===23?String(i):'', 'الساعة '+String(i).padStart(2,'0')+':00');
+  else if(mode==='d'){ const n = pfDays(R.from, R.to); for(let i=0;i<n;i++){ const d = dcShift(R.from, i); M[d] = mk(d, n<=7 ? DC_DAYS_AR[new Date(d+'T12:00:00Z').getUTCDay()].replace('ال','') : (i%5===0||i===n-1 ? String(+d.slice(8)) : ''), dcDayName(d)+' '+pfDL(d), d); } }
+  else { let f = R.from.slice(0,7)+'-01', g = 0; while(f<=R.to && g++<60){ const k = f.slice(0,7); M[k] = mk(k, pfDays(R.from,R.to)>190 ? String(+k.slice(5)) : PF_MON[+k.slice(5)-1], PF_MON[+k.slice(5)-1]+' '+k.slice(0,4)); f = pfMonth(f, 1)[0]; } }
+  L.forEach(x=>{ const b = M[mode==='h' ? new Date(x.ts).getHours() : mode==='d' ? x.d : x.d.slice(0,7)]; if(!b) return; b.n++; b.rev += x.rev; b.p += x.p; b.by[x.src] = (b.by[x.src]||0)+x[PF.met==='p'?'p':'rev']; });
+  return B;
+}
+function pfChart(B){
+  const up = b => PF_K.reduce((a,k)=>a+Math.max(0, b.by[k]||0),0), dn = b => PF_K.reduce((a,k)=>a+Math.max(0, -(b.by[k]||0)),0);
+  const mu = Math.max(...B.map(up)), md = Math.max(...B.map(dn)), tot = mu+md; if(!(tot>0.005)) return '<div class="empty" style="padding:34px 0;">ما فيه عمليات في هذي الفترة.</div>';
+  const H = 150, hu = md>0.005 ? Math.max(20, H*mu/tot) : H, hd = md>0.005 ? Math.max(14, H-hu) : 0, t = todayISO();
+  const seg = (b, pos) => PF_K.map(k=>{ const v = pos ? Math.max(0,b.by[k]||0) : Math.max(0,-(b.by[k]||0)); return v>0.005 ? `<i style="height:${v/(pos?mu:md)*100}%;background:${PF_SRC[k].c}"></i>` : ''; }).join('');
+  return `<div class="pf-ch ${B.length>12?'thin':''}">${B.map((b,i)=>`<div class="pf-b ${PF.sel===i?'on':''} ${b.k>t && b.go?'fu':''}" data-i="${i}"><span style="height:${hu}px;animation-delay:${i*14}ms">${seg(b,true)}</span>${hd?`<span class="dn" style="height:${hd}px">${seg(b,false)}</span>`:''}<small>${b.l}</small></div>`).join('')}</div>`;
+}
+function pfRead(B, R){
+  const b = B[PF.sel]; if(!b) return '<span>اضغط على أي عمود تشوف تفاصيله</span>';
+  return `<div><b>${b.t}</b><small>${b.n} عملية · إيراد ${pfM(b.rev)}</small></div><b class="${pfC(b.p)}">${pfM(b.p, true)}</b>${b.go && b.n ? `<button data-day="${b.go}">افتح ›</button>` : ''}`;
+}
+function pfCats(L){
+  const C = {};
+  L.forEach(x=>{ const k = x.src==='prod' ? x.cat : PF_SRC[x.src].t, c = C[k] = C[k] || {k, logo:x.cat, src:x.src, n:0, rev:0, p:0, rows:{}}; const nm = x.src==='prod' ? x.name : PF_SRC[x.src].t, r = c.rows[nm] = c.rows[nm] || {nm, n:0, rev:0, p:0}; [c,r].forEach(y=>{ y.n++; y.rev += x.rev; y.p += x.p; }); });
+  const f = PF.sort==='n' ? (a,b)=>b.n-a.n||b.p-a.p : PF.sort==='m' ? (a,b)=>(b.rev>0?b.p/b.rev:-9)-(a.rev>0?a.p/a.rev:-9) : (a,b)=>b.p-a.p;
+  return Object.values(C).map(c=>Object.assign(c, {rows:Object.values(c.rows).sort(f)})).sort(f);
+}
+function pfOps(title, L){
+  const t = pfSum(L);
+  openModal(title, `<div class="card"><div class="pf-k3"><div><small>الإيراد</small><b>${pfM(t.rev)}</b></div><div><small>الربح</small><b class="${pfC(t.p)}">${pfM(t.p)}</b></div><div><small>العمليات</small><b>${t.n}</b></div></div></div>
+    <div class="card" style="padding:4px 14px;">${L.slice(0,80).map(x=>`<div class="pf-op ${x.src==='prod'||x.src==='usdt'?'tap':''}" data-op="${x.src}|${x.id}">${brandLogo(x.cat,34)}<div><b>${LG_E(x.src==='prod'&&!x.name.includes(x.cat)?x.cat+' '+x.name:x.name)}</b><small>${x.d.slice(5)}${x.sub?' · '+LG_E(x.sub):''} · ${pfM(x.rev)}</small></div><em class="${pfC(x.p)}">${pfM(x.p,true)}</em></div>`).join('')||'<div class="empty">ما فيه عمليات.</div>'}</div>${L.length>80?`<div class="help">يعرض آخر 80 من ${L.length}.</div>`:''}`, ()=>{
+    document.querySelectorAll('[data-op]').forEach(e=> e.onclick = () => { const [s, id] = e.dataset.op.split('|'); if(s!=='prod' && s!=='usdt') return; closeModal(); setTimeout(()=> s==='prod' ? openSaleDetail(id) : openUsdtSaleDetail(id), 130); }); });
+}
 function viewReports(){
   const c = document.getElementById('content');
-  const periods = [
-    ['اليوم', todayISO()],
-    ['هذا الأسبوع', dateNDaysAgo(7)],
-    ['هذا الشهر', startOfMonth()],
-    [S.YS?'هذه السنة':'الإجمالي', null],
-  ];
-  if(!S.reportRange) S.reportRange = 'month';
-  const byProd = profitByProduct(yClamp(S.reportRange==='month' ? startOfMonth() : null));
-
+  if(typeof WD!=='undefined' && !WD.loaded && !PF.wdTry){ PF.wdTry = true; wdLoad().then(()=>{ if(S.view==='reports' && !document.getElementById('modal-wrap')) viewReports(); }).catch(()=>{}); }
+  const R = pfRange(), L = pfIn(R.from, R.to), T = pfSum(L), P = R.pf ? pfSum(pfIn(R.pf, R.pt)) : null;
+  const B = pfBuckets(R, L), rb = rbSum(R.from, R.to), rate = pfRate(), usd = PF.cur==='usd' && rate>0;
+  const ex = S.expenses.filter(e=>e.expense_date>=R.from && e.expense_date<=R.to), sal = ex.filter(e=>e.category===SALARY_CAT).reduce((a,e)=>a+Number(e.amount),0), exp = ex.reduce((a,e)=>a+Number(e.amount),0)-sal;
+  const net = T.p-exp-sal, dl = P && Math.abs(P.p)>0.5 ? (T.p-P.p)/Math.abs(P.p)*100 : null, days = pfDays(R.from, R.end), best = PF.per==='day' ? null : B.filter(b=>b.n).sort((a,b)=>b.p-a.p)[0];
+  const full = pfDays(R.from, R.to), avg = T.p/days, cats = pfCats(L), mxc = Math.max(...cats.map(x=>Math.abs(x.p)), 1), N = PF.all ? cats : cats.slice(0,6);
+  const srcs = PF_K.map(k=>Object.assign({k}, T.by[k])).filter(x=>x.n).sort((a,b)=>b.p-a.p), pos = srcs.reduce((a,x)=>a+Math.max(0,x.p),0)||1;
+  const canNext = PF.off<0 && PF.per!=='all', canPrev = PF.per!=='all' && (!S.YS || R.from>S.YS), mg = cats.filter(x=>x.n>=2 && x.rev>0).sort((a,b)=>b.p/b.rev-a.p/a.rev)[0];
+  const hv = usd ? T.p/rate : T.p;
+  const tips = [
+    best && best.p>0.005 && ['🏆', R.live||PF.per!=='all'||B[0].go?'أفضل يوم':'أفضل شهر', best.t, pfM(best.p)],
+    PF.per!=='day' && days>1 && T.n && ['📅','متوسط الربح اليومي', 'على '+days+' يوم', pfM(avg)],
+    R.live && days>=3 && days<full && T.p>0 && ['🔮','توقع آخر '+(PF.per==='week'?'الأسبوع':'الشهر'), 'لو كمّلت بنفس المعدل', '≈ '+pfM(avg*full)],
+    mg && ['💎','أعلى هامش ربح', LG_E(mg.k), pfPct(mg.p/mg.rev*100)],
+    T.n && ['🧾','متوسط ربح العملية', T.n+' عملية', pfM(T.p/T.n)],
+  ].filter(Boolean);
   c.innerHTML = `
-    <button class="pr-link" id="pr-link">🖼️ تقرير مصوّر للأسبوع أو الشهر — جاهز للمشاركة</button>
-    <div class="section-title">تقرير الأرباح</div>
-    ${periods.map(([label,from0])=>{ const from = yClamp(from0);
-      const list = salesInRange(from);
-      const usdtList = from? S.usdtSales.filter(u=>u.sale_date>=from) : S.usdtSales;
-      const usdtProfit = usdtList.reduce((a,u)=>a+Number(u.profit_lyd),0);
-      const commission = balanceCommissionOn(b=> from? b.sale_date>=from : true);
-      const bsList = from? S.balanceSales.filter(b=>b.sale_date>=from) : S.balanceSales;
-      const totalProfit = combinedProfitInRange(from);
-      const split = revenueSplit(from);
-      const revenue = split.total;
-      const realP = from ? realProfitInRange(from) : null;
-      const shownProfit = realP===null ? totalProfit : realP;
-      const outCost = revenue - shownProfit;
-      return `
-      <div class="card">
-        <div class="label">${label}</div>
-        <div class="rp-flow">
-          <div class="rp-box in"><div class="rp-k">⬇️ العائدات</div><div class="rp-v">${fmtLYD(revenue)}</div></div>
-          <div class="rp-box out"><div class="rp-k">⬆️ التكلفة</div><div class="rp-v">${fmtLYD(outCost)}</div></div>
-          <div class="rp-box pf"><div class="rp-k">✨ ${realP===null?'الربح':'الربح الفعلي'}</div><div class="rp-v">${fmtLYD(shownProfit)}</div></div>
-        </div>
-        ${revenueSplitHtml(split)}
-        <div class="sub-row" style="margin-top:0;"><span>مبيعات المنتجات</span><span>${fmtLYD(list.reduce((a,s)=>a+Number(s.total_sales_lyd),0))} · ${list.length} عملية</span></div>
-        <div class="sub-row"><span>تكلفة المنتجات</span><span>${fmtLYD(costSum(list))}</span></div>
-        <div class="sub-row"><span>ربح المنتجات</span><span class="green">${fmtLYD(profitSum(list))} (${fmtPct(margin(list))})</span></div>
-        ${usdtList.length?`<div class="sub-row"><span>مبيعات USDT</span><span>${fmtLYD(usdtList.reduce((a,u)=>a+Number(u.total_sales_lyd||0),0))} · تكلفة ${fmtLYD(usdtList.reduce((a,u)=>a+Number(u.cost_lyd||0),0))}</span></div>`:''}
-        ${usdtList.length?`<div class="sub-row"><span>ربح USDT</span><span class="green">${fmtLYD(usdtProfit)}</span></div>`:''}
-        ${Math.abs(commission)>0.005?`<div class="sub-row"><span>بيع رصيد لوسطاء</span><span class="${commission>0?'orange':'green'}">${commission>0?'-':'+'}${fmtLYD(Math.abs(commission))}</span></div>`:''}
-        <div class="sub-row" style="font-weight:700;color:var(--text);"><span>إجمالي الربح ${realP===null?'':'(على المتوسط)'}</span><span class="green">${fmtLYD(totalProfit)}</span></div>
-        ${(()=>{ const k = rbSum(from); return k.n ? `<div class="sub-row"><span>⟲ ربح الإرجاع <small>(مستقل)</small></span><span class="${rbC(k.usd)}">${rbT(k.usd)}</span></div>` : ''; })()}
-        ${realP===null?'':`<div class="sub-row" style="font-weight:800;color:var(--text);"><span>✨ الربح الفعلي (بسعر الإرجاع)</span><span class="${realP<0?'red':'green'}">${fmtLYD(realP)}</span></div>`}
-        ${(()=>{ const cv = convertedInRange(from, null); return cv.usd>0.005?`<div class="sub-row"><span>💎 منها ربح محوّل لدولار</span><span class="cy">${fmtUSD(cv.usd)} · ${fmtLYD(cv.lyd)}</span></div>`:''; })()}
-        ${from===todayISO()?`<button class="dc-link" data-go="dayClose">⟲ إقفال اليوم وإرجاع USDT</button>`:''}
-      </div>`;}).join('')}
-
-    <div class="section-title">الربح حسب المنتج</div>
-    <div class="seg" id="rep-range">
-      <button data-r="month" class="${S.reportRange==='month'?'active':''}">هذا الشهر</button>
-      <button data-r="all" class="${S.reportRange==='all'?'active':''}">الإجمالي</button>
+    <div class="seg pf-per">${PF_PER.map(([k,l])=>`<button data-per="${k}" class="${PF.per===k?'active':''}">${k==='all'&&S.YS?'السنة':l}</button>`).join('')}</div>
+    <div class="pf-nav"><button id="pf-prev" ${canPrev?'':'disabled'} aria-label="السابق">›</button><b>${R.t}</b><button id="pf-next" ${canNext?'':'disabled'} aria-label="التالي">‹</button></div>
+    <div class="card nw-hero pf-hero">
+      <div class="pf-ht"><small>إجمالي الربح</small>${rate?`<div class="pf-cur"><button data-cur="lyd" class="${usd?'':'on'}">د.ل</button><button data-cur="usd" class="${usd?'on':''}">$</button></div>`:''}</div>
+      <div class="pf-big ${T.p<-0.005?'red':''}" dir="ltr"><span class="hm-num" data-to="${Math.abs(hv)}" data-dec="2" data-pre="${hv<-0.005?'−':''}">0.00</span><em>${usd?'USDT':'د.ل'}</em></div>
+      <div class="pf-dl">${dl!==null?`<span class="${dl>=0?'up':'down'}">${dl>=0?'▲':'▼'} ${Math.abs(dl)>999?'+999':Math.abs(dl).toFixed(0)}%</span> ${R.vs}`:rate?(usd?'≈ '+fmtLYD(T.p):'≈ <bdi dir="ltr">'+fmtT(T.p/rate)+'</bdi>')+' بسعر السوق':''}</div>
+      <div class="pf-k3"><div><small>الإيرادات</small><b>${pfM(T.rev)}</b></div><div><small>هامش الربح</small><b>${T.rev>0?pfPct(T.p/T.rev*100):'—'}</b></div><div><small>العمليات</small><b>${T.n}</b></div></div>
     </div>
-    ${byProd.length===0?`<div class="empty">لا توجد مبيعات في هذي الفترة.</div>`:
-      byProd.map(cat=>`
-      <div class="card">
-        <div style="display:flex;justify-content:space-between;align-items:center;">
-          <div style="display:flex;align-items:center;gap:10px;">${brandLogo(cat.name,36)}<div style="font-weight:800;font-size:15px;">${cat.name}</div></div>
-          <div class="${cat.profit<0?'red':'green'}" style="font-weight:700;">${fmtLYD(cat.profit)}</div>
-        </div>
-        <div class="meta" style="color:var(--sub);font-size:12px;margin:2px 0 4px;">${cat.count} عملية · مبيعات ${fmtLYD(cat.sales)}</div>
-        ${cat.rows.map(r=>`
-        <div class="list-item" style="padding:9px 0;">
-          <div class="l"><div class="name" style="font-size:13.5px;">${r.name}</div><div class="meta">${r.count} عملية · مبيعات ${fmtLYD(r.sales)}</div></div>
-          <div class="amt ${r.profit<0?'red':'green'}" style="font-size:13.5px;">${fmtLYD(r.profit)}</div>
-        </div>`).join('')}
-      </div>`).join('')}
-
-    <div class="section-title">الديون</div>
-    <div class="card">
-      <div class="sub-row" style="margin-top:0;"><span>إجمالي الديون الحالية</span><span class="red">${fmtLYD(totalDebtRemaining())}</span></div>
-      <div class="sub-row"><span>عدد العملاء المدينين</span><span>${debtorsList().length}</span></div>
-    </div>
-
-    <div class="section-title">الدولار</div>
-    <div class="card">
-      <div class="sub-row" style="margin-top:0;"><span>الدولار الحالي</span><span>${fmtUSD(usdBalance())}</span></div>
-      <div class="sub-row"><span>إجمالي المشترى</span><span>${fmtUSD(S.usdPurchases.reduce((a,p)=>a+Number(p.amount_usd),0))}</span></div>
-      <div class="sub-row"><span>إجمالي الخارج (تكلفة المبيعات)</span><span>${fmtUSD(S.sales.reduce((a,s)=> s.cost_currency==='LYD'? a : a+Number(s.cost_usd||0)*Number(s.quantity),0))}</span></div>
-      <div class="sub-row"><span>متوسط تكلفة الدولار</span><span>${avgUsdCost()?fmtLYD(avgUsdCost())+'/$':'—'}</span></div>
-    </div>
-
-    <div class="section-title">تعويض رأس المال بالدولار</div>
-    <div class="card">
-      <div class="help" style="margin-top:0;">الربح المحاسبي صحيح دايمًا كسجل، لكن هذا يوضح كم يكلفك تعويض نفس كمية الدولار اللي بعتها بسعر الصرف الحالي.</div>
-      <div class="sub-row"><span>التكلفة الأصلية المسجلة</span><span>${fmtLYD(usdOriginalCostRecorded())}</span></div>
-      <div class="sub-row"><span>تكلفة تعويضها بالسعر الحالي</span><span>${fmtLYD(replenishmentCostAtCurrentRate())}</span></div>
-      <div class="sub-row"><span>الفرق</span><span class="${replenishmentGap()>0?'red':'green'}">${replenishmentGap()>=0?'+':''}${fmtLYD(replenishmentGap())}</span></div>
-      <div class="sub-row"><span>الربح المحاسبي (دولار + USDT)</span><span class="green">${fmtLYD(usdProfitRecorded())}</span></div>
-      <div class="sub-row"><span>الربح بعد تعويض رأس المال</span><span class="${adjustedUsdProfit()<0?'red':'green'}">${fmtLYD(adjustedUsdProfit())}</span></div>
-    </div>
-
-    <div class="section-title">الأرصدة</div>
-    <div class="card">
-      <div class="sub-row" style="margin-top:0;"><span>كاش</span><span>${fmtLYD(S.balances.cash)}</span></div>
-      <div class="sub-row"><span>بنك</span><span>${fmtLYD(S.balances.bank)}</span></div>
-      <div class="sub-row"><span>رصيد ليبيانا</span><span>${fmtUnits(S.balances.phone)} ≈ ${fmtLYD(phoneValue())}</span></div>
-      <div class="sub-row"><span>الإجمالي</span><span class="gold-text">${fmtLYD(lydTotal())}</span></div>
-    </div>
-
-    <div class="section-title">رصيد ليبيانا</div>
-    <div class="card tap" data-go="balanceSales">
-      <div class="sub-row" style="margin-top:0;"><span>المتوفر</span><span>${fmtUnits(S.balances.phone)} · ${fmtLYD(avgUnitCost()*100)} / 100</span></div>
-      <div class="sub-row"><span>ربح/خسارة البيع لوسطاء</span><span class="${totalBalanceSaleCommission()>0?'orange':'green'}">${fmtLYD(-totalBalanceSaleCommission())}</span></div>
-      <div class="sub-row"><span>مستحق على وسطاء</span><span class="red">${fmtLYD(totalBalanceSaleRemaining())}</span></div>
-    </div>
-
-    <div class="section-title">بيع USDT</div>
-    <div class="card">
-      <div class="sub-row" style="margin-top:0;"><span>إجمالي الكمية المباعة</span><span>${totalUsdtSoldQty()} USDT</span></div>
-      <div class="sub-row"><span>إجمالي الربح</span><span class="green">${fmtLYD(totalUsdtProfit())}</span></div>
-      <div class="sub-row"><span>مستحق على عملاء</span><span class="red">${fmtLYD(totalUsdtRemaining())}</span></div>
-    </div>
-
-    <div class="section-title">المصروفات والسحوبات</div>
-    <div class="card">
-      <div class="sub-row" style="margin-top:0;"><span>إجمالي الربح (كل المصادر)</span><span class="green">${fmtLYD(combinedProfitInRange(null))}</span></div>
-      <div class="sub-row"><span>مصروفات المتجر (بدون الرواتب)</span><span class="orange">-${fmtLYD(totalStoreExpenses()-totalSalaries(null))}</span></div>
-      <div class="sub-row tap" data-go="salaries"><span>الرواتب (هذا الشهر ${fmtLYD(totalSalaries(startOfMonth()))})</span><span class="orange">-${fmtLYD(totalSalaries(null))}</span></div>
-      <div class="sub-row" style="font-weight:700;color:var(--text);"><span>صافي الربح (بعد مصروفات المتجر)</span><span class="green">${fmtLYD(combinedProfitInRange(null)-totalStoreExpenses())}</span></div>
-      <div class="sub-row"><span>السحوبات الشخصية (ما تنقصش من الربح)</span><span>${fmtLYD(totalWithdrawals())}</span></div>
-    </div>
-  `;
-  c.querySelectorAll('[data-go]').forEach(el=> el.onclick = () => goToView(el.dataset.go));
-  { const pl = document.getElementById('pr-link'); if(pl) pl.onclick = () => goToView('photoReport'); }
-  c.querySelectorAll('.dc-link').forEach(el=> el.onclick = () => goToView('dayClose'));
-  c.querySelectorAll('.rs-face').forEach(el=> el.onclick = () => el.classList.toggle('show'));
-  c.querySelectorAll('#rep-range button').forEach(b=> b.onclick = () => { S.reportRange = b.dataset.r; viewReports(); });
+    <div class="card pf-cc"><div class="pf-ct"><b>${PF.met==='p'?'حركة الربح':'حركة الإيرادات'}</b><div class="pf-met"><button data-met="p" class="${PF.met==='p'?'on':''}">الربح</button><button data-met="r" class="${PF.met==='r'?'on':''}">الإيراد</button></div></div>
+      <div class="pf-read" id="pf-read">${pfRead(B,R)}</div><div id="pf-ch">${pfChart(B)}</div>
+      <div class="pf-lg">${srcs.map(x=>`<span><i style="background:${PF_SRC[x.k].c}"></i>${PF_SRC[x.k].t}</span>`).join('')}</div></div>
+    ${srcs.length?`<div class="section-title">من وين جا الربح؟</div><div class="card pf-src">
+      <div class="pf-stack">${srcs.filter(x=>x.p>0).map(x=>`<i style="width:${x.p/pos*100}%;background:${PF_SRC[x.k].c}"></i>`).join('')}</div>
+      ${srcs.map(x=>`<div class="pf-s tap" data-src="${x.k}"><span class="pf-ic" style="background:${PF_SRC[x.k].c}1f;color:${PF_SRC[x.k].c}">${PF_SRC[x.k].ic}</span><div><b>${PF_SRC[x.k].t}</b><small>${x.n} عملية · إيراد ${pfM(x.rev)}${x.k==='wd'?' · قبل نصيب الشريك':''}</small></div><div class="pf-v"><b class="${pfC(x.p)}">${pfM(x.p)}</b><small>${x.p>0?Math.round(x.p/pos*100)+'%':'خسارة'}</small></div></div>`).join('')}</div>`:''}
+    ${rb.n?`<div class="rb-home tap" data-go="rebuy"><span class="rb-ic">⟲</span><div class="rb-hm"><b>ربح الإرجاع</b><small>بالدولار، مستقل عن الإجمالي</small></div><div class="rb-hv"><b class="${rbC(rb.usd)}">${rbT(rb.usd)}</b><small>رجّعت ${fmtUSD(rb.q)}</small></div></div>`:''}
+    ${tips.length?`<div class="section-title">أرقام تهمك</div><div class="pf-tips">${tips.map(x=>`<div class="pf-tip"><span>${x[0]}</span><small>${x[1]}</small><b>${x[3]}</b><i>${x[2]}</i></div>`).join('')}</div>`:''}
+    ${cats.length?`<div class="section-title">ترتيب الأصناف</div><div class="seg pf-sort">${[['p','الأكثر ربحاً'],['n','الأكثر مبيعاً'],['m','أعلى هامش']].map(([k,l])=>`<button data-so="${k}" class="${PF.sort===k?'active':''}">${l}</button>`).join('')}</div>
+    <div class="card pf-cats">${N.map((x,i)=>`<div class="pf-c ${PF.open[x.k]?'open':''}"><div class="pf-ch2 tap" data-cat="${i}"><em>${i+1}</em>${brandLogo(x.logo,40)}<div class="pf-cm"><div><b>${LG_E(x.k)}</b><b class="${pfC(x.p)}">${pfM(x.p)}</b></div><div class="pf-bar"><i style="width:${Math.max(3,Math.abs(x.p)/mxc*100)}%;background:${x.p<0?'#C8102E':brandGrad(x.logo)}"></i></div><small>${x.n} عملية · إيراد ${pfM(x.rev)} · هامش ${x.rev>0?pfPct(x.p/x.rev*100):'—'}</small></div></div>
+      ${PF.open[x.k]?`<div class="pf-rows">${x.rows.slice(0,12).map(r=>`<div><span>${LG_E(r.nm)}<small>${r.n} عملية · ${pfM(r.rev)}</small></span><b class="${pfC(r.p)}">${pfM(r.p)}</b></div>`).join('')}<button class="pf-lnk" data-ops="${i}">عرض العمليات ›</button></div>`:''}</div>`).join('')}
+      ${cats.length>N.length?`<button class="pf-lnk" id="pf-all">عرض كل الأصناف (${cats.length})</button>`:''}</div>`:''}
+    <div class="section-title">من الربح للصافي</div><div class="card pf-net">
+      <div><span>إجمالي الربح</span><b class="${pfC(T.p)}">${pfM(T.p)}</b></div><div class="tap" data-go="expenses"><span>مصروفات المتجر</span><b class="${exp>0.005?'orange':''}">${pfM(-exp)}</b></div><div class="tap" data-go="salaries"><span>الرواتب</span><b class="${sal>0.005?'orange':''}">${pfM(-sal)}</b></div>
+      <div class="sum"><span>✨ صافي الربح</span><b class="${pfC(net)}">${pfM(net)}</b></div></div>
+    ${(()=>{ const h = revenueSplitHtml(revenueSplit(R.from, R.to)); return h?`<div class="section-title">وين وصلت فلوس المبيعات؟</div><div class="card pf-rs">${h}<div class="help">المنتجات وبيع USDT وبيع الرصيد. فلوس خدمة السحب في محفظتها.</div></div>`:''; })()}
+    <button class="pr-link" id="pr-link">🖼️ تقرير مصوّر جاهز للمشاركة</button>`;
+  const go = f => { f(); viewReports(); }, $$ = (q, f) => c.querySelectorAll(q).forEach(e=> e.onclick = ev => f(e, ev));
+  c.querySelectorAll('.hm-num').forEach(hmCountUp);
+  $$('[data-per]', e=>go(()=>{ PF.per = e.dataset.per; PF.off = 0; PF.sel = null; }));
+  $$('[data-cur]', e=>go(()=>{ PF.cur = e.dataset.cur; }));
+  $$('[data-met]', e=>go(()=>{ PF.met = e.dataset.met; }));
+  $$('[data-so]', e=>go(()=>{ PF.sort = e.dataset.so; }));
+  $$('#pf-prev', ()=>go(()=>{ PF.off--; PF.sel = null; }));
+  $$('#pf-next', ()=>go(()=>{ PF.off++; PF.sel = null; }));
+  $$('#pf-all', ()=>go(()=>{ PF.all = true; }));
+  $$('[data-go]', e=>goToView(e.dataset.go));
+  $$('#pr-link', ()=>goToView('photoReport'));
+  $$('.rs-face', e=>e.classList.toggle('show'));
+  $$('[data-src]', e=>pfOps(PF_SRC[e.dataset.src].t, L.filter(x=>x.src===e.dataset.src)));
+  $$('[data-cat]', e=>go(()=>{ const k = N[+e.dataset.cat].k; PF.open[k] = !PF.open[k]; }));
+  $$('[data-ops]', e=>{ const x = N[+e.dataset.ops]; pfOps(LG_E(x.k), L.filter(y=> y.src===x.src && (x.src!=='prod' || y.cat===x.k))); });
+  const day = () => $$('[data-day]', e=>{ const d = e.dataset.day; go(()=>{ PF.per = 'day'; PF.off = pfDays(todayISO(), d)-1; PF.sel = null; }); window.scrollTo(0,0); });
+  $$('.pf-b', e=>{ PF.sel = +e.dataset.i; c.querySelectorAll('.pf-b').forEach(x=>x.classList.toggle('on', x===e)); document.getElementById('pf-read').innerHTML = pfRead(B,R); day(); });
+  day();
 }
 
 /* ================= LEDGER ================= */
