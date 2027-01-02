@@ -681,7 +681,7 @@ body::before{animation:hmAur 18s ease-in-out infinite alternate;}
 /* BUILD 97: أسفل الرئيسية بنفس روح البطاقة */
 .rb-home{display:flex;align-items:center;gap:12px;padding:13px 15px;border-radius:18px;margin-bottom:14px;cursor:pointer;background:#fff;border:1px solid var(--border);box-shadow:0 6px 18px rgba(92,7,21,.07);}
 .rb-ic{width:40px;height:40px;border-radius:13px;display:grid;place-items:center;font-size:21px;font-weight:900;color:#F1CF86;background:linear-gradient(140deg,#7D1127,#5C0715);flex-shrink:0;}
-.rb-hm,.rb-m{flex:1;min-width:0;} .rb-hm b,.rb-m b{display:block;font-size:14px;color:var(--text);} .rb-hm small,.rb-m small,.rb-hv small,.rb-v small{display:block;font-size:11.5px;color:var(--sub);margin-top:2px;} .rb-hv,.rb-v{text-align:left;white-space:nowrap;} .rb-hv b{font-size:16px;font-weight:900;} .rb-v b{font-size:14px;} .rb-v small{direction:ltr;}
+.rb-hm,.rb-m{flex:1;min-width:0;} .rb-hm b,.rb-m b{display:block;font-size:14px;color:var(--text);} .rb-hm small,.rb-m small,.rb-hv small,.rb-v small{display:block;font-size:11.5px;color:var(--sub);margin-top:2px;} .rb-hv,.rb-v{text-align:left;white-space:nowrap;} .rb-hv b{font-size:16px;font-weight:900;} .rb-v b{font-size:14px;} 
 .rb-tot{display:flex;justify-content:center;align-items:baseline;gap:8px;margin:4px 0;} .rb-tot span{font-size:40px;font-weight:900;direction:ltr;font-variant-numeric:tabular-nums;} .rb-tot em{font-style:normal;font-weight:800;font-size:15px;color:#F1CF86;} .rb-sub{font-size:13px;color:#E9CDBF;margin-bottom:10px;}
 .rb-nt{display:flex;justify-content:space-between;gap:12px;} .rb-nt small{display:block;font-size:12px;color:var(--sub);} .rb-nt b{font-size:21px;font-weight:900;} .rb-nt>div+div{text-align:left;}
 .rb-now.ok{border-color:rgba(27,127,69,.45);} .rb-now.bad{border-color:rgba(200,16,46,.4);}
@@ -690,7 +690,7 @@ body::before{animation:hmAur 18s ease-in-out infinite alternate;}
 .rb-done{text-align:center;color:var(--green);font-weight:800;}
 .rb-bars{display:flex;gap:5px;align-items:flex-start;} .rb-bars>div{flex:1;text-align:center;} .rb-bars span{display:flex;align-items:flex-end;} .rb-bars span.dn{align-items:flex-start;} .rb-bars i{display:block;width:100%;border-radius:5px;background:#EADCC6;} .rb-bars i.g{background:linear-gradient(180deg,#2FA463,#1B7F45);} .rb-bars i.r{background:#C8102E;} .rb-bars small{display:block;font-size:10px;color:var(--sub);margin-top:5px;}
 .rb-row{display:flex;align-items:center;gap:11px;padding:11px 0;border-bottom:1px solid var(--border);} .rb-row:last-child{border-bottom:0;} .rb-dot{width:32px;height:32px;border-radius:10px;display:grid;place-items:center;font-size:12px;color:#1B7F45;background:rgba(27,127,69,.12);flex-shrink:0;} .rb-dot.r{color:#C8102E;background:rgba(200,16,46,.1);} .rb-m em{font-style:normal;font-size:10.5px;color:#A35B00;background:#F8E7C4;border-radius:7px;padding:2px 6px;white-space:nowrap;}
-.rb-big{text-align:center;} .rb-big div{font-size:32px;font-weight:900;} .rb-big span{color:var(--sub);font-size:13px;display:inline-block;direction:ltr;} .rb-s{display:block;font-size:11px;opacity:.75;} .rb-pv{margin-top:12px;padding:10px 13px;border-radius:13px;background:#FBF1E0;border:1px solid var(--border);display:flex;justify-content:space-between;font-size:13px;}
+.rb-big{text-align:center;} .rb-big div{font-size:32px;font-weight:900;} .rb-big span{color:var(--sub);font-size:13px;display:inline-block;} .rb-s{display:block;font-size:11px;opacity:.75;} .rb-pv{margin-top:12px;padding:10px 13px;border-radius:13px;background:#FBF1E0;border:1px solid var(--border);display:flex;justify-content:space-between;font-size:13px;}
 .hm-dc{position:relative;border-radius:18px;padding:12px 14px 10px;margin-bottom:14px;cursor:pointer;overflow:hidden;
   background:linear-gradient(135deg,rgba(200,140,30,0.14),rgba(255,255,255,0.9) 60%);border:1px solid rgba(200,140,30,0.35);box-shadow:0 0 24px rgba(92,7,21,0.015) inset;}
 .hm-dc-t{display:flex;align-items:center;gap:8px;font-size:13px;} .hm-dc-t b{color:var(--orange);} .hm-dc-t em{font-style:normal;color:var(--orange);opacity:.8;margin-inline-start:auto;font-weight:700;}
@@ -869,7 +869,7 @@ function openSetupGuide(){
 }
 
 /* ================= BOOTSTRAP ================= */
-const APP_BUILD = 'SOLIX_FINANCE_BUILD_122';
+const APP_BUILD = 'SOLIX_FINANCE_BUILD_123';
 console.log(APP_BUILD);
 
 function cleanStr(s){ return (s||'').replace(/[^\x20-\x7E]/g, '').trim().replace(/\/+$/,''); }
@@ -3496,7 +3496,7 @@ function drawerSections(){
       {v:'siteOrders', icon:ic('🛒','linear-gradient(140deg,#8C1730,#3B0764)'), t:'طلبات الموقع', s:(()=>{ const n = typeof soCount==='function' ? soCount() : 0; return n? n+' بانتظار التسجيل' : '✓ لا يوجد'; })(), badge:(typeof soCount==='function'?soCount():0)},
       {v:'products', icon:ic('📦','linear-gradient(140deg,#A57A2A,#2E1065)'), t:'المنتجات', s:S.products.filter(p=>p.active).length+' فئة'},
       {v:'dayClose', icon:ic('⟲','linear-gradient(140deg,#5C0715,#A57A2A)'), t:'إقفال اليوم', s:(()=>{ const x=dayCloseData(todayISO()); return x.missing>=0.01?'باقي '+fmtUSD(x.missing):'✓ مقفل'; })()},
-      {v:'rebuy', icon:ic('💵','linear-gradient(140deg,#1B7F45,#125a30)'), t:'ربح الإرجاع', s:(()=>{ const x=rbSum(yClamp(startOfMonth())); return x.n?'الشهر '+rbS(x.lyd):'فرق شراء الدولار'; })()},
+      {v:'rebuy', icon:ic('💵','linear-gradient(140deg,#1B7F45,#125a30)'), t:'ربح الإرجاع', s:(()=>{ const x=rbSum(yClamp(startOfMonth())); return x.n?'الشهر '+rbT(x.usd):'فرق شراء الدولار'; })()},
       {v:'debts', icon:ic('🧾','linear-gradient(140deg,#C8102E,#7A0A22)'), t:'الديون', s:fmtLYD(totalDebtRemaining()), cls: totalDebtRemaining()>0?'red':''},
       {v:'withdraw', icon:ic('💸','linear-gradient(140deg,#C8102E,#7A1F4A)'), t:'خدمة السحب', s:(typeof wdSummary==='function'?wdSummary():'')},
       {v:'expenses', icon:ic('🛍️','linear-gradient(140deg,#A35B00,#7A4A00)'), t:'المصروفات', s:fmtLYD(monthExp)+' هذا الشهر'},
@@ -3826,7 +3826,7 @@ function openQuickBuyUsdt(o){
     const r2 = n => Math.round(n*100)/100;
     const rateEl = $('qb-rate');
     const rbInfo = () => { const el = $('qb-rb'); if(!el) return; const k = rbPreview($('qb-date').value, numVal('qb-usd'), numVal('qb-lyd')); el.classList.toggle('hide', !k);
-      if(k) el.innerHTML = `<span>⟲ ربح الإرجاع</span><b class="${rbC(k.gain)}">${rbS(k.gain)}</b>`; return k; };
+      if(k) el.innerHTML = `<span>⟲ ربح الإرجاع</span><b class="${rbC(k.gu)}">${rbT(k.gu)}</b>`; return k; };
     const info = () => {
       rbInfo();
       const r = numVal('qb-rate'), p = $('qb-pin');
@@ -3863,7 +3863,7 @@ function openQuickBuyUsdt(o){
       const { error } = await supa.rpc('fn_buy_usd', {p_amount_usd:u, p_rate:r, p_total_paid_lyd:l, p_source_account:acc, p_purchase_date:$('qb-date').value, p_note:$('qb-note').value.trim()||null});
       if(error){ $('qb-save').disabled = false; modalErr(error.message); return; }
       try{ localStorage.setItem('sx_p2p_rate', String(r)); localStorage.setItem('sx_p2p_acc', acc); }catch(e){}
-      closeModal(); await refresh(); if(rbk && Math.abs(rbk.gain)>0.005) toast('⟲ ربح الإرجاع '+rbS(rbk.gain));
+      closeModal(); await refresh(); if(rbk && Math.abs(rbk.gain)>0.005) toast('⟲ ربح الإرجاع '+(rbk.gu>0?'+':'−')+Math.abs(rbk.gu).toFixed(2)+' USDT');
     };
   });
 }
@@ -8049,7 +8049,7 @@ function viewReports(){
         ${usdtList.length?`<div class="sub-row"><span>ربح USDT</span><span class="green">${fmtLYD(usdtProfit)}</span></div>`:''}
         ${Math.abs(commission)>0.005?`<div class="sub-row"><span>بيع رصيد لوسطاء</span><span class="${commission>0?'orange':'green'}">${commission>0?'-':'+'}${fmtLYD(Math.abs(commission))}</span></div>`:''}
         <div class="sub-row" style="font-weight:700;color:var(--text);"><span>إجمالي الربح ${realP===null?'':'(على المتوسط)'}</span><span class="green">${fmtLYD(totalProfit)}</span></div>
-        ${(()=>{ const k = rbSum(from); return k.n ? `<div class="sub-row"><span>⟲ ربح الإرجاع <small>(مستقل)</small></span><span class="${rbC(k.lyd)}">${rbS(k.lyd)}</span></div>` : ''; })()}
+        ${(()=>{ const k = rbSum(from); return k.n ? `<div class="sub-row"><span>⟲ ربح الإرجاع <small>(مستقل)</small></span><span class="${rbC(k.usd)}">${rbT(k.usd)}</span></div>` : ''; })()}
         ${realP===null?'':`<div class="sub-row" style="font-weight:800;color:var(--text);"><span>✨ الربح الفعلي (بسعر الإرجاع)</span><span class="${realP<0?'red':'green'}">${fmtLYD(realP)}</span></div>`}
         ${(()=>{ const cv = convertedInRange(from, null); return cv.usd>0.005?`<div class="sub-row"><span>💎 منها ربح محوّل لدولار</span><span class="cy">${fmtUSD(cv.usd)} · ${fmtLYD(cv.lyd)}</span></div>`:''; })()}
         ${from===todayISO()?`<button class="dc-link" data-go="dayClose">⟲ إقفال اليوم وإرجاع USDT</button>`:''}
@@ -8678,16 +8678,17 @@ function rbPreview(d, q, lyd){
   return rbState([{id:'_new', amount_usd:q, total_paid_lyd:lyd, purchase_date:d, created_at:'9999'}]).rows.find(r=>r.id==='_new') || null;
 }
 const rbS = v => { const r = Math.round(v*100)/100; return (r>0?'+':r<0?'−':'')+fmtLYD(Math.abs(r)); };
-const rbT = v => { const r = Math.round(v*100)/100; return (r>0?'+':'')+fmtT(r||0); };
+/* BUILD 123: الأساس بالدولار (اللي رجع دولار)، والدينار للتوضيح بس. ربح الدولار = الدينار اللي توفّر ÷ سعر الشراء الجديد */
+const rbT = v => { const r = Math.round(v*100)/100; return `<bdi dir="ltr">${r>0?'+':r<0?'−':''}${Math.abs(r).toFixed(2)} USDT</bdi>`; };
 const rbC = v => v<-0.005 ? 'red' : v>0.005 ? 'green' : '';
 function rbHomeHtml(){
   const t = todayISO(), a = rbSum(t, t), b = rbSum(yClamp(startOfMonth())), o = rbState().owe;
   if(!b.n && o.q<0.01) return '';
   return `<div class="rb-home" data-go="rebuy"><span class="rb-ic">⟲</span><div class="rb-hm"><b>ربح الإرجاع</b><small>${o.q>=0.01?'باقي ترجّع '+fmtUSD(o.q):'✓ رجّعت كل اللي انصرف'}</small></div>
-    <div class="rb-hv"><b class="${rbC(b.lyd)}">${rbS(b.lyd)}</b><small>${a.n?'اليوم '+rbS(a.lyd):'هذا الشهر'}</small></div></div>`;
+    <div class="rb-hv"><b class="${rbC(b.usd)}">${rbT(b.usd)}</b><small>${a.n?'اليوم '+rbT(a.usd):'هذا الشهر'}</small></div></div>`;
 }
 function rbBars(){
-  const t = todayISO(), L = []; for(let i=13;i>=0;i--){ const d = dcShift(t,-i); L.push({d, v:rbSum(d,d).lyd}); }
+  const t = todayISO(), L = []; for(let i=13;i>=0;i--){ const d = dcShift(t,-i); L.push({d, v:rbSum(d,d).usd}); }
   const mx = Math.max(...L.map(x=>Math.abs(x.v))); if(!(mx>0.005)) return '';
   const neg = L.some(x=>x.v<-0.005), H = neg ? 44 : 78;
   return `<div class="section-title">آخر 14 يوم</div><div class="card"><div class="rb-bars">${L.map(x=>{ const h = Math.abs(x.v)>0.005 ? Math.max(4, Math.abs(x.v)/mx*H) : 2;
@@ -8696,38 +8697,39 @@ function rbBars(){
 function rbRowHtml(r, best){
   return `<div class="rb-row tap" data-rb="${r.id}"><span class="rb-dot ${r.gain<-0.005?'r':''}">${r.gain<-0.005?'▼':'▲'}</span>
     <div class="rb-m"><b>رجّعت ${fmtUSD(r.ret)}${best?' <em>🏆 الأفضل</em>':''}</b><small>${dcDayName(r.d)} ${r.d.slice(5)} · من <bdi>${r.avgOld.toFixed(3)}</bdi> إلى <bdi>${r.rate.toFixed(3)}</bdi></small></div>
-    <div class="rb-v"><b class="${rbC(r.gain)}">${rbS(r.gain)}</b><small>${rbT(r.gu)}</small></div></div>`;
+    <div class="rb-v"><b class="${rbC(r.gu)}">${rbT(r.gu)}</b><small>${rbS(r.gain)}</small></div></div>`;
 }
 function rbDetail(id){
   const r = rbState().rows.find(x=>x.id===id); if(!r) return;
   const nm = o => o.kind==='sale' ? saleLabel(o.ref) : o.kind==='usdt' ? 'بيع '+o.ref.quantity_usdt+' USDT' : 'مصروف: '+(o.ref.category||o.ref.note||'منتج');
-  openModal('تفاصيل الإرجاع', `<div class="card rb-big"><small>ربح الإرجاع</small><div class="${rbC(r.gain)}">${rbS(r.gain)}</div><span>${rbT(r.gu)}</span></div>
+  openModal('تفاصيل الإرجاع', `<div class="card rb-big"><small>ربح الإرجاع</small><div class="${rbC(r.gu)}">${rbT(r.gu)}</div><span>${rbS(r.gain)}</span></div>
     <div class="card"><div class="sub-row" style="margin-top:0;"><span>الكمية اللي رجعت</span><b>${fmtUSD(r.ret)}</b></div>
       <div class="sub-row"><span>تكلفتها القديمة (${r.avgOld.toFixed(3)})</span><b>${fmtLYD(r.old)}</b></div>
       <div class="sub-row"><span>دفعت فيها الآن (${r.rate.toFixed(3)})</span><b>${fmtLYD(r.ret*r.rate)}</b></div>
-      ${r.extra>0.01?`<div class="sub-row"><span>زيادة على المطلوب (كبّرت رأس مالك)</span><b class="cy">${fmtUSD(r.extra)}</b></div>`:''}</div>
-    <div class="section-title">بدل إيش رجعت؟</div><div class="card">${r.items.slice(0,40).map((x,i)=>`<div class="sub-row" ${i?'':'style="margin-top:0;"'}><span>${nm(x.o)}<small class="rb-s">${x.o.d} · ${fmtUSD(x.q)} بتكلفة ${x.u.toFixed(3)}</small></span><b class="${rbC(x.g)}">${rbS(x.g)}</b></div>`).join('')}${r.items.length>40?`<div class="help">و${r.items.length-40} عملية أخرى</div>`:''}</div>`);
+      <div class="sub-row"><span>بنفس التكلفة القديمة تجيب</span><b>${fmtUSD(r.ret+r.gu)}</b></div></div>
+    ${r.gu>0.01?`<div class="card"><div class="sub-row" style="margin-top:0;"><span>✅ اشتريته دولار فعلاً</span><b class="green">${fmtUSD(Math.min(r.gu, r.extra))}</b></div>${r.gu-r.extra>0.01?`<div class="sub-row"><span>⏳ لسه دينار عندك</span><b class="orange">${fmtLYD((r.gu-r.extra)*r.rate)}</b></div><div class="help">يولّي دولار لما تشتري بيه.</div>`:''}</div>`:''}
+    <div class="section-title">بدل إيش رجعت؟</div><div class="card">${r.items.slice(0,40).map((x,i)=>`<div class="sub-row" ${i?'':'style="margin-top:0;"'}><span>${nm(x.o)}<small class="rb-s">${x.o.d} · ${fmtUSD(x.q)} بتكلفة ${x.u.toFixed(3)}</small></span><b class="${rbC(x.g)}">${rbT(x.g/r.rate)}</b></div>`).join('')}${r.items.length>40?`<div class="help">و${r.items.length-40} عملية أخرى</div>`:''}</div>`);
 }
 function viewRebuy(){
   const c = document.getElementById('content'), t = todayISO(), V = rbState(), o = V.owe, mk = wdP2P();
-  const m = rbSum(yClamp(startOfMonth())), d = rbSum(t, t), all = rbSum(S.YS||null), bestV = Math.max(0, ...V.rows.map(r=>r.gain));
+  const m = rbSum(yClamp(startOfMonth())), d = rbSum(t, t), all = rbSum(S.YS||null), bestV = Math.max(0, ...V.rows.map(r=>r.gu));
   const g = mk && o.u ? o.q*(o.u-mk) : 0, span = o.u && mk ? Math.max(0.15, Math.abs(o.u-mk)*1.6) : 1, pos = v => Math.max(4, Math.min(96, 50+(v-o.u)/span*50));
   const N = S.rbMore ? V.rows : V.rows.slice(0,15);
   c.innerHTML = `
     <div class="card nw-hero rb-hero"><small>ربح الإرجاع · هذا الشهر</small>
-      <div class="rb-tot ${rbC(m.lyd)}"><span class="hm-num" data-to="${Math.abs(m.lyd)}" data-dec="2" data-pre="${m.lyd>0.005?'+':m.lyd<-0.005?'−':''}">0.00</span><em>د.ل</em></div>
-      <div class="rb-sub"><bdi dir="ltr">${rbT(m.usd)}</bdi> · رجّعت ${fmtUSD(m.q)}</div>
-      <div class="nw-chips"><div class="nw-chip"><small>اليوم</small><b class="${rbC(d.lyd)}">${rbS(d.lyd)}</b></div><div class="nw-chip"><small>${S.YS?'منذ الجرد':'الإجمالي'}</small><b class="${rbC(all.lyd)}">${rbS(all.lyd)}</b></div></div></div>
+      <div class="rb-tot ${rbC(m.usd)}" dir="ltr"><span class="hm-num" data-to="${Math.abs(m.usd)}" data-dec="2" data-pre="${m.usd>0.005?'+':m.usd<-0.005?'−':''}">0.00</span><em>USDT</em></div>
+      <div class="rb-sub">≈ ${rbS(m.lyd)} · رجّعت ${fmtUSD(m.q)}</div>
+      <div class="nw-chips"><div class="nw-chip"><small>اليوم</small><b class="${rbC(d.usd)}">${rbT(d.usd)}</b></div><div class="nw-chip"><small>${S.YS?'منذ الجرد':'الإجمالي'}</small><b class="${rbC(all.usd)}">${rbT(all.usd)}</b></div></div></div>
     ${o.q>=0.01 ? `<div class="card rb-now ${g>0.005?'ok':g<-0.005?'bad':''}">
-      <div class="rb-nt"><div><small>باقي ترجّعه</small><b>${fmtUSD(o.q)}</b></div>${mk&&o.u?`<div><small>لو شريت الآن بـ ${mk.toFixed(3)}</small><b class="${rbC(g)}">${rbS(g)}</b></div>`:''}</div>
+      <div class="rb-nt"><div><small>باقي ترجّعه</small><b>${fmtUSD(o.q)}</b></div>${mk&&o.u?`<div><small>لو شريت الآن بـ ${mk.toFixed(3)}</small><b class="${rbC(g)}">${rbT(g/mk)}</b></div>`:''}</div>
       ${mk&&o.u?`<div class="rb-gauge"><i style="left:${pos(mk)}%"></i><u></u></div><div class="rb-gl"><span>أرخص = ربح</span><b>التعادل ${o.u.toFixed(3)}</b><span>أغلى = خسارة</span></div>`:!mk?'<div class="help">ما وصل سعر السوق الآن.</div>':''}
       <button class="primary" id="rb-buy">⟲ رجّع الآن</button></div>`
     : `<div class="card rb-done">✓ رجّعت كل اللي انصرف من رأس مالك</div>`}
     ${rbBars()}
     <div class="section-title">عمليات الإرجاع</div>
-    <div class="card rb-list">${N.length?N.map(r=>rbRowHtml(r, V.rows.length>1 && r.gain===bestV && bestV>0.005)).join(''):'<div class="empty">ما فيه إرجاع لسه.<br>أول ما تشتري USDT بدل اللي بعته، ينحسب هنا.</div>'}</div>
+    <div class="card rb-list">${N.length?N.map(r=>rbRowHtml(r, V.rows.length>1 && r.gu===bestV && bestV>0.005)).join(''):'<div class="empty">ما فيه إرجاع لسه.<br>أول ما تشتري USDT بدل اللي بعته، ينحسب هنا.</div>'}</div>
     ${V.rows.length>N.length?`<button class="secondary" id="rb-more" style="width:100%">عرض الكل (${V.rows.length})</button>`:''}
-    <details class="adv-set"><summary>❔ كيف ينحسب؟</summary><div class="card"><div class="help">بعت دولار تكلفته عليك 11.47 ورجّعته بـ 11.28؟ وفّرت 0.19 د.ل في كل دولار. هذا ربح الإرجاع.</div>
+    <details class="adv-set"><summary>❔ كيف ينحسب؟</summary><div class="card"><div class="help">بعت دولار تكلفته عليك 11.47 ورجّعته بـ 11.28؟ بنفس الدينار تجيب دولار أكثر. الزيادة بالدولار هي ربح الإرجاع.</div>
       <div class="help" style="margin-top:8px;">ما ينجمع على ربح المبيعات: الشراء الأرخص ينزّل متوسطك، وبيعاتك الجاية يبان ربحها أكبر لحالها.</div></div></details>`;
   c.querySelectorAll('.hm-num').forEach(hmCountUp);
   c.querySelectorAll('[data-rb]').forEach(e=> e.onclick = () => rbDetail(e.dataset.rb));
