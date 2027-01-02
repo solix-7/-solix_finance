@@ -691,21 +691,30 @@ body::before{animation:hmAur 18s ease-in-out infinite alternate;}
 .rb-bars{direction:ltr;display:flex;gap:5px;align-items:flex-start;} .rb-bars>div{flex:1;text-align:center;} .rb-bars span{display:flex;align-items:flex-end;} .rb-bars span.dn{align-items:flex-start;} .rb-bars i{display:block;width:100%;border-radius:5px;background:#EADCC6;} .rb-bars i.g{background:linear-gradient(180deg,#2FA463,#1B7F45);} .rb-bars i.r{background:#C8102E;} .rb-bars small{display:block;font-size:10px;color:var(--sub);margin-top:5px;}
 .rb-row{display:flex;align-items:center;gap:11px;padding:11px 0;border-bottom:1px solid var(--border);} .rb-row:last-child{border-bottom:0;} .rb-dot{width:32px;height:32px;border-radius:10px;display:grid;place-items:center;font-size:12px;color:#1B7F45;background:rgba(27,127,69,.12);flex-shrink:0;} .rb-dot.r{color:#C8102E;background:rgba(200,16,46,.1);} .rb-m em{font-style:normal;font-size:10.5px;color:#A35B00;background:#F8E7C4;border-radius:7px;padding:2px 6px;white-space:nowrap;}
 .rb-big{text-align:center;} .rb-big div{font-size:32px;font-weight:900;} .rb-big span{color:var(--sub);font-size:13px;display:inline-block;} .rb-s{display:block;font-size:11px;opacity:.75;} .rb-pv{margin-top:12px;padding:10px 13px;border-radius:13px;background:#FBF1E0;border:1px solid var(--border);display:flex;justify-content:space-between;font-size:13px;}
-.pf-per{margin-bottom:10px;} .pf-nav{display:flex;align-items:center;justify-content:space-between;margin:0 2px 12px;} .pf-nav b{font-size:17px;font-weight:900;} .pf-nav button{width:44px;height:40px;border-radius:13px;border:1px solid var(--border);background:#fff;color:#5C0715;font-size:24px;line-height:1;font-weight:700;} .pf-nav button:disabled{opacity:.3;}
-.pf-hero{padding:18px 16px 14px;text-align:start!important;} .pf-ht,.pf-ct{display:flex;justify-content:space-between;align-items:center;} .pf-ht small{font-size:13.5px;color:#E9CDBF;}
-.pf-cur,.pf-met{display:flex;gap:2px;border-radius:11px;padding:3px;background:rgba(255,255,255,.1);} .pf-cur button,.pf-met button{border:0;background:none;color:#E9CDBF;font-weight:800;font-size:12.5px;padding:6px 13px;border-radius:9px;font-family:inherit;} .pf-cur button.on{background:#F1CF86;color:#5C0715;} .pf-met{background:#FBF1E0;} .pf-met button{color:var(--sub);} .pf-met button.on{background:#5C0715;color:#F1CF86;}
-.pf-big{display:flex;align-items:baseline;justify-content:center;gap:9px;margin:10px 0 2px;} .pf-big span{font-size:46px;font-weight:900;line-height:1.15;letter-spacing:-1px;font-variant-numeric:tabular-nums;color:#fff;} .pf-big.red span{color:#FF9DAC;} .pf-big em{font-style:normal;color:#F1CF86;font-weight:900;font-size:16px;}
-.pf-dl{text-align:center;font-size:12.5px;color:#E9CDBF;min-height:24px;margin-bottom:12px;} .pf-dl span{display:inline-block;border-radius:9px;padding:2px 9px;font-weight:900;direction:ltr;} .pf-dl .up{background:rgba(127,227,166,.18);color:#7FE3A6;} .pf-dl .down{background:rgba(255,157,172,.18);color:#FF9DAC;}
-.pf-k3{display:grid;grid-template-columns:repeat(3,1fr);gap:7px;} .pf-k3>div{text-align:center;border-radius:13px;padding:9px 4px;background:#FBF1E0;} .pf-hero .pf-k3>div{background:rgba(255,255,255,.09);} .pf-k3 small{display:block;font-size:11px;color:var(--sub);margin-bottom:2px;} .pf-k3 b{font-size:14.5px;font-weight:900;white-space:nowrap;}
-.pf-ct>b{font-size:15px;} .pf-read{min-height:46px;display:flex;align-items:center;gap:10px;margin:10px 0 8px;padding:7px 11px;border-radius:12px;background:#FBF1E0;font-size:12.5px;color:var(--sub);} .pf-read>div{flex:1;} .pf-read>div b{display:block;color:var(--text);font-size:13px;} .pf-read small{font-size:11.5px;} .pf-read>b{font-size:15px;font-weight:900;} .pf-read button{border:0;background:#5C0715;color:#F1CF86;border-radius:9px;padding:6px 10px;font-weight:800;font-family:inherit;font-size:12px;}
-.pf-ch{display:flex;direction:ltr;gap:8px;align-items:flex-start;} .pf-ch.thin{gap:2px;} .pf-b{flex:1;min-width:0;cursor:pointer;text-align:center;border-radius:8px;padding-top:4px;} .pf-b.on{background:rgba(217,164,65,.22);} .pf-b.fu{opacity:.35;} .pf-b span{display:flex;flex-direction:column-reverse;border-bottom:1.5px solid #EADCC6;transform-origin:bottom;animation:pfUp .5s cubic-bezier(.2,.8,.3,1) both;} .pf-b span.dn{flex-direction:column;border:0;animation:none;opacity:.55;} .pf-b i{display:block;flex-shrink:0;width:min(78%,30px);margin:0 auto;min-height:2px;} .pf-b span:not(.dn) i:last-child{border-radius:5px 5px 0 0;} .pf-b small{display:block;font-size:10px;color:var(--sub);height:18px;margin-top:5px;white-space:nowrap;overflow:visible;} @keyframes pfUp{from{transform:scaleY(0)}to{transform:none}} @media(prefers-reduced-motion:reduce){.pf-b span{animation:none}}
-.pf-lg{display:flex;flex-wrap:wrap;gap:6px 14px;justify-content:center;font-size:11.5px;color:var(--sub);margin-top:6px;} .pf-lg i{display:inline-block;width:9px;height:9px;border-radius:3px;margin-inline-end:5px;}
-.pf-stack{display:flex;height:12px;border-radius:12px;overflow:hidden;gap:2px;margin-bottom:6px;} .pf-s{display:flex;align-items:center;gap:11px;padding:11px 0;border-bottom:1px solid var(--border);} .pf-s:last-child{border:0;padding-bottom:0;} .pf-ic{width:40px;height:40px;border-radius:13px;display:grid;place-items:center;font-size:19px;font-weight:900;flex-shrink:0;} .pf-s>div:nth-child(2){flex:1;min-width:0;} .pf-s b{display:block;font-size:14px;} .pf-s small{font-size:11.5px;color:var(--sub);} .pf-v{text-align:left;white-space:nowrap;} .pf-v b{font-size:15.5px;font-weight:900;}
-.pf-tips{display:grid;grid-template-columns:1fr 1fr;gap:10px;margin-bottom:14px;} .pf-tip{background:#fff;border:1px solid var(--border);border-radius:17px;padding:12px 13px;box-shadow:0 6px 18px rgba(92,7,21,.05);} .pf-tip:last-child:nth-child(odd){grid-column:1/-1;} .pf-tip>span{font-size:18px;} .pf-tip small{font-size:11.5px;color:var(--sub);margin-inline-start:5px;} .pf-tip b{display:block;font-size:17px;font-weight:900;margin-top:4px;} .pf-tip i{font-style:normal;font-size:11.5px;color:var(--sub);}
-.pf-cats{padding:4px 14px;} .pf-c{border-bottom:1px solid var(--border);} .pf-c:last-of-type{border:0;} .pf-ch2{display:flex;align-items:center;gap:10px;padding:12px 0;} .pf-ch2>em{font-style:normal;font-weight:900;color:#A57A2A;width:15px;text-align:center;font-size:13px;} .pf-cm{flex:1;min-width:0;} .pf-cm>div:first-child{display:flex;justify-content:space-between;gap:8px;font-size:14px;} .pf-cm small{font-size:11px;color:var(--sub);} .pf-bar{height:6px;border-radius:6px;background:#F4EAD9;margin:6px 0 4px;overflow:hidden;} .pf-bar i{display:block;height:100%;border-radius:6px;}
-.pf-rows{background:#FBF1E0;border-radius:13px;padding:4px 12px;margin-bottom:12px;} .pf-rows>div{display:flex;justify-content:space-between;align-items:center;gap:10px;padding:8px 0;border-bottom:1px solid var(--border);font-size:13px;} .pf-rows span small{display:block;color:var(--sub);font-size:11px;} .pf-rows b{white-space:nowrap;} .pf-lnk{display:block;width:100%;border:0;background:none;color:#8C1730;font-weight:800;font-family:inherit;font-size:13px;padding:11px 0;}
-.pf-net>div{display:flex;justify-content:space-between;padding:8px 0;font-size:14px;} .pf-net .sum{border-top:1.5px solid var(--border);margin-top:5px;padding-top:12px;font-weight:900;font-size:16px;} .pf-rs .rs-wrap{margin:0;} .pf-rs .help{margin-top:10px;}
-.pf-op{display:flex;align-items:center;gap:10px;padding:10px 0;border-bottom:1px solid var(--border);} .pf-op:last-child{border:0;} .pf-op>div{flex:1;min-width:0;} .pf-op b{display:block;font-size:13px;} .pf-op small{font-size:11px;color:var(--sub);} .pf-op em{font-style:normal;font-weight:900;font-size:13.5px;white-space:nowrap;}
+.pf-k3{display:grid;grid-template-columns:repeat(3,1fr);gap:7px;} .pf-k3>div{text-align:center;border-radius:13px;padding:9px 4px;background:#FBF1E0;} .pf-k3>div{background:rgba(255,255,255,.09);} .pf-k3 small{display:block;font-size:11px;color:var(--sub);margin-bottom:2px;} .pf-k3 b{font-size:14.5px;font-weight:900;white-space:nowrap;} .pf-rs .rs-wrap{margin:0;} .pf-rs .help{margin-top:10px;} .pf-op{display:flex;align-items:center;gap:10px;padding:10px 0;border-bottom:1px solid var(--border);} .pf-op:last-child{border:0;} .pf-op>div{flex:1;min-width:0;} .pf-op b{display:block;font-size:13px;} .pf-op small{font-size:11px;color:var(--sub);} .pf-op em{font-style:normal;font-weight:900;font-size:13.5px;white-space:nowrap;}
+.pf-hero2{margin:-14px -14px 0;padding:10px 0 20px;color:#FCF5E8;background:radial-gradient(120% 70% at 85% 30%,#8A1630 0,transparent 62%),linear-gradient(180deg,#5C0715,#6B0C1E 60%,#4A0410);border-radius:0 0 30px 30px;user-select:none;-webkit-user-select:none;}
+.pf-hero2 button{border:0;font-family:inherit;color:#E9CDBF;background:none;cursor:pointer;} .pf-hero2 button:focus-visible,#pf-body button:focus-visible{outline:2px solid #F1CF86;outline-offset:2px;}
+.pf-row{display:flex;align-items:center;justify-content:space-between;padding:0 12px;} .pf-row b{font-size:15px;font-weight:700;} .pf-row button{width:44px;height:44px;font-size:28px;line-height:1;} .pf-row button:disabled{opacity:.22;}
+.pf-cap{display:flex;justify-content:space-between;align-items:center;padding:8px 18px 0;font-size:14px;color:#E9CDBF;min-height:42px;} .pf-sw{display:flex;border-radius:20px;background:rgba(0,0,0,.2);padding:3px;} .pf-sw button{min-width:42px;height:30px;border-radius:16px;font-weight:800;font-size:13px;transition:background .25s,color .25s;} .pf-sw .on{background:#F1CF86;color:#5C0715;}
+.pf-n{display:flex;justify-content:flex-end;flex-direction:row;align-items:baseline;gap:9px;padding:0 18px;} .pf-n span{font-size:54px;line-height:1.15;font-weight:900;letter-spacing:-1.5px;font-variant-numeric:tabular-nums;order:2;} .pf-n em{font-style:normal;font-size:17px;font-weight:800;color:#F1CF86;order:1;} .pf-n.neg span{color:#FFB3BE;}
+.pf-sb{padding:0 18px;min-height:28px;font-size:13px;color:#E9CDBF;} .pf-sb span{display:inline-block;direction:ltr;font-weight:900;margin-left:7px;} .pf-sb .up{color:#8FEBB3;} .pf-sb .dn{color:#FFA9B6;}
+#pf-cv{display:block;width:100%;height:236px;touch-action:pan-y;cursor:crosshair;}
+.pf-ms{display:flex;align-items:center;justify-content:space-between;padding:6px 14px 0;min-height:44px;} .pf-ms button{height:38px;padding:0 11px;font-weight:700;font-size:13.5px;opacity:.65;position:relative;} .pf-ms button.on{opacity:1;color:#F1CF86;} .pf-ms button::after{content:"";position:absolute;bottom:3px;right:11px;left:11px;height:2.5px;border-radius:3px;background:#F1CF86;transform:scaleX(0);transition:transform .3s;} .pf-ms button.on::after{transform:none;}
+#pf-prevk{display:flex;align-items:center;gap:6px;font-size:11.5px;color:#E9CDBF;} #pf-prevk.hide{display:none;} #pf-prevk i{width:18px;border-top:2px dotted rgba(252,245,232,.7);} #pf-prevk u{text-decoration:none;}
+.pf-ps{display:flex;gap:4px;margin:10px 14px 0;} .pf-ps button{flex:1;height:42px;border-radius:13px;font-weight:700;font-size:13px;white-space:nowrap;transition:background .25s,color .25s;} .pf-ps .on{background:rgba(241,207,134,.17);color:#F1CF86;font-weight:900;}
+.pf-facts{display:flex;gap:0;overflow-x:auto;scroll-snap-type:x proximity;margin:0 -14px;padding:20px 14px 4px;scroll-padding:0 14px;scrollbar-width:none;} .pf-facts::-webkit-scrollbar{display:none;} .pf-facts>div{flex:0 0 auto;min-width:118px;padding:0 15px;scroll-snap-align:start;border-inline-start:1.5px solid #E6D3B5;} .pf-facts>div:first-child{border:0;padding-inline-start:4px;} .pf-facts b{display:block;font-size:20px;font-weight:900;white-space:nowrap;} .pf-facts span{display:block;font-size:12.5px;font-weight:700;} .pf-facts small{font-size:11.5px;color:var(--sub);white-space:nowrap;}
+.pf-sec{margin-top:30px;} .pf-sec h3{font-size:19px;font-weight:900;margin:0 4px 12px;} .pf-note{font-size:12.5px;color:var(--sub);margin:10px 4px 0;} #pf-body button{font-family:inherit;color:inherit;cursor:pointer;}
+.pf-srcs{display:flex;align-items:center;gap:16px;} .pf-dn{position:relative;width:148px;flex-shrink:0;} .pf-dn svg{display:block;width:100%;overflow:visible;} .pf-dn circle[data-dn]{cursor:pointer;transition:opacity .25s,stroke-width .25s;} .pf-dn .off{opacity:.25;} .pf-dn .on{stroke-width:22;} .pf-dn>div{position:absolute;inset:0;display:flex;flex-direction:column;align-items:center;justify-content:center;pointer-events:none;text-align:center;} .pf-dn small{font-size:11px;color:var(--sub);max-width:78px;line-height:1.3;} .pf-dn b{font-size:25px;font-weight:900;line-height:1.2;}
+.pf-sl{flex:1;min-width:0;} .pf-sl button{display:grid;grid-template-columns:10px 1fr;gap:0 9px;width:100%;text-align:start;border:0;background:none;padding:6px 9px;border-radius:12px;align-items:center;} .pf-sl button.on{background:#fff;} .pf-sl i{width:10px;height:10px;border-radius:4px;} .pf-sl span{font-size:12.5px;color:var(--sub);} .pf-sl b{grid-column:2;font-size:16px;font-weight:900;}
+.pf-sd{display:flex;align-items:center;gap:11px;margin-top:14px;padding:12px;border-radius:18px;background:#fff;} .pf-sd em{width:42px;height:42px;border-radius:13px;background:var(--c);color:#fff;display:grid;place-items:center;} .pf-sd svg{width:23px;} .pf-sd div{flex:1;} .pf-sd b{display:block;font-size:14px;} .pf-sd small{font-size:12px;color:var(--sub);} .pf-sd button{border:0;background:#5C0715;color:#F1CF86!important;border-radius:12px;height:40px;padding:0 14px;font-weight:800;font-size:13px;}
+.pf-rb{display:flex;align-items:center;gap:12px;width:100%;margin-top:26px;border:0;text-align:start;padding:15px 16px;border-radius:20px;background:#DCEFE2;} .pf-rb>span{font-size:25px;font-weight:900;color:#1B7F45;} .pf-rb div{flex:1;} .pf-rb b{display:block;font-size:15px;} .pf-rb small{font-size:12px;color:#456B54;} .pf-rb strong{font-size:16px;white-space:nowrap;}
+.pf-heat{display:grid;grid-template-columns:repeat(7,1fr);gap:5px;} .pf-heat small{text-align:center;font-size:10.5px;color:var(--sub);} .pf-heat button{aspect-ratio:1;border:0;padding:0;border-radius:11px;background:color-mix(in srgb,#7D1127 var(--a),#F6EBD9);display:flex;flex-direction:column;align-items:center;justify-content:center;line-height:1.25;} .pf-heat u{text-decoration:none;font-size:10px;opacity:.7;} .pf-heat b{font-size:13px;font-weight:900;} .pf-heat .dk{color:#FCF5E8!important;} .pf-heat .neg{background:#fff;box-shadow:inset 0 0 0 1.5px #E9A3AE;color:#C8102E!important;} .pf-heat .fu{opacity:.4;} .pf-heat .best{box-shadow:0 0 0 2px #FCF5E8,0 0 0 4.5px #D9A441;} .pf-heat.long{grid-template-columns:none;grid-template-rows:repeat(7,1fr);grid-auto-flow:column;grid-auto-columns:minmax(12px,1fr);gap:3px;direction:ltr;} .pf-heat.long button{border-radius:4px;max-width:30px;}
+.pf-tabs{display:flex;gap:18px;margin:0 4px 16px;} .pf-tabs button{border:0;background:none;padding:6px 0;font-size:13.5px;font-weight:700;color:var(--sub)!important;border-bottom:2.5px solid transparent;} .pf-tabs .on{color:#5C0715!important;border-color:#5C0715;}
+.pf-pod{display:grid;grid-template-columns:1fr 1.15fr 1fr;align-items:end;gap:7px;} .pf-pod button{border:0;background:none;padding:0;text-align:center;min-width:0;} .pf-pod .blogo{margin:0 auto 6px;display:block;} .pf-pod b{display:block;font-size:13px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;margin-bottom:7px;} .pf-pod button>div{border-radius:16px 16px 5px 5px;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:1px;} .pf-pod em{font-style:normal;font-size:25px;font-weight:900;line-height:1.15;} .pf-pod span:not(.blogo){font-size:12.5px;font-weight:800;white-space:nowrap;} .pf-pod .p1>div{height:118px;background:linear-gradient(180deg,#F1CF86,#DDAE52);color:#4A0410;} .pf-pod .p1 em{font-size:36px;} .pf-pod .p2>div{height:88px;background:linear-gradient(180deg,#E6DED4,#CBBFB1);color:#3A2A24;} .pf-pod .p3>div{height:70px;background:linear-gradient(180deg,#E2B08C,#C68A60);color:#3D1E0C;}
+.pf-rk{margin-top:10px;} .pf-rk button{display:flex;align-items:center;gap:11px;width:100%;border:0;background:none;padding:11px 4px;text-align:start;border-bottom:1px solid #EADCC6;} .pf-rk button:last-child{border:0;} .pf-rk em{font-style:normal;font-weight:800;color:#A57A2A;width:14px;text-align:center;font-size:13px;} .pf-rk div{flex:1;min-width:0;} .pf-rk b{display:block;font-size:14px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;} .pf-rk small{font-size:11.5px;color:var(--sub);} .pf-rk>button>span:last-child{font-weight:900;font-size:14px;min-width:74px;text-align:left;white-space:nowrap;} .pf-spk{width:62px;height:25px;flex-shrink:0;transform:none;direction:ltr;}
+.pf-netn{font-size:34px;font-weight:900;margin:0 4px 8px;line-height:1.2;color:#1B7F45;} .pf-netn.red{color:#C8102E;} .pf-flow{display:flex;gap:3px;height:18px;border-radius:9px;overflow:hidden;background:#F1E5D2;} .pf-flow i{transition:width .5s;} .pf-fl{display:flex;gap:20px;margin:10px 4px 0;} .pf-fl button{border:0;background:none;padding:6px 0;font-size:13px;} .pf-fl i{display:inline-block;width:10px;height:10px;border-radius:4px;margin-inline-end:6px;} .pf-fl b{margin-inline-start:7px;}
+.pf-more{display:block;width:100%;height:48px;margin-top:18px;border:1.5px solid #D9BF95;border-radius:15px;background:none;font-weight:800;font-size:14px;color:#5C0715!important;} .pf-empty{text-align:center;padding:44px 20px 10px;color:var(--sub);line-height:1.9;}
+.pf-brk>div{display:grid;grid-template-columns:1fr auto;gap:4px 10px;padding:8px 0;align-items:center;font-size:13px;} .pf-brk small{display:block;font-size:11px;color:var(--sub);} .pf-brk i{grid-column:1/-1;height:5px;border-radius:5px;}
 .hm-dc{position:relative;border-radius:18px;padding:12px 14px 10px;margin-bottom:14px;cursor:pointer;overflow:hidden;
   background:linear-gradient(135deg,rgba(200,140,30,0.14),rgba(255,255,255,0.9) 60%);border:1px solid rgba(200,140,30,0.35);box-shadow:0 0 24px rgba(92,7,21,0.015) inset;}
 .hm-dc-t{display:flex;align-items:center;gap:8px;font-size:13px;} .hm-dc-t b{color:var(--orange);} .hm-dc-t em{font-style:normal;color:var(--orange);opacity:.8;margin-inline-start:auto;font-weight:700;}
@@ -884,7 +893,7 @@ function openSetupGuide(){
 }
 
 /* ================= BOOTSTRAP ================= */
-const APP_BUILD = 'SOLIX_FINANCE_BUILD_125';
+const APP_BUILD = 'SOLIX_FINANCE_BUILD_126';
 console.log(APP_BUILD);
 
 function cleanStr(s){ return (s||'').replace(/[^\x20-\x7E]/g, '').trim().replace(/\/+$/,''); }
@@ -7842,9 +7851,9 @@ const PF_SRC = {
   wd:  {t:'خدمة السحب', ic:'💸', c:'#E0A43A'},
 };
 const WD_MY = 0.5;   // BUILD 125: نصيبي من ربح خدمة السحب (الشريك 50%)
-const PF_K = Object.keys(PF_SRC), PF_PER = [['day','يوم'],['week','أسبوع'],['month','شهر'],['all','الكل']];
+const PF_K = Object.keys(PF_SRC);
 const PF_MON = ['يناير','فبراير','مارس','أبريل','مايو','يونيو','يوليو','أغسطس','سبتمبر','أكتوبر','نوفمبر','ديسمبر'];
-const PF = {per:'month', off:0, cur:'lyd', met:'p', sort:'p', sel:null, open:{}, all:false};
+const PF = {per:'d30', off:0, cur:'lyd', met:'p', sort:'p', src:null, all:false, tw:{}};
 /* كل عملية فيها ربح = سطر واحد */
 function pfItems(){
   const wr = typeof WD!=='undefined' ? WD.rows : null, key = [S.sales, S.usdtSales, S.balanceSales, S.products, wr, S.YS, avgUnitCost()];
@@ -7868,9 +7877,10 @@ const pfDL = d => +d.slice(8)+' '+PF_MON[+d.slice(5,7)-1];
 function pfRange(){
   const t = todayISO(), o = PF.off, R = {};
   if(PF.per==='day'){ R.from = R.to = dcShift(t, o); R.pf = R.pt = dcShift(R.from, -1); R.t = o>=-1 ? dcDayName(R.from) : dcDayName(R.from)+' '+pfDL(R.from); R.vs = o===0?'عن أمس':'عن اليوم اللي قبله'; }
-  else if(PF.per==='week'){ const w = (new Date(t+'T12:00:00Z').getUTCDay()+1)%7; R.from = dcShift(t, -w+7*o); R.to = dcShift(R.from, 6); R.pf = dcShift(R.from, -7); R.pt = dcShift(R.to, -7); R.t = o===0?'هذا الأسبوع':o===-1?'الأسبوع اللي فات':pfDL(R.from)+' – '+pfDL(R.to); R.vs = 'عن الأسبوع اللي قبله'; }
+  else if(PF.per==='w7' || PF.per==='d30'){ const n = PF.per==='w7'?7:30; R.to = dcShift(t, n*o); R.from = dcShift(R.to, 1-n); R.pf = dcShift(R.from, -n); R.pt = dcShift(R.to, -n); R.t = o===0 ? 'آخر '+(n===7?'7 أيام':'30 يوم') : pfDL(R.from)+' – '+pfDL(R.to); R.vs = n===7?'عن 7 أيام قبلها':'عن 30 يوم قبلها'; }
   else if(PF.per==='month'){ [R.from, R.to] = pfMonth(t, o); [R.pf, R.pt] = pfMonth(t, o-1); R.t = PF_MON[+R.from.slice(5,7)-1]+' '+R.from.slice(0,4); R.vs = 'عن '+PF_MON[+R.pf.slice(5,7)-1]; }
   else { const L = pfItems(); R.from = S.YS || (L.length ? L[L.length-1].d : t); R.to = t; R.t = S.YS ? 'منذ الجرد' : 'كل الفترة'; }
+  R.pfull = R.pt; if(S.YS && R.from<S.YS) R.from = S.YS;
   R.end = R.to>t ? t : R.to; R.live = R.to>=t && PF.per!=='day' && PF.per!=='all';
   if(R.pf){ if(R.to>t){ const x = dcShift(R.pf, pfDays(R.from, t)-1); if(x<R.pt) R.pt = x; R.vs += ' لنفس الأيام'; } if(S.YS && R.pf<S.YS) R.pf = null; }
   return R;
@@ -7884,23 +7894,13 @@ const pfPct = v => '<bdi dir="ltr">'+(v<0?'−':'')+Math.abs(v).toFixed(1).repla
 const pfC = v => v<-0.005?'red':v>0.005?'green':'';
 function pfBuckets(R, L){
   const B = [], mk = (k, l, t, go) => { const b = {k, l, t, go, rev:0, p:0, n:0, by:{}}; B.push(b); return b; }, M = {};
-  const mode = PF.per==='day' ? 'h' : PF.per==='all' && pfDays(R.from, R.to)>62 ? 'm' : 'd';
+  const mode = PF.per==='day' ? 'h' : PF.per==='all' && pfDays(R.from, R.to)>200 ? 'm' : PF.per==='all' && pfDays(R.from, R.to)>45 ? 'w' : 'd';
   if(mode==='h') for(let i=0;i<24;i++) M[i] = mk(i, i%6===0||i===23?String(i):'', 'الساعة '+String(i).padStart(2,'0')+':00');
+  else if(mode==='w'){ const n = Math.ceil(pfDays(R.from, R.to)/7); for(let i=0;i<n;i++){ const d = dcShift(R.from, i*7); M[i] = mk(d, '', 'أسبوع '+pfDL(d)); } }
   else if(mode==='d'){ const n = pfDays(R.from, R.to); for(let i=0;i<n;i++){ const d = dcShift(R.from, i); M[d] = mk(d, n<=7 ? DC_DAYS_AR[new Date(d+'T12:00:00Z').getUTCDay()].replace('ال','') : (i%5===0||i===n-1 ? String(+d.slice(8)) : ''), dcDayName(d)+' '+pfDL(d), d); } }
   else { let f = R.from.slice(0,7)+'-01', g = 0; while(f<=R.to && g++<60){ const k = f.slice(0,7); M[k] = mk(k, pfDays(R.from,R.to)>190 ? String(+k.slice(5)) : PF_MON[+k.slice(5)-1], PF_MON[+k.slice(5)-1]+' '+k.slice(0,4)); f = pfMonth(f, 1)[0]; } }
-  L.forEach(x=>{ const b = M[mode==='h' ? new Date(x.ts).getHours() : mode==='d' ? x.d : x.d.slice(0,7)]; if(!b) return; b.n++; b.rev += x.rev; b.p += x.p; b.by[x.src] = (b.by[x.src]||0)+x[PF.met==='p'?'p':'rev']; });
+  L.forEach(x=>{ const b = M[mode==='h' ? new Date(x.ts).getHours() : mode==='d' ? x.d : mode==='w' ? Math.floor((pfDays(R.from, x.d)-1)/7) : x.d.slice(0,7)]; if(!b) return; b.n++; b.rev += x.rev; b.p += x.p; });
   return B;
-}
-function pfChart(B){
-  const up = b => PF_K.reduce((a,k)=>a+Math.max(0, b.by[k]||0),0), dn = b => PF_K.reduce((a,k)=>a+Math.max(0, -(b.by[k]||0)),0);
-  const mu = Math.max(...B.map(up)), md = Math.max(...B.map(dn)), tot = mu+md; if(!(tot>0.005)) return '<div class="empty" style="padding:34px 0;">ما فيه عمليات في هذي الفترة.</div>';
-  const H = 150, hu = md>0.005 ? Math.max(20, H*mu/tot) : H, hd = md>0.005 ? Math.max(14, H-hu) : 0, t = todayISO();
-  const seg = (b, pos) => PF_K.map(k=>{ const v = pos ? Math.max(0,b.by[k]||0) : Math.max(0,-(b.by[k]||0)); return v>0.005 ? `<i style="height:${v/(pos?mu:md)*100}%;background:${PF_SRC[k].c}"></i>` : ''; }).join('');
-  return `<div class="pf-ch ${B.length>12?'thin':''}">${B.map((b,i)=>`<div class="pf-b ${PF.sel===i?'on':''} ${b.k>t && b.go?'fu':''}" data-i="${i}"><span style="height:${hu}px;animation-delay:${i*14}ms">${seg(b,true)}</span>${hd?`<span class="dn" style="height:${hd}px">${seg(b,false)}</span>`:''}<small>${b.l}</small></div>`).join('')}</div>`;
-}
-function pfRead(B, R){
-  const b = B[PF.sel]; if(!b) return '<span>اضغط على أي عمود تشوف تفاصيله</span>';
-  return `<div><b>${b.t}</b><small>${b.n} عملية · إيراد ${pfM(b.rev)}</small></div><b class="${pfC(b.p)}">${pfM(b.p, true)}</b>${b.go && b.n ? `<button data-day="${b.go}">افتح ›</button>` : ''}`;
 }
 function pfCats(L){
   const C = {};
@@ -7908,75 +7908,195 @@ function pfCats(L){
   const f = PF.sort==='n' ? (a,b)=>b.n-a.n||b.p-a.p : PF.sort==='m' ? (a,b)=>(b.rev>0?b.p/b.rev:-9)-(a.rev>0?a.p/a.rev:-9) : (a,b)=>b.p-a.p;
   return Object.values(C).map(c=>Object.assign(c, {rows:Object.values(c.rows).sort(f)})).sort(f);
 }
-function pfOps(title, L){
+function pfOps(title, L, cat){
   const t = pfSum(L);
   openModal(title, `<div class="card"><div class="pf-k3"><div><small>الإيراد</small><b>${pfM(t.rev)}</b></div><div><small>الربح</small><b class="${pfC(t.p)}">${pfM(t.p)}</b></div><div><small>العمليات</small><b>${t.n}</b></div></div></div>
+    ${cat && cat.rows.length>1?`<div class="card pf-brk">${cat.rows.slice(0,15).map(r=>`<div><span>${LG_E(r.nm)}<small>${r.n} عملية · ${pfM(r.rev)}</small></span><b class="${pfC(r.p)}">${pfM(r.p)}</b><i style="width:${Math.max(2,Math.abs(r.p)/Math.max(...cat.rows.map(y=>Math.abs(y.p)),.01)*100)}%;background:${r.p<0?'#C8102E':brandGrad(cat.logo)}"></i></div>`).join('')}</div>`:''}
     ${t.by.wd.n?`<div class="help" style="margin:0 4px 10px;">ربح خدمة السحب هنا نصيبك أنت (${Math.round(WD_MY*100)}%) بعد نصيب الشريك.</div>`:''}
     <div class="card" style="padding:4px 14px;">${L.slice(0,80).map(x=>`<div class="pf-op ${x.src==='prod'||x.src==='usdt'?'tap':''}" data-op="${x.src}|${x.id}">${brandLogo(x.cat,34)}<div><b>${LG_E(x.src==='prod'&&!x.name.includes(x.cat)?x.cat+' '+x.name:x.name)}</b><small>${x.d.slice(5)}${x.sub?' · '+LG_E(x.sub):''} · ${pfM(x.rev)}</small></div><em class="${pfC(x.p)}">${pfM(x.p,true)}</em></div>`).join('')||'<div class="empty">ما فيه عمليات.</div>'}</div>${L.length>80?`<div class="help">يعرض آخر 80 من ${L.length}.</div>`:''}`, ()=>{
     document.querySelectorAll('[data-op]').forEach(e=> e.onclick = () => { const [s, id] = e.dataset.op.split('|'); if(s!=='prod' && s!=='usdt') return; closeModal(); setTimeout(()=> s==='prod' ? openSaleDetail(id) : openUsdtSaleDetail(id), 130); }); });
 }
+/* ---- BUILD 126: الشكل الجديد — رسم حيّ تمشي عليه بإصبعك، وكل تبديل يتحوّل بدل ما يعيد الصفحة ---- */
+const PF_IC = {
+  prod:'<path d="M5 8h14l-1 12H6L5 8Z"/><path d="M9 8V6.5a3 3 0 0 1 6 0V8"/>',
+  usdt:'<path d="M6 6h12M12 6v13"/><path d="M4.5 11.5c0 1.4 3.4 2.3 7.5 2.3s7.5-.9 7.5-2.3-3.4-2.3-7.5-2.3-7.5.9-7.5 2.3Z"/>',
+  bal:'<path d="M6 19v-4M10.5 19v-7M15 19V9M19.5 19V5"/>',
+  wd:'<path d="M12 4v10M8 10.5l4 4 4-4"/><path d="M4.5 16v3.5h15V16"/>',
+};
+const pfSvg = k => `<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">${PF_IC[k]}</svg>`;
+const PF_NP = 140;
+const pfVal = v => PF.cur==='usd' && pfRate()>0 ? v/pfRate() : v;
+function pfSeries(B, n){ let s = 0; return B.slice(0, n).map(b=> PF.met==='c' ? (s += b.p) : PF.met==='r' ? b.rev : b.p).map(pfVal); }
+/* منحنى ناعم ما يطلع فوق القيم الحقيقية */
+function pfCurve(ys, n){
+  const k = ys.length, out = []; if(!k) return out;
+  if(k===1){ for(let j=0;j<PF_NP;j++) out.push([0, ys[0]]); return out; }
+  const d = [], m = []; for(let i=0;i<k-1;i++) d.push(ys[i+1]-ys[i]);
+  m[0] = d[0]; m[k-1] = d[k-2]; for(let i=1;i<k-1;i++) m[i] = d[i-1]*d[i]<=0 ? 0 : 2*d[i-1]*d[i]/(d[i-1]+d[i]);
+  for(let j=0;j<PF_NP;j++){ const x = j/(PF_NP-1)*(k-1), i = Math.min(k-2, Math.floor(x)), t = x-i, a = t*t, b = a*t;
+    out.push([x/Math.max(1,n-1), (2*b-3*a+1)*ys[i]+(b-2*a+t)*m[i]+(3*a-2*b)*ys[i+1]+(b-a)*m[i+1]]); }
+  return out;
+}
+const pfCalm = () => window.matchMedia && matchMedia('(prefers-reduced-motion: reduce)').matches;
+function pfTween(ms, f, tag){ PF.tw = PF.tw||{}; const id = PF.tw[tag] = (PF.tw[tag]||0)+1; if(pfCalm()){ f(1); return; } const t0 = performance.now(); const go = t => { if(PF.tw[tag]!==id) return; const k = Math.min(1, Math.max(0,(t-t0)/ms)); f(1-Math.pow(1-k, 4)); if(k<1) requestAnimationFrame(go); }; f(0); requestAnimationFrame(go); }
+function pfPaint(){
+  const cv = document.getElementById('pf-cv'), G = PF.g; if(!cv || !G) return;
+  const r = Math.min(3, window.devicePixelRatio||1), W = cv.clientWidth, H = cv.clientHeight; if(cv.width!==Math.round(W*r)){ cv.width = Math.round(W*r); cv.height = Math.round(H*r); }
+  const x = cv.getContext('2d'); x.setTransform(r,0,0,r,0,0); x.clearRect(0,0,W,H);
+  const px = 18, top = 26, bot = H-30, X = v => px+v*(W-px*2), Y = v => bot-(v-G.lo)/((G.hi-G.lo)||1)*(bot-top), y0 = Y(Math.max(G.lo, 0));
+  const path = P => { x.beginPath(); P.forEach((p,i)=> i ? x.lineTo(X(p[0]),Y(p[1])) : x.moveTo(X(p[0]),Y(p[1]))); };
+  x.lineCap = x.lineJoin = 'round';
+  x.strokeStyle = 'rgba(241,207,134,.16)'; x.lineWidth = 1; x.beginPath(); x.moveTo(px,y0); x.lineTo(W-px,y0); x.stroke();
+  if(G.Q && G.Q.length){ x.setLineDash([2,6]); x.strokeStyle = 'rgba(252,245,232,'+(.5*G.qa)+')'; x.lineWidth = 1.6; path(G.Q); x.stroke(); x.setLineDash([]); }
+  const P = G.P;
+  if(P.length){
+    const g = x.createLinearGradient(0,top,0,bot); g.addColorStop(0,'rgba(241,207,134,.5)'); g.addColorStop(.55,'rgba(226,120,90,.2)'); g.addColorStop(1,'rgba(226,120,90,0)');
+    path(P); x.lineTo(X(P[P.length-1][0]), y0); x.lineTo(X(P[0][0]), y0); x.closePath(); x.fillStyle = g; x.fill();
+    path(P); x.strokeStyle = 'rgba(241,207,134,.13)'; x.lineWidth = 13; x.stroke(); x.strokeStyle = 'rgba(241,207,134,.22)'; x.lineWidth = 7; x.stroke();
+    const l = x.createLinearGradient(X(0),0,X(1),0); l.addColorStop(0,'#D9A441'); l.addColorStop(.6,'#F1CF86'); l.addColorStop(1,'#FFF3D6'); path(P); x.strokeStyle = l; x.lineWidth = 3; x.stroke();
+    const e = P[P.length-1];
+    if(G.sel==null){ x.fillStyle = 'rgba(255,243,214,.22)'; x.beginPath(); x.arc(X(e[0]),Y(e[1]),10,0,7); x.fill(); x.fillStyle = '#FFF3D6'; x.beginPath(); x.arc(X(e[0]),Y(e[1]),4.5,0,7); x.fill(); }
+  }
+  x.font = '600 11px Cairo, sans-serif'; x.fillStyle = 'rgba(233,205,191,.85)'; x.textBaseline = 'bottom';
+  G.ticks.forEach(t=>{ x.textAlign = t[0]<.04?'left':t[0]>.96?'right':'center'; x.fillText(t[1], X(t[0]), H-6); });
+  if(G.sel!=null && G.ys[G.sel]!==undefined){ const sx = X(G.sel/Math.max(1,G.n-1)), sy = Y(G.ys[G.sel]);
+    const g = x.createLinearGradient(0,top-20,0,bot); g.addColorStop(0,'rgba(255,243,214,0)'); g.addColorStop(.25,'rgba(255,243,214,.75)'); g.addColorStop(1,'rgba(255,243,214,.1)');
+    x.strokeStyle = g; x.lineWidth = 1.5; x.beginPath(); x.moveTo(sx,top-20); x.lineTo(sx,bot); x.stroke();
+    x.fillStyle = 'rgba(255,243,214,.25)'; x.beginPath(); x.arc(sx,sy,14,0,7); x.fill(); x.fillStyle = '#5C0715'; x.beginPath(); x.arc(sx,sy,7.5,0,7); x.fill(); x.fillStyle = '#FFF3D6'; x.beginPath(); x.arc(sx,sy,5,0,7); x.fill(); }
+}
+function pfTicks(B){ const n = B.length, m = n<=7 ? n : n<=12 && String(B[0].k).length===7 ? n : 5, o = [], seen = new Set();
+  for(let i=0;i<m;i++){ const k = m>1 ? Math.round(i*(n-1)/(m-1)) : 0; if(seen.has(k)) continue; seen.add(k); const b = B[k];
+    o.push([k/Math.max(1,n-1), typeof b.k==='number' ? String(b.k).padStart(2,'0')+':00' : b.k.length===7 ? (n>6 ? String(+b.k.slice(5)) : PF_MON[+b.k.slice(5)-1]) : n<=7 ? DC_DAYS_AR[new Date(b.k+'T12:00:00Z').getUTCDay()].replace('ال','') : (+b.k.slice(8))+'/'+(+b.k.slice(5,7))]); } return o; }
+function pfSetNum(v){ const e = document.getElementById('pf-num'); if(!e) return; PF.num = v; e.textContent = (v<-0.005?'−':'')+Math.abs(v).toLocaleString('en-US',{minimumFractionDigits:2,maximumFractionDigits:2}); e.parentElement.classList.toggle('neg', v<-0.005); }
+/* رأس الصفحة: الرقم + السطر تحته، للفترة كاملة أو لليوم اللي تحت إصبعك */
+function pfHead(anim){
+  const D = PF.D, i = PF.g.sel, $ = id => document.getElementById(id); if(!$('pf-num')) return;
+  if(i!=null){ const b = D.B[i]; PF.tw.num = (PF.tw.num||0)+1; pfSetNum(PF.g.ys[i]); $('pf-cap').textContent = (PF.met==='c'?'الربح لغاية ':PF.met==='r'?'إيراد ':'ربح ')+b.t;
+    $('pf-sub').innerHTML = b.n ? `${b.n} عملية، ${PF.met==='r'?'ربحها '+pfM(b.p):PF.met==='c'?'منها هنا '+pfM(b.p,true):'إيرادها '+pfM(b.rev)}` : 'ما فيه عمليات'; return; }
+  const to = pfVal(PF.met==='r' ? D.T.rev : D.T.p), from = PF.num||0; $('pf-cap').textContent = PF.met==='r'?'إجمالي الإيرادات':'إجمالي الربح';
+  if(anim) pfTween(700, k=>pfSetNum(from+(to-from)*k), 'num'); else pfSetNum(to);
+  const P = D.P, cur = PF.met==='r'?D.T.rev:D.T.p, old = P ? (PF.met==='r'?P.rev:P.p) : 0, dl = P && Math.abs(old)>0.5 ? (cur-old)/Math.abs(old)*100 : null;
+  $('pf-sub').innerHTML = dl!==null ? `<span class="${dl>=0?'up':'dn'}">${dl>=0?'▲':'▼'} ${Math.abs(dl)>999?'+999':Math.abs(dl).toFixed(0)}%</span>${D.R.vs}` : pfRate() ? (PF.cur==='usd'?'يساوي '+fmtLYD(cur):'يساوي <bdi dir="ltr">'+fmtT(cur/pfRate())+'</bdi> بسعر السوق') : '';
+}
+function pfData(){
+  const R = pfRange(), L = pfIn(R.from, R.to), T = pfSum(L), B = pfBuckets(R, L), t = todayISO();
+  let n = B.length; if(R.to>=t && PF.per!=='all'){ const i = PF.per==='day' ? new Date().getHours() : B.findIndex(b=>b.k===t); if(i>=0) n = i+1; const last = B.reduce((a,b,i)=>b.n?i:a,-1); n = Math.max(n, last+1); }
+  const D = {R, L, T, B, live:n, P: R.pf ? pfSum(pfIn(R.pf, R.pt)) : null, PB:null};
+  if(R.pf) D.PB = pfBuckets({from:R.pf, to:R.pfull||R.pt}, pfIn(R.pf, R.pfull||R.pt));
+  return D;
+}
+function pfChartTo(anim){
+  const D = PF.D, n = D.B.length, ys = pfSeries(D.B, D.live), q = D.PB && D.P.n ? pfSeries(D.PB, n) : [], all = ys.concat(q, [0]);
+  let lo = Math.min(...all), hi = Math.max(...all); if(!(hi-lo>0.01)) hi = lo+1; const o = PF.g, to = {P:pfCurve(ys, n), Q:pfCurve(q, n), lo, hi:hi+(hi-lo)*.04};
+  const a = o && o.P.length ? o : {P:to.P.map(p=>[p[0], Math.max(0,lo)]), Q:to.Q, lo, hi:to.hi};
+  PF.g = Object.assign({}, a, {ys, n, sel:null, ticks:pfTicks(D.B), Q:to.Q, qa:0});
+  const mix = (u,v,k)=>u+(v-u)*k;
+  const f = k => { const G = PF.g; G.P = to.P.map((p,i)=>{ const s = a.P[i]||p; return [mix(s[0],p[0],k), mix(s[1],p[1],k)]; }); G.lo = mix(a.lo,lo,k); G.hi = mix(a.hi,to.hi,k); G.qa = k; pfPaint(); };
+  if(anim) pfTween(650, f, 'ch'); else { PF.tw.ch = (PF.tw.ch||0)+1; f(1); }
+}
+function pfDonut(S){
+  const pos = S.filter(x=>x.p>0.005), tot = pos.reduce((a,x)=>a+x.p,0), C = 2*Math.PI*54; let at = 0;
+  const on = PF.src && S.find(x=>x.k===PF.src) ? S.find(x=>x.k===PF.src) : null, gap = pos.length>1 ? 5 : 0;
+  return `<div class="pf-dn"><svg viewBox="0 0 140 140"><circle cx="70" cy="70" r="54" fill="none" stroke="#F1E5D2" stroke-width="17"/>${pos.map(x=>{ const len = x.p/tot*C, s = `<circle class="${on&&on.k!==x.k?'off':''} ${on&&on.k===x.k?'on':''}" data-dn="${x.k}" cx="70" cy="70" r="54" fill="none" stroke="${PF_SRC[x.k].c}" stroke-width="17" stroke-dasharray="${Math.max(1.5,len-gap)} ${C}" stroke-dashoffset="${-at-gap/2}" transform="rotate(-90 70 70)"/>`; at += len; return s; }).join('')}</svg>
+    <div><small>${on?PF_SRC[on.k].t:'المصادر'}</small><b>${on?(on.p>0?Math.round(on.p/tot*100)+'%':'خسارة'):S.length}</b></div></div>`;
+}
+function pfSrcHtml(D){
+  const S = PF_K.map(k=>Object.assign({k}, D.T.by[k])).filter(x=>x.n).sort((a,b)=>b.p-a.p); if(!S.length) return '';
+  return `<section class="pf-sec"><h3>من وين جا الربح</h3><div class="pf-srcs">${pfDonut(S)}<div class="pf-sl">${S.map(x=>`<button data-src="${x.k}" class="${PF.src===x.k?'on':''}"><i style="background:${PF_SRC[x.k].c}"></i><span>${PF_SRC[x.k].t}</span><b class="${x.p<0?'red':''}">${pfM(x.p)}</b></button>`).join('')}</div></div>
+    ${(()=>{ const x = S.find(y=>y.k===PF.src); return x ? `<div class="pf-sd" style="--c:${PF_SRC[x.k].c}"><em>${pfSvg(x.k)}</em><div><b>${x.n} عملية</b><small>إيرادها ${pfM(x.rev)}${x.k==='wd'?'، ونصيبك '+Math.round(WD_MY*100)+'%':''}</small></div><button data-ops="src">شوف العمليات</button></div>` : ''; })()}</section>`;
+}
+/* لوحة الأيام: كل مربع يوم، وكل ما زاد الربح زاد اللون */
+function pfHeat(D){
+  if(PF.per==='day' || PF.per==='w7') return '';
+  const t = todayISO(), M = {}; D.L.forEach(x=>{ M[x.d] = (M[x.d]||0)+x.p; });
+  const ks = Object.keys(M); if(!ks.length) return ''; const mx = Math.max(...ks.map(k=>M[k]), 1), bd = ks.reduce((a,k)=>M[k]>M[a]?k:a, ks[0]);
+  const wd = d => (new Date(d+'T12:00:00Z').getUTCDay()+1)%7, n = pfDays(D.R.from, D.R.to), long = n>45;
+  let h = ''; for(let i=0;i<wd(D.R.from);i++) h += '<s></s>';
+  for(let i=0;i<n;i++){ const d = dcShift(D.R.from, i), v = M[d]; if(d>t && PF.per==='all') break;
+    const a = v===undefined ? 0 : Math.round(18+82*Math.pow(Math.max(0,v)/mx, .7));
+    h += `<button ${v!==undefined?`data-day="${d}"`:'disabled'} class="${d===bd&&v>0?'best':''} ${d>t?'fu':''} ${v<0?'neg':''} ${a>52?'dk':''}" style="--a:${a}%" aria-label="${pfDL(d)}">${long?'':`<u>${+d.slice(8)}</u>${v!==undefined?`<b dir="ltr">${Math.round(pfVal(v)).toLocaleString('en-US')}</b>`:''}`}</button>`; }
+  return `<section class="pf-sec"><h3>أيامك</h3><div class="pf-heat ${long?'long':''}">${long?'':['سبت','أحد','اثنين','ثلاثاء','أربعاء','خميس','جمعة'].map(x=>`<small>${x}</small>`).join('')}${h}</div><p class="pf-note">أحسن يوم ${pfDL(bd)} بربح ${pfM(M[bd])}. اضغط أي يوم تفتحه.</p></section>`;
+}
+function pfSpark(L, R, col){
+  const n = pfDays(R.from, R.end), k = Math.min(14, Math.max(4, PF.per==='day'?8:n)), v = Array(k).fill(0);
+  L.forEach(x=>{ const i = PF.per==='day' ? Math.floor(new Date(x.ts).getHours()/24*k) : Math.floor((pfDays(R.from, x.d)-1)/n*k); v[Math.max(0,Math.min(k-1,i))] += x.p; });
+  const c = pfCurve(v, k), lo = Math.min(0,...v), hi = Math.max(0.01,...v), p = c.filter((_,i)=>i%4===0||i===PF_NP-1).map((q,i)=>(i?'L':'M')+(q[0]*64).toFixed(1)+' '+(23-(q[1]-lo)/(hi-lo)*20).toFixed(1)).join('');
+  return `<svg class="pf-spk" viewBox="-2 0 68 26"><path d="${p}" fill="none" stroke="${col}" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"/></svg>`;
+}
+const pfInk = c => c==='#FFFC00' ? '#D8BE00' : c==='#F2A900' ? '#D08F00' : c;
+function pfRankHtml(D){
+  const C = PF.cats = pfCats(D.L); if(!C.length) return '';
+  const met = x => PF.sort==='n' ? x.n+' عملية' : PF.sort==='m' ? (x.rev>0?pfPct(x.p/x.rev*100):'—') : pfM(x.p), top = C.length>=3 && C[2].p>0.005 ? [1,0,2] : [], rest = C.slice(top.length), N = PF.all ? rest : rest.slice(0,5);
+  return `<section class="pf-sec"><h3>الأصناف</h3><div class="pf-tabs">${[['p','الأكثر ربحاً'],['n','الأكثر مبيعاً'],['m','أعلى هامش']].map(([k,l])=>`<button data-so="${k}" class="${PF.sort===k?'on':''}">${l}</button>`).join('')}</div>
+    ${top.length?`<div class="pf-pod">${top.map(i=>`<button data-cat="${i}" class="p${i+1}">${brandLogo(C[i].logo, i?50:64)}<b>${LG_E(C[i].k)}</b><div><em>${i+1}</em><span>${met(C[i])}</span></div></button>`).join('')}</div>`:''}
+    <div class="pf-rk">${N.map((x,j)=>{ const i = j+top.length; return `<button data-cat="${i}"><em>${i+1}</em>${brandLogo(x.logo,40)}<div><b>${LG_E(x.k)}</b><small>${PF.sort==='n'?pfM(x.p):x.n+' عملية'}</small></div>${pfSpark(D.L.filter(y=>y.src===x.src&&(x.src!=='prod'||y.cat===x.k)), D.R, x.p<0?'#C8102E':pfInk(brandColors(x.logo)[0]))}<span class="${x.p<0?'red':''}">${met(x)}</span></button>`; }).join('')}</div>
+    ${rest.length>N.length?`<button class="pf-more" id="pf-all">باقي الأصناف (${rest.length-N.length})</button>`:''}</section>`;
+}
+function pfNetHtml(D){
+  const R = D.R, ex = S.expenses.filter(e=>e.expense_date>=R.from && e.expense_date<=R.to), sal = ex.filter(e=>e.category===SALARY_CAT).reduce((a,e)=>a+Number(e.amount),0), exp = ex.reduce((a,e)=>a+Number(e.amount),0)-sal, net = D.T.p-exp-sal;
+  const tot = Math.max(D.T.p, exp+sal, 0.01), w = v => Math.max(0, v)/tot*100;
+  return `<section class="pf-sec"><h3>الصافي بعد المصاريف</h3><div class="pf-netn ${net<-0.005?'red':''}">${pfM(net)}</div><div class="pf-flow"><i style="width:${w(net)}%;background:linear-gradient(90deg,#1B7F45,#3FB573)"></i><i style="width:${w(exp)}%;background:#E0A43A"></i><i style="width:${w(sal)}%;background:#8C1730"></i></div>
+    <div class="pf-fl"><button data-go="expenses"><i style="background:#E0A43A"></i>مصروفات<b>${pfM(exp)}</b></button><button data-go="salaries"><i style="background:#8C1730"></i>رواتب<b>${pfM(sal)}</b></button></div></section>`;
+}
+function pfFacts(D){
+  const R = D.R, T = D.T, days = pfDays(R.from, R.end), full = pfDays(R.from, R.to), avg = T.p/days, mg = pfCats(D.L).filter(x=>x.n>=2 && x.rev>0).sort((a,b)=>b.p/b.rev-a.p/a.rev)[0], F = [];
+  if(T.n) F.push([T.rev>0?pfPct(T.p/T.rev*100):'—','هامش الربح','من كل 100 د.ل إيراد']);
+  if(T.n && days>1) F.push([pfM(avg),'ربحك في اليوم','متوسط '+days+' يوم']);
+  if(PF.per==='month' && R.live && days>=3 && days<full && T.p>0) F.push(['≈ '+pfM(avg*full),'توقع آخر الشهر','لو كمّلت بنفس المعدل']);
+  if(mg) F.push([pfPct(mg.p/mg.rev*100),'أعلى هامش', LG_E(mg.k)]);
+  if(T.n) F.push([pfM(T.p/T.n),'ربح العملية الوحدة','متوسط '+T.n+' عملية']);
+  return F.length ? `<div class="pf-facts">${F.map(f=>`<div><b>${f[0]}</b><span>${f[1]}</span><small>${f[2]}</small></div>`).join('')}</div>` : '';
+}
+function pfBody(){
+  const D = PF.D, el = document.getElementById('pf-body'); if(!el) return;
+  const rb = rbSum(D.R.from, D.R.to);
+  el.innerHTML = !D.L.length ? '<div class="pf-empty">ما فيه مبيعات في هذي الفترة.<br>ارجع بالسهم لفترة قبلها.</div>'+pfNetHtml(D) :
+    pfFacts(D)+pfSrcHtml(D)+(rb.n?`<button class="pf-rb" data-go="rebuy"><span>⟲</span><div><b>ربح الإرجاع</b><small>رجّعت ${fmtUSD(rb.q)}، وما ينجمعش على الإجمالي</small></div><strong class="${rbC(rb.usd)}">${rbT(rb.usd)}</strong></button>`:'')
+    +pfHeat(D)+pfRankHtml(D)+pfNetHtml(D)
+    +(()=>{ const h = revenueSplitHtml(revenueSplit(D.R.from, D.R.to)); return h?`<section class="pf-sec pf-rs"><h3>وين وصلت فلوس المبيعات</h3>${h}<p class="pf-note">فلوس خدمة السحب في محفظتها.</p></section>`:''; })()
+    +'<button class="pf-more" id="pr-link">تقرير مصوّر للمشاركة</button>';
+  const $$ = (q, f) => el.querySelectorAll(q).forEach(e=> e.onclick = () => f(e)), keep = f => { f(); pfBody(); };
+  $$('[data-go]', e=>goToView(e.dataset.go)); $$('#pr-link', ()=>goToView('photoReport')); $$('.rs-face', e=>e.classList.toggle('show'));
+  const pick = k => { PF.src = PF.src===k ? null : k; const s = el.querySelector('.pf-srcs').parentElement, n = document.createElement('div'); n.innerHTML = pfSrcHtml(D); const A = q => [...s.querySelectorAll(q)], Z = q => [...n.querySelectorAll(q)];
+    ['circle[data-dn]','.pf-sl button'].forEach(q=>{ const z = Z(q); A(q).forEach((e,i)=> e.setAttribute('class', z[i].getAttribute('class')||'')); }); s.querySelector('.pf-dn>div').innerHTML = n.querySelector('.pf-dn>div').innerHTML;
+    const o = s.querySelector('.pf-sd'), w = n.querySelector('.pf-sd'); if(o) o.remove(); if(w){ s.appendChild(w); w.querySelector('[data-ops=src]').onclick = () => pfOps(PF_SRC[PF.src].t, D.L.filter(x=>x.src===PF.src)); } };
+  $$('[data-src]', e=>pick(e.dataset.src)); $$('[data-dn]', e=>pick(e.dataset.dn));
+  $$('[data-ops=src]', ()=>pfOps(PF_SRC[PF.src].t, D.L.filter(x=>x.src===PF.src)));
+  $$('[data-so]', e=>keep(()=>{ PF.sort = e.dataset.so; })); $$('#pf-all', ()=>keep(()=>{ PF.all = true; }));
+  $$('[data-cat]', e=>{ const x = PF.cats[+e.dataset.cat]; pfOps(LG_E(x.k), D.L.filter(y=> y.src===x.src && (x.src!=='prod' || y.cat===x.k)), x); });
+  $$('[data-day]', e=>{ PF.per = 'day'; PF.off = pfDays(todayISO(), e.dataset.day)-1; if(PF.met==='p') PF.met = 'c'; pfGo(); window.scrollTo({top:0, behavior:pfCalm()?'auto':'smooth'}); });
+}
+/* تبديل الفترة/العملة/المقياس بدون إعادة بناء الصفحة */
+function pfGo(){
+  PF.D = pfData(); const D = PF.D, q = s => document.querySelectorAll('.pf-hero2 '+s), $ = id => document.getElementById(id); if(!$('pf-cv')) return;
+  q('[data-per]').forEach(b=>b.classList.toggle('on', b.dataset.per===PF.per)); q('[data-cur]').forEach(b=>b.classList.toggle('on', b.dataset.cur===PF.cur)); q('[data-met]').forEach(b=>b.classList.toggle('on', b.dataset.met===PF.met));
+  $('pf-t').textContent = D.R.t; $('pf-prev').disabled = PF.per==='all' || (!!S.YS && D.R.from<=S.YS); $('pf-next').disabled = PF.per==='all' || PF.off>=0; $('pf-unit').textContent = PF.cur==='usd'&&pfRate()>0?'USDT':'د.ل';
+  $('pf-prevk').classList.toggle('hide', !(D.PB && D.P.n)); $('pf-prevk').lastChild.textContent = D.R.vs ? D.R.vs.replace('عن ','').replace(' لنفس الأيام','') : '';
+  pfChartTo(true); pfHead(true); pfBody();
+}
 function viewReports(){
-  const c = document.getElementById('content');
-  if(typeof WD!=='undefined' && !WD.loaded && !PF.wdTry){ PF.wdTry = true; wdLoad().then(()=>{ if(S.view==='reports' && !document.getElementById('modal-wrap')) viewReports(); }).catch(()=>{}); }
-  const R = pfRange(), L = pfIn(R.from, R.to), T = pfSum(L), P = R.pf ? pfSum(pfIn(R.pf, R.pt)) : null;
-  const B = pfBuckets(R, L), rb = rbSum(R.from, R.to), rate = pfRate(), usd = PF.cur==='usd' && rate>0;
-  const ex = S.expenses.filter(e=>e.expense_date>=R.from && e.expense_date<=R.to), sal = ex.filter(e=>e.category===SALARY_CAT).reduce((a,e)=>a+Number(e.amount),0), exp = ex.reduce((a,e)=>a+Number(e.amount),0)-sal;
-  const net = T.p-exp-sal, dl = P && Math.abs(P.p)>0.5 ? (T.p-P.p)/Math.abs(P.p)*100 : null, days = pfDays(R.from, R.end), best = PF.per==='day' ? null : B.filter(b=>b.n).sort((a,b)=>b.p-a.p)[0];
-  const full = pfDays(R.from, R.to), avg = T.p/days, cats = pfCats(L), mxc = Math.max(...cats.map(x=>Math.abs(x.p)), 1), N = PF.all ? cats : cats.slice(0,6);
-  const srcs = PF_K.map(k=>Object.assign({k}, T.by[k])).filter(x=>x.n).sort((a,b)=>b.p-a.p), pos = srcs.reduce((a,x)=>a+Math.max(0,x.p),0)||1;
-  const canNext = PF.off<0 && PF.per!=='all', canPrev = PF.per!=='all' && (!S.YS || R.from>S.YS), mg = cats.filter(x=>x.n>=2 && x.rev>0).sort((a,b)=>b.p/b.rev-a.p/a.rev)[0];
-  const hv = usd ? T.p/rate : T.p;
-  const tips = [
-    best && best.p>0.005 && ['🏆', R.live||PF.per!=='all'||B[0].go?'أفضل يوم':'أفضل شهر', best.t, pfM(best.p)],
-    PF.per!=='day' && days>1 && T.n && ['📅','متوسط الربح اليومي', 'على '+days+' يوم', pfM(avg)],
-    R.live && days>=3 && days<full && T.p>0 && ['🔮','توقع آخر '+(PF.per==='week'?'الأسبوع':'الشهر'), 'لو كمّلت بنفس المعدل', '≈ '+pfM(avg*full)],
-    mg && ['💎','أعلى هامش ربح', LG_E(mg.k), pfPct(mg.p/mg.rev*100)],
-    T.n && ['🧾','متوسط ربح العملية', T.n+' عملية', pfM(T.p/T.n)],
-  ].filter(Boolean);
-  c.innerHTML = `
-    <div class="seg pf-per">${PF_PER.map(([k,l])=>`<button data-per="${k}" class="${PF.per===k?'active':''}">${k==='all'&&S.YS?'السنة':l}</button>`).join('')}</div>
-    <div class="pf-nav"><button id="pf-prev" ${canPrev?'':'disabled'} aria-label="السابق">›</button><b>${R.t}</b><button id="pf-next" ${canNext?'':'disabled'} aria-label="التالي">‹</button></div>
-    <div class="card nw-hero pf-hero">
-      <div class="pf-ht"><small>إجمالي الربح</small>${rate?`<div class="pf-cur"><button data-cur="lyd" class="${usd?'':'on'}">د.ل</button><button data-cur="usd" class="${usd?'on':''}">$</button></div>`:''}</div>
-      <div class="pf-big ${T.p<-0.005?'red':''}" dir="ltr"><span class="hm-num" data-to="${Math.abs(hv)}" data-dec="2" data-pre="${hv<-0.005?'−':''}">0.00</span><em>${usd?'USDT':'د.ل'}</em></div>
-      <div class="pf-dl">${dl!==null?`<span class="${dl>=0?'up':'down'}">${dl>=0?'▲':'▼'} ${Math.abs(dl)>999?'+999':Math.abs(dl).toFixed(0)}%</span> ${R.vs}`:rate?(usd?'≈ '+fmtLYD(T.p):'≈ <bdi dir="ltr">'+fmtT(T.p/rate)+'</bdi>')+' بسعر السوق':''}</div>
-      <div class="pf-k3"><div><small>الإيرادات</small><b>${pfM(T.rev)}</b></div><div><small>هامش الربح</small><b>${T.rev>0?pfPct(T.p/T.rev*100):'—'}</b></div><div><small>العمليات</small><b>${T.n}</b></div></div>
-    </div>
-    <div class="card pf-cc"><div class="pf-ct"><b>${PF.met==='p'?'حركة الربح':'حركة الإيرادات'}</b><div class="pf-met"><button data-met="p" class="${PF.met==='p'?'on':''}">الربح</button><button data-met="r" class="${PF.met==='r'?'on':''}">الإيراد</button></div></div>
-      <div class="pf-read" id="pf-read">${pfRead(B,R)}</div><div id="pf-ch">${pfChart(B)}</div>
-      <div class="pf-lg">${srcs.map(x=>`<span><i style="background:${PF_SRC[x.k].c}"></i>${PF_SRC[x.k].t}</span>`).join('')}</div></div>
-    ${srcs.length?`<div class="section-title">من وين جا الربح؟</div><div class="card pf-src">
-      <div class="pf-stack">${srcs.filter(x=>x.p>0).map(x=>`<i style="width:${x.p/pos*100}%;background:${PF_SRC[x.k].c}"></i>`).join('')}</div>
-      ${srcs.map(x=>`<div class="pf-s tap" data-src="${x.k}"><span class="pf-ic" style="background:${PF_SRC[x.k].c}1f;color:${PF_SRC[x.k].c}">${PF_SRC[x.k].ic}</span><div><b>${PF_SRC[x.k].t}</b><small>${x.n} عملية · إيراد ${pfM(x.rev)}${x.k==='wd'?' · نصيبك '+Math.round(WD_MY*100)+'%':''}</small></div><div class="pf-v"><b class="${pfC(x.p)}">${pfM(x.p)}</b><small>${x.p>0?Math.round(x.p/pos*100)+'%':'خسارة'}</small></div></div>`).join('')}</div>`:''}
-    ${rb.n?`<div class="rb-home tap" data-go="rebuy"><span class="rb-ic">⟲</span><div class="rb-hm"><b>ربح الإرجاع</b><small>بالدولار، مستقل عن الإجمالي</small></div><div class="rb-hv"><b class="${rbC(rb.usd)}">${rbT(rb.usd)}</b><small>رجّعت ${fmtUSD(rb.q)}</small></div></div>`:''}
-    ${tips.length?`<div class="section-title">أرقام تهمك</div><div class="pf-tips">${tips.map(x=>`<div class="pf-tip"><span>${x[0]}</span><small>${x[1]}</small><b>${x[3]}</b><i>${x[2]}</i></div>`).join('')}</div>`:''}
-    ${cats.length?`<div class="section-title">ترتيب الأصناف</div><div class="seg pf-sort">${[['p','الأكثر ربحاً'],['n','الأكثر مبيعاً'],['m','أعلى هامش']].map(([k,l])=>`<button data-so="${k}" class="${PF.sort===k?'active':''}">${l}</button>`).join('')}</div>
-    <div class="card pf-cats">${N.map((x,i)=>`<div class="pf-c ${PF.open[x.k]?'open':''}"><div class="pf-ch2 tap" data-cat="${i}"><em>${i+1}</em>${brandLogo(x.logo,40)}<div class="pf-cm"><div><b>${LG_E(x.k)}</b><b class="${pfC(x.p)}">${pfM(x.p)}</b></div><div class="pf-bar"><i style="width:${Math.max(3,Math.abs(x.p)/mxc*100)}%;background:${x.p<0?'#C8102E':brandGrad(x.logo)}"></i></div><small>${x.n} عملية · إيراد ${pfM(x.rev)} · هامش ${x.rev>0?pfPct(x.p/x.rev*100):'—'}</small></div></div>
-      ${PF.open[x.k]?`<div class="pf-rows">${x.rows.slice(0,12).map(r=>`<div><span>${LG_E(r.nm)}<small>${r.n} عملية · ${pfM(r.rev)}</small></span><b class="${pfC(r.p)}">${pfM(r.p)}</b></div>`).join('')}<button class="pf-lnk" data-ops="${i}">عرض العمليات ›</button></div>`:''}</div>`).join('')}
-      ${cats.length>N.length?`<button class="pf-lnk" id="pf-all">عرض كل الأصناف (${cats.length})</button>`:''}</div>`:''}
-    <div class="section-title">من الربح للصافي</div><div class="card pf-net">
-      <div><span>إجمالي الربح</span><b class="${pfC(T.p)}">${pfM(T.p)}</b></div><div class="tap" data-go="expenses"><span>مصروفات المتجر</span><b class="${exp>0.005?'orange':''}">${pfM(-exp)}</b></div><div class="tap" data-go="salaries"><span>الرواتب</span><b class="${sal>0.005?'orange':''}">${pfM(-sal)}</b></div>
-      <div class="sum"><span>✨ صافي الربح</span><b class="${pfC(net)}">${pfM(net)}</b></div></div>
-    ${(()=>{ const h = revenueSplitHtml(revenueSplit(R.from, R.to)); return h?`<div class="section-title">وين وصلت فلوس المبيعات؟</div><div class="card pf-rs">${h}<div class="help">المنتجات وبيع USDT وبيع الرصيد. فلوس خدمة السحب في محفظتها.</div></div>`:''; })()}
-    <button class="pr-link" id="pr-link">🖼️ تقرير مصوّر جاهز للمشاركة</button>`;
-  const go = f => { f(); viewReports(); }, $$ = (q, f) => c.querySelectorAll(q).forEach(e=> e.onclick = ev => f(e, ev));
-  c.querySelectorAll('.hm-num').forEach(hmCountUp);
-  $$('[data-per]', e=>go(()=>{ PF.per = e.dataset.per; PF.off = 0; PF.sel = null; }));
-  $$('[data-cur]', e=>go(()=>{ PF.cur = e.dataset.cur; }));
-  $$('[data-met]', e=>go(()=>{ PF.met = e.dataset.met; }));
-  $$('[data-so]', e=>go(()=>{ PF.sort = e.dataset.so; }));
-  $$('#pf-prev', ()=>go(()=>{ PF.off--; PF.sel = null; }));
-  $$('#pf-next', ()=>go(()=>{ PF.off++; PF.sel = null; }));
-  $$('#pf-all', ()=>go(()=>{ PF.all = true; }));
-  $$('[data-go]', e=>goToView(e.dataset.go));
-  $$('#pr-link', ()=>goToView('photoReport'));
-  $$('.rs-face', e=>e.classList.toggle('show'));
-  $$('[data-src]', e=>pfOps(PF_SRC[e.dataset.src].t, L.filter(x=>x.src===e.dataset.src)));
-  $$('[data-cat]', e=>go(()=>{ const k = N[+e.dataset.cat].k; PF.open[k] = !PF.open[k]; }));
-  $$('[data-ops]', e=>{ const x = N[+e.dataset.ops]; pfOps(LG_E(x.k), L.filter(y=> y.src===x.src && (x.src!=='prod' || y.cat===x.k))); });
-  const day = () => $$('[data-day]', e=>{ const d = e.dataset.day; go(()=>{ PF.per = 'day'; PF.off = pfDays(todayISO(), d)-1; PF.sel = null; }); window.scrollTo(0,0); });
-  $$('.pf-b', e=>{ PF.sel = +e.dataset.i; c.querySelectorAll('.pf-b').forEach(x=>x.classList.toggle('on', x===e)); document.getElementById('pf-read').innerHTML = pfRead(B,R); day(); });
-  day();
+  const c = document.getElementById('content'), had = PF.g; PF.tw = PF.tw||{};
+  if(typeof WD!=='undefined' && !WD.loaded && !PF.wdTry){ PF.wdTry = true; wdLoad().then(()=>{ if(S.view==='reports' && !document.getElementById('modal-wrap')) pfGo(); }).catch(()=>{}); }
+  c.innerHTML = `<div class="pf-hero2">
+      <div class="pf-row"><button id="pf-prev" aria-label="الفترة السابقة">›</button><b id="pf-t"></b><button id="pf-next" aria-label="الفترة التالية">‹</button></div>
+      <div class="pf-cap"><span id="pf-cap"></span>${pfRate()?'<div class="pf-sw"><button data-cur="lyd">د.ل</button><button data-cur="usd">$</button></div>':''}</div>
+      <div class="pf-n" dir="ltr"><span id="pf-num">0.00</span><em id="pf-unit"></em></div>
+      <div class="pf-sb" id="pf-sub"></div>
+      <canvas id="pf-cv" role="img" aria-label="رسم بياني للفترة"></canvas>
+      <div class="pf-ms"><div><button data-met="p">الربح</button><button data-met="c">تراكمي</button><button data-met="r">الإيراد</button></div><span id="pf-prevk"><i></i><u></u></span></div>
+      <div class="pf-ps">${[['day','اليوم'],['w7','7 أيام'],['d30','30 يوم'],['month','الشهر'],['all',S.YS?'السنة':'الكل']].map(([k,l])=>`<button data-per="${k}">${l}</button>`).join('')}</div>
+    </div><div id="pf-body"></div>`;
+  PF.g = had && had.P.length ? had : null; PF.num = 0;
+  const on = (q, f) => c.querySelectorAll('.pf-hero2 '+q).forEach(b=> b.onclick = () => { f(b); pfGo(); });
+  on('[data-per]', b=>{ const p = b.dataset.per; if(p==='day' && PF.met==='p') PF.met = 'c'; else if(PF.per==='day' && p!=='day' && PF.met==='c') PF.met = 'p'; PF.per = p; PF.off = 0; });
+  on('[data-cur]', b=>{ PF.cur = b.dataset.cur; PF.g = null; }); on('[data-met]', b=>{ PF.met = b.dataset.met; });
+  on('#pf-prev', ()=>{ PF.off--; }); on('#pf-next', ()=>{ PF.off++; });
+  const cv = document.getElementById('pf-cv');
+  const at = e => { const r = cv.getBoundingClientRect(), G = PF.g; if(!G || !G.ys.length) return; const i = Math.max(0, Math.min(G.ys.length-1, Math.round((e.clientX-r.left-18)/(r.width-36)*(G.n-1)))); if(i!==G.sel){ G.sel = i; pfPaint(); pfHead(); } };
+  const off = () => { if(PF.g && PF.g.sel!=null){ PF.g.sel = null; pfPaint(); pfHead(false); } };
+  cv.onpointerdown = e => { try{ cv.setPointerCapture(e.pointerId); }catch(_){} PF.drag = true; at(e); }; cv.onpointermove = e => { if(PF.drag || e.pointerType==='mouse') at(e); };
+  cv.onpointerup = cv.onpointercancel = cv.onpointerleave = () => { PF.drag = false; off(); };
+  pfGo();
 }
 
 /* ================= LEDGER ================= */
