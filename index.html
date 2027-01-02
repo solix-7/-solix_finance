@@ -884,7 +884,7 @@ function openSetupGuide(){
 }
 
 /* ================= BOOTSTRAP ================= */
-const APP_BUILD = 'SOLIX_FINANCE_BUILD_124';
+const APP_BUILD = 'SOLIX_FINANCE_BUILD_125';
 console.log(APP_BUILD);
 
 function cleanStr(s){ return (s||'').replace(/[^\x20-\x7E]/g, '').trim().replace(/\/+$/,''); }
@@ -7841,6 +7841,7 @@ const PF_SRC = {
   bal: {t:'بيع رصيد ليبيانا', ic:'📶', c:'#7B2CBF'},
   wd:  {t:'خدمة السحب', ic:'💸', c:'#E0A43A'},
 };
+const WD_MY = 0.5;   // BUILD 125: نصيبي من ربح خدمة السحب (الشريك 50%)
 const PF_K = Object.keys(PF_SRC), PF_PER = [['day','يوم'],['week','أسبوع'],['month','شهر'],['all','الكل']];
 const PF_MON = ['يناير','فبراير','مارس','أبريل','مايو','يونيو','يوليو','أغسطس','سبتمبر','أكتوبر','نوفمبر','ديسمبر'];
 const PF = {per:'month', off:0, cur:'lyd', met:'p', sort:'p', sel:null, open:{}, all:false};
@@ -7856,7 +7857,7 @@ function pfItems(){
   (S.usdtSales||[]).forEach(u=>{ if(u.deleted || u._carried) return; const ph = u.payment_account==='phone' ? Number(u.paid_amount||0)*(1-1/lr) : 0;
     add('usdt', u.sale_date, u.created_at, 'USDT', 'بيع '+u.quantity_usdt+' USDT', Number(u.total_sales_lyd)-ph, u.profit_lyd, u.id, u.customer_name); });
   (S.balanceSales||[]).forEach(b=>{ if(b.deleted || b._carried) return; add('bal', b.sale_date, b.created_at, 'ليبيانا', 'بيع '+fmtUnits(b.amount_phone), b.amount_received, brokerProfit(b), b.id, b.broker_name||b.customer_name); });
-  if(wr) try{ wdState().ops.forEach(o=>{ if(o.k==='sell') add('wd', o.date, o._at, 'USDT', 'بيع '+fmtUSD(o.qty)+' من محفظة السحب', o.lyd, o.profit, o.id, o.note); else if(o.k==='xfer' && o.profit) add('wd', o.date, o._at, 'USDT', 'نقل '+fmtUSD(o.qty)+' لرأس المال', 0, o.profit, o.id, o.note); }); }catch(e){}
+  if(wr) try{ wdState().ops.forEach(o=>{ if(o.k==='sell') add('wd', o.date, o._at, 'USDT', 'بيع '+fmtUSD(o.qty)+' من محفظة السحب', o.lyd, o.profit*WD_MY, o.id, o.note); else if(o.k==='xfer' && o.profit) add('wd', o.date, o._at, 'USDT', 'نقل '+fmtUSD(o.qty)+' لرأس المال', 0, o.profit*WD_MY, o.id, o.note); }); }catch(e){}
   L.sort((a,b)=> a.d===b.d ? (a.ts<b.ts?1:-1) : a.d<b.d?1:-1);
   PF.key = key; PF.val = L; return L;
 }
@@ -7910,6 +7911,7 @@ function pfCats(L){
 function pfOps(title, L){
   const t = pfSum(L);
   openModal(title, `<div class="card"><div class="pf-k3"><div><small>الإيراد</small><b>${pfM(t.rev)}</b></div><div><small>الربح</small><b class="${pfC(t.p)}">${pfM(t.p)}</b></div><div><small>العمليات</small><b>${t.n}</b></div></div></div>
+    ${t.by.wd.n?`<div class="help" style="margin:0 4px 10px;">ربح خدمة السحب هنا نصيبك أنت (${Math.round(WD_MY*100)}%) بعد نصيب الشريك.</div>`:''}
     <div class="card" style="padding:4px 14px;">${L.slice(0,80).map(x=>`<div class="pf-op ${x.src==='prod'||x.src==='usdt'?'tap':''}" data-op="${x.src}|${x.id}">${brandLogo(x.cat,34)}<div><b>${LG_E(x.src==='prod'&&!x.name.includes(x.cat)?x.cat+' '+x.name:x.name)}</b><small>${x.d.slice(5)}${x.sub?' · '+LG_E(x.sub):''} · ${pfM(x.rev)}</small></div><em class="${pfC(x.p)}">${pfM(x.p,true)}</em></div>`).join('')||'<div class="empty">ما فيه عمليات.</div>'}</div>${L.length>80?`<div class="help">يعرض آخر 80 من ${L.length}.</div>`:''}`, ()=>{
     document.querySelectorAll('[data-op]').forEach(e=> e.onclick = () => { const [s, id] = e.dataset.op.split('|'); if(s!=='prod' && s!=='usdt') return; closeModal(); setTimeout(()=> s==='prod' ? openSaleDetail(id) : openUsdtSaleDetail(id), 130); }); });
 }
@@ -7945,7 +7947,7 @@ function viewReports(){
       <div class="pf-lg">${srcs.map(x=>`<span><i style="background:${PF_SRC[x.k].c}"></i>${PF_SRC[x.k].t}</span>`).join('')}</div></div>
     ${srcs.length?`<div class="section-title">من وين جا الربح؟</div><div class="card pf-src">
       <div class="pf-stack">${srcs.filter(x=>x.p>0).map(x=>`<i style="width:${x.p/pos*100}%;background:${PF_SRC[x.k].c}"></i>`).join('')}</div>
-      ${srcs.map(x=>`<div class="pf-s tap" data-src="${x.k}"><span class="pf-ic" style="background:${PF_SRC[x.k].c}1f;color:${PF_SRC[x.k].c}">${PF_SRC[x.k].ic}</span><div><b>${PF_SRC[x.k].t}</b><small>${x.n} عملية · إيراد ${pfM(x.rev)}${x.k==='wd'?' · قبل نصيب الشريك':''}</small></div><div class="pf-v"><b class="${pfC(x.p)}">${pfM(x.p)}</b><small>${x.p>0?Math.round(x.p/pos*100)+'%':'خسارة'}</small></div></div>`).join('')}</div>`:''}
+      ${srcs.map(x=>`<div class="pf-s tap" data-src="${x.k}"><span class="pf-ic" style="background:${PF_SRC[x.k].c}1f;color:${PF_SRC[x.k].c}">${PF_SRC[x.k].ic}</span><div><b>${PF_SRC[x.k].t}</b><small>${x.n} عملية · إيراد ${pfM(x.rev)}${x.k==='wd'?' · نصيبك '+Math.round(WD_MY*100)+'%':''}</small></div><div class="pf-v"><b class="${pfC(x.p)}">${pfM(x.p)}</b><small>${x.p>0?Math.round(x.p/pos*100)+'%':'خسارة'}</small></div></div>`).join('')}</div>`:''}
     ${rb.n?`<div class="rb-home tap" data-go="rebuy"><span class="rb-ic">⟲</span><div class="rb-hm"><b>ربح الإرجاع</b><small>بالدولار، مستقل عن الإجمالي</small></div><div class="rb-hv"><b class="${rbC(rb.usd)}">${rbT(rb.usd)}</b><small>رجّعت ${fmtUSD(rb.q)}</small></div></div>`:''}
     ${tips.length?`<div class="section-title">أرقام تهمك</div><div class="pf-tips">${tips.map(x=>`<div class="pf-tip"><span>${x[0]}</span><small>${x[1]}</small><b>${x[3]}</b><i>${x[2]}</i></div>`).join('')}</div>`:''}
     ${cats.length?`<div class="section-title">ترتيب الأصناف</div><div class="seg pf-sort">${[['p','الأكثر ربحاً'],['n','الأكثر مبيعاً'],['m','أعلى هامش']].map(([k,l])=>`<button data-so="${k}" class="${PF.sort===k?'active':''}">${l}</button>`).join('')}</div>
